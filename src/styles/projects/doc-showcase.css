@@ -1,4 +1,4 @@
-/* 공용 스타일: whynode/portfolio.astro, whynode/spec.astro, waxppu-dungeon/portfolio.astro. 페이지 고유 장식은 각 페이지의 <style>에만 둔다. */
+/* 공용 스타일: whynode/portfolio.astro, whynode/spec.astro, waxppu-dungeon/portfolio.astro, nungengine/portfolio.astro. 페이지 고유 장식은 각 페이지의 <style>에만 둔다. */
 .wp-page {
   --wp-coral: var(--theme-dark-wp-coral);
   --wp-peach: var(--theme-dark-wp-peach);

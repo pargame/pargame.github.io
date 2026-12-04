@@ -2,153 +2,204 @@
 import '../../../styles/projects/nav-breadcrumb.css';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 
-const unrealProjects = [
+interface ProjectItem {
+  slug: string;
+  title: string;
+  status: string;
+  scale: 'xl' | 'lg' | 'md';
+  scaleLabel: string;
+  accent: string;
+  summary: string;
+  tags: string[];
+  github: string | null;
+  live?: string | null;
+  image?: {
+    src: string;
+    alt: string;
+    caption?: string;
+    fit?: 'cover' | 'contain';
+  };
+  date?: string;
+}
+
+const projects: ProjectItem[] = [
   {
     slug: 'fungal-space-conquest',
     title: '곰팡이 우주 정복 대작전',
     status: 'COMPLETED · UE 5.9 (macOS / Windows)',
-    path: 'C++ · 6-Kill & 200-Mineral Time Attack',
-    date: 'Updated 2026. 11. 20',
+    scale: 'xl',
+    scaleLabel: 'FLAGSHIP · GAME CLIENT',
     accent: 'var(--success)',
-    tagColor: 'var(--accent-2)',
-    cta: 'var(--accent)',
-    ctaText: 'var(--text-inverse)',
+    date: 'Updated 2026. 11. 20',
     summary:
-      '무중력 6-DoF 환경에서 <strong>포식자 6마리 처치 &amp; 미네랄 200개 타임어택</strong>을 구현한 UE 5.9 C++ 게임 클라이언트. <strong>TickGroup 실행 순서 고정</strong>, <strong>UInterface 기반 0-Tick 능력 객체</strong>, <strong>공격 티켓 · 포위 링 AI</strong>, <strong>1,150 소행성 2-Tier 물리 스트리밍</strong>, <strong>M4 16GB 통합 메모리 실측 최적화</strong>를 각 섹션마다 설계 배경 · 결정 · 검증 순으로 정리했습니다.',
-    tags: ['#UE5_9', '#AttackTicketAI', '#ZeroTickAbilityOOP', '#UInterface', '#TwoTierChaosPhysics', '#M4_16GB_Optimization'],
+      '무중력 6-DoF 환경에서 <strong>포식자 6마리 처치 &amp; 미네랄 200개 타임어택</strong>을 구현한 UE 5.9 C++ 게임 클라이언트입니다. TickGroup 실행 순서 고정, UInterface 기반 0-Tick 능력 객체, 공격 티켓 · 포위 링 AI, 1,150 소행성 2-Tier 물리 스트리밍, M4 16GB 통합 메모리 실측 최적화를 기획서와 기술 개발기로 정리했습니다.',
+    tags: ['#UE5_9', '#AttackTicketAI', '#ZeroTickAbilityOOP', '#TwoTierChaosPhysics', '#M4_16GB'],
+    github: 'https://github.com/pargame/FungalSpaceConquest',
     image: {
       src: '/images/projects/fungal-space-conquest/blog-pie-idle.png',
-      alt: 'UE 5.9 Lvl_Main 우주 공간에서 부유 중인 곰팡이 우주 정복 대작전 BP_SpaceDrifterPawn PIE 뷰포트',
+      alt: 'UE 5.9 Lvl_Main 우주 공간에서 부유 중인 곰팡이 우주 정복 대작전 PIE 뷰포트',
+      caption: 'UE 5.9 PIE · Lvl_Main + BP_SpaceDrifterPawn',
     },
-    caption: 'PIE Capture (1920×1080) · Lvl_Main + BP_SpaceDrifterPawn',
-    note: '"구현은 AI가, 설계는 인간이" — 기획서와 UE 5.9 C++ 포트폴리오를 프로젝트 홈에서 선택해 볼 수 있습니다.',
-    github: 'https://github.com/pargame/FungalSpaceConquest',
   },
   {
-    slug: 'waxppu-dungeon',
-    title: '왁뿌던전 탈출 (WaxPpuLab)',
-    status: 'PROTOTYPING · UE 5.9',
-    path: 'Chaos Solver · ACharacter · MetaSound',
-    date: 'Updated 2026. 11. 24',
-    accent: '#ff5e9c',
-    tagColor: '#ff9f43',
-    cta: 'linear-gradient(135deg, #ff5e9c, #ff8a3d)',
-    ctaText: '#ffffff',
+    slug: 'whynode',
+    title: 'WhyNode (와이노드)',
+    status: 'COMPLETED · macOS NATIVE APP',
+    scale: 'lg',
+    scaleLabel: 'MAJOR · NATIVE APP',
+    accent: '#f59e0b',
     summary:
-      '언리얼 엔진 내장 <strong>Chaos 물리 솔버</strong>와 <strong>ACharacter</strong>를 적극 활용하는 3D 물리 파괴 웨이브 디펜스. UE 5.9 C++ 프로토타입(<code>WaxPpuLab</code>)의 실시간 왁스 파괴, 버터 양방향 텀블링, Weber-Fechner 하이브리드 ASMR 오디오, Subsurface 셰이딩과 M4 16GB 최적화 기록을 담았습니다.',
-    tags: ['#UE5_9', '#ChaosDestruction', '#ACharacter', '#MetaSound', '#WaxPpuLab'],
-    image: null,
-    caption: 'UE 5.9 Prototype · Chaos Destruction + Hybrid ASMR',
-    note: '기획서(DOC 01)와 WaxPpuLab 기술 개발기(DOC 02)를 프로젝트 홈에서 확인할 수 있습니다.',
-    github: 'https://github.com/pargame/WaxPpuLab',
-  },
-];
-
-const otherProjects = [
-  {
-    slug: 'nungengine',
-    title: 'NungEngine (눙 엔진)',
-    status: 'IN PROGRESS · C++20 · Metal RHI',
-    accent: '#f43f5e',
-    summary:
-      '자체 크로스플랫폼 RHI 위에 구축하는 데디케이티드 서버 지향 3D 액션 게임 엔진. 고정 틱 순수 시뮬레이션, 저장·복원 해시 검증, 게임 규칙 SSOT를 먼저 확립하고 있습니다.',
-    tags: ['#Cpp20', '#ThinRHI', '#DeterministicSim', '#DedicatedServer', '#DataDriven'],
-    github: 'https://github.com/pargame/NungEngine',
-    live: null,
-  },
-  {
-    slug: 'rotating-cube-3d',
-    title: 'Rotating Cube 3D',
-    status: 'COMPLETED · C++23 · Metal · Vulkan · DX12',
-    accent: '#22d3ee',
-    summary:
-      '0~9단계 의미론 코어(1~4단계 + 208B ABI) 하나 위에 Metal · Vulkan · Direct3D 12 순수 네이티브 백엔드 3종을 1:1로 대조 구현한 3D 렌더링 기준선 프로젝트.',
-    tags: ['#Cpp23', '#Metal', '#Vulkan', '#Direct3D12', '#RenderingSemantics'],
-    github: 'https://github.com/pargame/rotating-cube-3d',
-    live: null,
+      '소크라테스식 재귀 질문을 무한 캔버스 위 지식 트리로 확장하는 macOS 네이티브 SwiftUI 앱입니다. 토큰 예산 절감, 포스 디렉티드 레이아웃 안정화, 렌더링 갱신 범위 분리와 스키마 마이그레이션을 다룹니다.',
+    tags: ['#SwiftUI', '#macOS', '#Canvas', '#ForceDirectedGraph'],
+    github: 'https://github.com/pargame/whynode',
+    image: {
+      src: '/images/projects/whynode/00-map-overview.png',
+      alt: 'WhyNode 무한 캔버스 위 지식 트리 전체 화면',
+      caption: 'macOS SwiftUI · Infinite Knowledge Map',
+    },
   },
   {
     slug: 'semantic-rhi-cube',
     title: 'Semantic RHI Cube',
     status: 'COMPLETED · C++23 · Thin RHI',
+    scale: 'lg',
+    scaleLabel: 'MAJOR · GRAPHICS LAB',
     accent: '#a78bfa',
     summary:
-      '0~9단계 렌더링 의미론을 Metal · Vulkan · Direct3D 12 위의 얇은 크로스플랫폼 RHI로 추상화하고, 단일 2-Pass 렌더러와 실시간 대조 UI로 검증한 인터랙티브 실험실.',
-    tags: ['#Cpp23', '#ThinRHI', '#Metal', '#Vulkan', '#Direct3D12', '#DearImGui'],
+      '0~9단계 렌더링 의미론을 Metal · Vulkan · Direct3D 12 위의 얇은 크로스플랫폼 RHI로 추상화하고, 단일 2-Pass 렌더러와 실시간 대조 UI로 검증한 인터랙티브 실험실입니다.',
+    tags: ['#Cpp23', '#ThinRHI', '#Metal', '#Vulkan', '#Direct3D12'],
     github: 'https://github.com/pargame/semantic-rhi-cube',
-    live: null,
+    image: {
+      src: '/images/projects/semantic-rhi-cube/stage0-live-default.png',
+      alt: 'Semantic RHI Cube Stage 0 실행 환경 패널과 PBR 큐브 실행 화면',
+      caption: 'Metal 3 · 0–9 Stage Live Contrast + Frame Barrier Log',
+    },
+  },
+  {
+    slug: 'rotating-cube-3d',
+    title: 'Rotating Cube 3D',
+    status: 'COMPLETED · C++23 · 3-API',
+    scale: 'md',
+    scaleLabel: 'FOCUSED · BASELINE',
+    accent: '#22d3ee',
+    summary:
+      'API 비종속 의미론 코어(1~4단계 + 208B ABI) 하나 위에 Metal · Vulkan · Direct3D 12 순수 네이티브 백엔드 3종을 1:1로 대조 구현한 기준선 프로젝트입니다.',
+    tags: ['#Cpp23', '#Metal', '#Vulkan', '#Direct3D12', '#ABI'],
+    github: 'https://github.com/pargame/rotating-cube-3d',
+    image: {
+      src: '/images/projects/rotating-cube-3d/metal-run.png',
+      alt: 'Rotating Cube 3D macOS Metal 백엔드 실행 창',
+      fit: 'contain',
+    },
   },
   {
     slug: 'pocopia',
     title: '포코피아 (Pokopia)',
     status: 'COMPLETED · LIVE SERVICE',
+    scale: 'md',
+    scaleLabel: 'FOCUSED · WEB SERVICE',
     accent: '#10b981',
     summary:
-      '닌텐도 스위치2 게임 「포코피아」의 써드파티 클라우드섬 실시간 공유 웹 플랫폼. Flask API, 다국어(ko/en/ja), Cloudflare Tunnel로 운영.',
-    tags: ['#Python', '#Flask', '#CloudflareTunnel', '#i18n', '#pokoclouds'],
+      '스위치2 게임 「포코피아」 클라우드섬 실시간 공유 웹 플랫폼. Flask 자체 호스팅(v1)에서 Cloudflare Workers + KV 서버리스(v2)로 무중단 이전해 운영 중입니다.',
+    tags: ['#CloudflareWorkers', '#KV', '#Flask', '#i18n', '#pokoclouds'],
     github: 'https://github.com/pargame/pocopia',
     live: 'https://pokoclouds.com',
+  },
+  {
+    slug: 'video-lab',
+    title: 'video-lab',
+    status: 'COMPLETED · PYTHON · FFMPEG',
+    scale: 'md',
+    scaleLabel: 'FOCUSED · VISUALIZATION',
+    accent: '#38bdf8',
+    summary:
+      '반가산기 신호 전파, 칩 계층 줌아웃, 트랜지스터 단면 연속 줌을 시간 함수 기반 순수 Python 래스터화와 FFmpeg 파이프로 생성하는 코드 영상 실험실입니다.',
+    tags: ['#Python', '#FFmpeg', '#ProceduralVideo', '#HardwareViz'],
+    github: 'https://github.com/pargame/video-lab',
+  },
+  {
+    slug: 'nungengine',
+    title: 'NungEngine (눙 엔진)',
+    status: 'IN PROGRESS · C++20 · Metal RHI',
+    scale: 'lg',
+    scaleLabel: 'MAJOR · GAME ENGINE',
+    accent: '#f43f5e',
+    summary:
+      '자체 크로스플랫폼 RHI 위에 구축하는 데디케이티드 서버 지향 3D 액션 게임 엔진입니다. 고정 틱 순수 시뮬레이션, 저장·복원 해시 검증, 2단계 공정 판정, JSON 규칙 SSOT를 확립하고 있습니다.',
+    tags: ['#Cpp20', '#ThinRHI', '#DeterministicSim', '#DedicatedServer', '#SSOT'],
+    github: 'https://github.com/pargame/NungEngine',
+    image: {
+      src: '/images/projects/nungengine/arena-attack.png',
+      alt: 'NungEngine 아레나 공격 판정 실행 화면',
+      caption: 'C++20 · Deterministic Fixed-Tick Arena + Metal Thin RHI',
+    },
+  },
+  {
+    slug: 'waxppu-dungeon',
+    title: '왁뿌던전 탈출 (WaxPpuLab)',
+    status: 'PROTOTYPING · UE 5.9',
+    scale: 'lg',
+    scaleLabel: 'MAJOR · UE PROTOTYPE',
+    accent: '#ff5e9c',
+    summary:
+      'Chaos 물리 솔버와 ACharacter를 적극 활용하는 3D 물리 파괴 웨이브 디펜스입니다. 누적 강도 파괴, 7상태 코어 생애주기·경험치 구체 흡수, 하이브리드 ASMR 오디오와 DataAsset 전면 이관을 구현했습니다.',
+    tags: ['#UE5_9', '#ChaosDestruction', '#ACharacter', '#MetaSound', '#DataAsset'],
+    github: 'https://github.com/pargame/WaxPpuLab',
+    image: {
+      src: '/images/projects/waxppu-dungeon/03-waxball-shatter-core.png',
+      alt: 'WaxPpuLab 왁스볼 파괴 후 내부 코어가 노출된 PIE 실행 화면',
+      caption: 'UE 5.9 PIE · Chaos Destruction + Core Lifecycle',
+    },
   },
   {
     slug: 'nung-lang',
     title: 'nung_lang (눙 언어)',
     status: 'DESIGN · LANGUAGE',
+    scale: 'lg',
+    scaleLabel: 'DESIGN · SPEC',
     accent: '#a78bfa',
     summary:
-      '언어가 막을 수 있는 문제는 모두 막고 초고속 실행을 지향하는 자체 프로그래밍 언어 및 추상 머신 설계 프로젝트.',
+      '언어가 막을 수 있는 오류를 컴파일 시점에 차단하고 초고속 실행을 지향하는 자체 프로그래밍 언어 및 추상 머신 설계 프로젝트입니다. 4개 장 명세(값·스코프·참조 카운트 메모리·구조적 동시성)를 정리했습니다.',
     tags: ['#LanguageDesign', '#AbstractMachine', '#TypeSystem', '#StaticSafety'],
     github: null,
-    live: null,
-  },
-  {
-    slug: 'whynode',
-    title: 'WhyNode (와이노드)',
-    status: 'COMPLETED · NATIVE APP',
-    accent: '#f59e0b',
-    summary:
-      '소크라테스식 재귀 질문을 무한 캔버스 위 지식 트리로 확장하는 macOS 네이티브 마인드맵 앱.',
-    tags: ['#SwiftUI', '#macOS', '#Canvas', '#ForceDirectedGraph'],
-    github: 'https://github.com/pargame/whynode',
-    live: null,
   },
   {
     slug: 'biz-agent-sim',
     title: 'BizAgentSim',
     status: 'DESIGN · SIMULATION',
+    scale: 'lg',
+    scaleLabel: 'DESIGN · ARCHITECTURE',
     accent: '#6366f1',
     summary:
-      '비즈니스 업무 자동화 AI 에이전트를 가상 시뮬레이션 환경에서 사전 검증하는 이산 사건 시뮬레이션(DES) 테스트베드 설계 프로젝트.',
-    tags: ['#AIAgents', '#DES', '#MultiAgent', '#ReliabilityTesting'],
+      '비즈니스 업무 자동화 AI 에이전트를 가상 사업장에서 사전 검증하는 이산 사건 시뮬레이션(DES) 테스트베드 설계입니다. 19인 역할 모델, 최소 권한 도구 격리, 웨이크업 · 환경 충격 인터럽트 매트릭스를 정의했습니다.',
+    tags: ['#AIAgents', '#DES', '#MultiAgent', '#LeastPrivilege'],
     github: null,
-    live: null,
   },
 ];
 
-// 완료된 프로젝트를 위층, 진행 중인 프로젝트를 아래층에 둔다. 상태 문자열이 COMPLETED로 시작하면 완료다.
-const isCompleted = (project: { status: string }) => project.status.startsWith('COMPLETED');
+const isCompleted = (project: ProjectItem) => project.status.startsWith('COMPLETED');
+
 const tiers = [
   {
     id: 'completed',
     badge: 'COMPLETED',
     title: '완료된 프로젝트',
-    desc: '구현과 검증을 마친 프로젝트입니다. 프로젝트 홈에서 문서와 저장소를 볼 수 있습니다.',
-    unreal: unrealProjects.filter(isCompleted),
-    other: otherProjects.filter(isCompleted),
+    desc: '구현과 검증을 마친 프로젝트입니다. 프로젝트 규모와 밀도에 따라 격자 크기를 구분해 배치했습니다.',
+    items: projects.filter(isCompleted),
   },
   {
     id: 'in-progress',
     badge: 'IN PROGRESS',
     title: '진행 중인 프로젝트',
-    desc: '설계 또는 프로토타입 단계의 프로젝트입니다. PRIVATE 표시는 비공개 리포지토리입니다.',
-    unreal: unrealProjects.filter((p) => !isCompleted(p)),
-    other: otherProjects.filter((p) => !isCompleted(p)),
+    desc: '엔진 · 프로토타입 구현 또는 핵심 명세 설계를 진행 중인 프로젝트입니다. PRIVATE 표시는 비공개 리포지토리입니다.',
+    items: projects.filter((p) => !isCompleted(p)),
   },
 ];
 ---
 
 <BaseLayout
   title="Projects: 개발 프로젝트"
-  description="pargame 개발 프로젝트 아카이브 — 게임 엔진, 3D 그래픽스, 웹 플랫폼, 자체 언어, 네이티브 앱 및 AI 시뮬레이션"
+  description="pargame 개발 프로젝트 아카이브 — 게임 엔진, 3D 그래픽스, 웹 플랫폼, 자체 언어, 네이티브 앱, 코드 영상 및 AI 시뮬레이션"
 >
   <div class="note-header">
     <nav class="breadcrumb" aria-label="이동 경로">
@@ -160,131 +211,92 @@ const tiers = [
     <div class="topic-tag">TRACK // PROJECTS</div>
     <h1>Projects: 개발 프로젝트</h1>
     <p class="topic-desc">
-      게임 엔진과 3D 그래픽스 파이프라인부터 웹 플랫폼, 자체 프로그래밍 언어, 네이티브 앱, AI 에이전트 시뮬레이션까지 개별 리포지토리 단위로 설계하고 구현한 프로젝트 아카이브입니다.
+      게임 클라이언트와 자체 3D 엔진, 그래픽스 파이프라인, 네이티브 앱, 라이브 웹 서비스, 자체 프로그래밍 언어와 AI 시뮬레이션까지 개별 리포지토리 단위로 설계하고 검증한 프로젝트 아카이브입니다.
     </p>
   </div>
 
   {tiers.map((tier) => (
     <section class="projects-section" id={tier.id}>
-      <div class="section-title-wrap">
+      <div class="tier-head">
         <span class="badge">{tier.badge}</span>
         <h2>{tier.title}</h2>
         <p>{tier.desc}</p>
       </div>
 
-      {tier.unreal.length > 0 && (
-        <div class="showcase-list">
-          {tier.unreal.map((project) => (
-            <article
-              class="project-showcase"
-              style={`--sc-accent: ${project.accent}; --sc-tag: ${project.tagColor}; --sc-cta: ${project.cta}; --sc-cta-text: ${project.ctaText}`}
-            >
-              <div class="showcase-top">
-                <div class="showcase-badges">
-                  <span class="status-pill">
-                    <span class="pulse-dot"></span>
-                    {project.status}
-                  </span>
-                  <span class="path-pill">{project.path}</span>
-                </div>
-                <span class="updated-meta">{project.date}</span>
-              </div>
-
-              <div class="showcase-body">
-                <div class="showcase-copy">
-                  <h2>
-                    <a href={`/learn/projects/${project.slug}`}>{project.title}</a>
-                  </h2>
-                  <p class="project-subtitle" set:html={project.summary} />
-                  <div class="stack-tags">
-                    {project.tags.map((tag) => (
-                      <span class="stack-tag showcase-tag">{tag}</span>
-                    ))}
-                  </div>
-                </div>
-
-                <a
-                  href={`/learn/projects/${project.slug}`}
-                  class="showcase-preview"
-                  aria-label={`${project.title} 프로젝트 홈 열기`}
-                >
-                  {project.image ? (
-                    <img src={project.image.src} alt={project.image.alt} loading="eager" />
-                  ) : (
-                    <div class="waxppu-art">
-                      <span class="wax-orb"></span>
-                      <span class="wax-art-label">CHAOS × ACHARACTER</span>
-                    </div>
-                  )}
-                  <span class="preview-caption">{project.caption}</span>
-                </a>
-              </div>
-
-              <div class="showcase-footer">
-                <div class="footer-note">{project.note}</div>
-                <div class="footer-actions">
-                  {project.github && (
-                    <a href={project.github} class="cta-btn secondary" target="_blank" rel="noopener noreferrer">
-                      GitHub ↗
-                    </a>
-                  )}
-                  <a href={`/learn/projects/${project.slug}`} class="cta-btn">
-                    프로젝트 보기 →
-                  </a>
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
-
-      {tier.other.length > 0 && (
-        <div class={`compact-grid${tier.unreal.length > 0 ? ' after-showcase' : ''}`}>
-          {tier.other.map((project) => (
-            <article class="compact-card" style={`--card-accent: ${project.accent}`}>
-              <div class="compact-top">
-                <span class="compact-status">
-                  <span class="compact-dot"></span>
+      <div class="bento-grid">
+        {tier.items.map((project) => (
+          <article
+            class={`bento-card size-${project.scale}${project.image ? ' has-media' : ''}`}
+            style={`--card-accent: ${project.accent}`}
+          >
+            <div class="card-top">
+              <div class="card-badges">
+                <span class="card-status">
+                  <span class="card-dot"></span>
                   {project.status}
                 </span>
+                <span class="scale-pill">{project.scaleLabel}</span>
+              </div>
+              <div class="card-meta-right">
+                {project.date && <span class="card-date">{project.date}</span>}
                 {!project.github && <span class="private-pill">PRIVATE</span>}
               </div>
-              <h3>
-                <a href={`/learn/projects/${project.slug}`}>{project.title}</a>
-              </h3>
-              <p class="compact-summary">{project.summary}</p>
-              <div class="stack-tags">
-                {project.tags.map((tag) => (
-                  <span class="stack-tag compact-tag">{tag}</span>
-                ))}
+            </div>
+
+            <div class="card-body">
+              <div class="card-copy">
+                <h3>
+                  <a href={`/learn/projects/${project.slug}`}>{project.title}</a>
+                </h3>
+                <p class="card-summary" set:html={project.summary} />
+                <div class="stack-tags">
+                  {project.tags.map((tag) => (
+                    <span class="stack-tag">{tag}</span>
+                  ))}
+                </div>
               </div>
-              <div class="compact-actions">
-                <a href={`/learn/projects/${project.slug}`} class="compact-btn primary">
-                  프로젝트 보기 →
+
+              {project.image && (
+                <a
+                  href={`/learn/projects/${project.slug}`}
+                  class={`card-media${project.image.fit === 'contain' ? ' is-contain' : ''}`}
+                  aria-label={`${project.title} 프로젝트 홈 열기`}
+                >
+                  <img
+                    src={project.image.src}
+                    alt={project.image.alt}
+                    loading={project.scale === 'xl' ? 'eager' : 'lazy'}
+                  />
+                  {project.image.caption && (
+                    <span class="media-caption">{project.image.caption}</span>
+                  )}
                 </a>
-                {project.live && (
-                  <a href={project.live} class="compact-btn secondary" target="_blank" rel="noopener noreferrer">
-                    Live ↗
-                  </a>
-                )}
-                {project.github && (
-                  <a href={project.github} class="compact-btn secondary" target="_blank" rel="noopener noreferrer">
-                    GitHub ↗
-                  </a>
-                )}
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
+              )}
+            </div>
+
+            <div class="card-actions">
+              <a href={`/learn/projects/${project.slug}`} class="card-btn primary">
+                프로젝트 보기 →
+              </a>
+              {project.live && (
+                <a href={project.live} class="card-btn secondary" target="_blank" rel="noopener noreferrer">
+                  Live ↗
+                </a>
+              )}
+              {project.github && (
+                <a href={project.github} class="card-btn secondary" target="_blank" rel="noopener noreferrer">
+                  GitHub ↗
+                </a>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
     </section>
   ))}
 </BaseLayout>
 
 <style>
-.compact-grid.after-showcase {
-  margin-top: 1.5rem;
-}
 .note-header {
   padding-bottom: 2rem;
   border-bottom: 1px solid var(--border-subtle);
@@ -320,10 +332,10 @@ const tiers = [
 .projects-section {
   margin-bottom: 4rem;
 }
-.section-title-wrap {
-  margin-bottom: 1.8rem;
+.tier-head {
+  margin-bottom: 1.6rem;
 }
-.section-title-wrap .badge {
+.tier-head .badge {
   display: inline-block;
   font-family: var(--font-mono);
   font-size: 0.75rem;
@@ -331,119 +343,175 @@ const tiers = [
   color: var(--accent-2);
   margin-bottom: 0.4rem;
 }
-.section-title-wrap h2 {
+.tier-head h2 {
   margin: 0 0 0.4rem;
 }
-.section-title-wrap p {
+.tier-head p {
   color: var(--text-3);
   margin: 0;
 }
-.showcase-list {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
+
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1.35rem;
+  align-items: stretch;
 }
-.project-showcase {
-  border-color: color-mix(in srgb, var(--sc-accent) 32%, var(--border));
-  background: radial-gradient(circle at 92% 14%, color-mix(in srgb, var(--sc-accent) 10%, transparent), transparent 42%), var(--surface-1);
-  border-width: 1px;
-  border-style: solid;
+.bento-card {
+  position: relative;
+  background: radial-gradient(circle at 92% 10%, color-mix(in srgb, var(--card-accent) 9%, transparent), transparent 44%), var(--surface-1);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--card-accent);
   border-radius: var(--radius-lg);
-  padding: 2rem;
-  box-shadow: var(--shadow-1);
+  padding: 1.55rem;
   display: flex;
   flex-direction: column;
-  gap: 1.8rem;
+  gap: 1.15rem;
+  box-shadow: var(--shadow-1);
+  transition: transform var(--dur-fast), border-color var(--dur-fast), box-shadow var(--dur-fast);
 }
-.showcase-top {
+.bento-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--card-accent);
+  box-shadow: 0 12px 28px -14px color-mix(in srgb, var(--card-accent) 42%, transparent);
+}
+.bento-card.size-xl {
+  grid-column: span 12;
+  padding: 1.9rem;
+  gap: 1.45rem;
+}
+.bento-card.size-lg {
+  grid-column: span 6;
+}
+.bento-card.size-md {
+  grid-column: span 4;
+}
+
+.card-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.8rem;
-  padding-bottom: 1.2rem;
+  gap: 0.55rem;
+  padding-bottom: 0.85rem;
   border-bottom: 1px solid var(--border-subtle);
 }
-.showcase-badges {
+.card-badges,
+.card-meta-right {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.55rem;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
 }
-.status-pill,
-.path-pill {
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  font-weight: 700;
-  padding: 0.28rem 0.65rem;
-  border-radius: 999px;
-  border: 1px solid var(--border-subtle);
-}
-.status-pill {
+.card-status {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  color: var(--sc-accent);
-  background: color-mix(in srgb, var(--sc-accent) 12%, transparent);
-  border-color: color-mix(in srgb, var(--sc-accent) 35%, transparent);
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  color: var(--card-accent);
+  background: color-mix(in srgb, var(--card-accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--card-accent) 34%, transparent);
 }
-.pulse-dot {
-  width: 0.45rem;
-  height: 0.45rem;
+.card-dot {
+  width: 0.4rem;
+  height: 0.4rem;
   border-radius: 50%;
-  background: var(--sc-accent);
-  box-shadow: 0 0 8px var(--sc-accent);
+  background: var(--card-accent);
+  box-shadow: 0 0 7px var(--card-accent);
 }
-.path-pill {
-  color: var(--text-2);
+.scale-pill,
+.private-pill {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 0.18rem 0.52rem;
+  border-radius: 999px;
+  color: var(--text-3);
   background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
 }
-.showcase-body {
+.card-date {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-3);
+}
+
+.card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  flex: 1;
+}
+.bento-card.size-xl .card-body {
   display: grid;
-  grid-template-columns: 1.25fr 1fr;
+  grid-template-columns: 1.2fr 1fr;
   gap: 2rem;
   align-items: center;
 }
-.showcase-copy h2 {
-  margin: 0 0 0.8rem;
-  font-size: clamp(1.5rem, 1.3rem + 0.8vw, 2rem);
+.bento-card.size-lg.has-media .card-body,
+.bento-card.size-md.has-media .card-body {
+  flex-direction: column-reverse;
+  justify-content: flex-end;
 }
-.showcase-copy h2 a {
+
+.card-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  flex: 1;
+}
+.card-copy h3 {
+  margin: 0;
+  font-size: 1.28rem;
+  line-height: 1.3;
+}
+.bento-card.size-xl .card-copy h3 {
+  font-size: clamp(1.5rem, 1.3rem + 0.8vw, 1.95rem);
+}
+.card-copy h3 a {
   color: var(--text-1);
   text-decoration: none;
 }
-.showcase-copy h2 a:hover {
-  color: var(--accent);
+.card-copy h3 a:hover {
+  color: var(--card-accent);
 }
-.project-subtitle {
+.card-summary {
+  margin: 0;
   color: var(--text-2);
-  line-height: 1.75;
-  margin-bottom: 1.4rem;
+  font-size: 0.92rem;
+  line-height: 1.68;
+  flex: 1;
 }
-.project-subtitle strong {
+.bento-card.size-xl .card-summary {
+  font-size: 0.98rem;
+  line-height: 1.75;
+}
+.card-summary strong {
   color: var(--text-1);
 }
+
 .stack-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.45rem;
+  gap: 0.42rem;
 }
 .stack-tag {
   font-family: var(--font-mono);
-  font-size: 0.76rem;
-  padding: 0.2rem 0.55rem;
+  font-size: 0.74rem;
+  padding: 0.18rem 0.52rem;
   border-radius: var(--radius-sm);
   background: var(--surface-2);
-  border: 1px solid var(--border-subtle);
-  color: var(--accent-2);
+  border: 1px solid color-mix(in srgb, var(--card-accent) 26%, var(--border-subtle));
+  color: var(--card-accent);
 }
-.showcase-tag {
-  color: var(--sc-tag);
-  border-color: color-mix(in srgb, var(--sc-tag) 28%, var(--border-subtle));
-}
-.showcase-preview {
+
+.card-media {
   display: block;
-  position: relative;
   border-radius: var(--radius);
   overflow: hidden;
   border: 1px solid var(--border);
@@ -451,188 +519,45 @@ const tiers = [
   text-decoration: none;
   transition: transform var(--dur), border-color var(--dur), box-shadow var(--dur);
 }
-.showcase-preview:hover {
+.card-media:hover {
   transform: translateY(-2px);
-  border-color: var(--sc-accent);
-  box-shadow: 0 10px 28px -10px color-mix(in srgb, var(--sc-accent) 45%, transparent);
+  border-color: var(--card-accent);
+  box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--card-accent) 42%, transparent);
 }
-.showcase-preview img {
+.card-media img {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 10;
   object-fit: cover;
 }
-.preview-caption {
+.bento-card.size-md .card-media img {
+  aspect-ratio: 16 / 9;
+}
+.card-media.is-contain img {
+  object-fit: contain;
+  background: #232834;
+}
+.media-caption {
   display: block;
-  padding: 0.55rem 0.9rem;
+  padding: 0.48rem 0.8rem;
   background: var(--surface-2);
   border-top: 1px solid var(--border-subtle);
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   color: var(--text-3);
 }
-.showcase-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding-top: 1.2rem;
-  border-top: 1px solid var(--border-subtle);
-}
-.footer-note {
-  font-size: 0.86rem;
-  color: var(--text-3);
-}
-.cta-btn {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.7rem 1.35rem;
-  border-radius: var(--radius-sm);
-  background: var(--sc-cta);
-  color: var(--sc-cta-text);
-  font-weight: 700;
-  font-size: 0.92rem;
-  text-decoration: none;
-  transition: all var(--dur-fast);
-}
-.footer-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.7rem;
-}
-.cta-btn.secondary {
-  background: var(--surface-2);
-  color: var(--text-1);
-  border: 1px solid var(--border);
-}
-.cta-btn.secondary:hover {
-  background: var(--surface-2);
-  border-color: var(--sc-accent);
-  color: var(--sc-accent);
-  box-shadow: none;
-  filter: none;
-}
-.cta-btn:hover {
-  background: var(--sc-cta);
-  color: var(--sc-cta-text);
-  filter: brightness(1.08);
-  box-shadow: var(--glow);
-}
-.waxppu-art {
-  aspect-ratio: 16 / 10;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.85rem;
-  background: radial-gradient(circle at 30% 25%, rgba(255, 94, 156, 0.24), transparent 52%), radial-gradient(circle at 75% 75%, rgba(255, 159, 67, 0.22), transparent 52%), var(--surface-2);
-}
-.wax-orb {
-  width: 82px;
-  height: 82px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 32% 28%, #ffd1e6 0%, #ff5e9c 48%, #ff8a3d 100%);
-  box-shadow: inset -8px -10px 18px rgba(130, 18, 66, 0.35), inset 6px 6px 14px rgba(255, 255, 255, 0.45), 0 10px 24px -6px rgba(255, 94, 156, 0.55);
-}
-.wax-art-label {
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #ff5e9c;
-}
-.compact-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.35rem;
-}
-.compact-card {
-  background: var(--surface-1);
-  border: 1px solid var(--border);
-  border-top: 3px solid var(--card-accent);
-  border-radius: var(--radius-lg);
-  padding: 1.55rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-  transition: transform var(--dur-fast), border-color var(--dur-fast), box-shadow var(--dur-fast);
-}
-.compact-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--card-accent);
-  box-shadow: 0 10px 26px -14px color-mix(in srgb, var(--card-accent) 40%, transparent);
-}
-.compact-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-.compact-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 0.22rem 0.58rem;
-  border-radius: 999px;
-  color: var(--card-accent);
-  background: color-mix(in srgb, var(--card-accent) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--card-accent) 32%, transparent);
-}
-.compact-dot {
-  width: 0.4rem;
-  height: 0.4rem;
-  border-radius: 50%;
-  background: var(--card-accent);
-  box-shadow: 0 0 6px var(--card-accent);
-}
-.private-pill {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 700;
-  padding: 0.16rem 0.5rem;
-  border-radius: 999px;
-  color: var(--text-3);
-  background: var(--surface-2);
-  border: 1px solid var(--border-subtle);
-}
-.compact-card h3 {
-  margin: 0;
-  font-size: 1.22rem;
-}
-.compact-card h3 a {
-  color: var(--text-1);
-  text-decoration: none;
-}
-.compact-card h3 a:hover {
-  color: var(--card-accent);
-}
-.compact-summary {
-  margin: 0;
-  color: var(--text-2);
-  font-size: 0.9rem;
-  line-height: 1.65;
-  flex: 1;
-}
-.compact-tag {
-  color: var(--card-accent);
-  border-color: color-mix(in srgb, var(--card-accent) 26%, var(--border-subtle));
-}
-.compact-actions {
+
+.card-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.55rem;
-  padding-top: 0.65rem;
+  padding-top: 0.75rem;
   border-top: 1px solid var(--border-subtle);
 }
-.compact-btn {
+.card-btn {
   display: inline-flex;
   align-items: center;
-  padding: 0.48rem 0.88rem;
+  padding: 0.5rem 0.92rem;
   border-radius: var(--radius-sm);
   font-family: var(--font-mono);
   font-size: 0.78rem;
@@ -640,38 +565,43 @@ const tiers = [
   text-decoration: none;
   transition: all var(--dur-fast);
 }
-.compact-btn.primary {
+.card-btn.primary {
   background: var(--card-accent);
   color: #0b1120;
 }
-:global([data-theme="light"]) .compact-btn.primary {
+:global([data-theme="light"]) .card-btn.primary {
   color: #ffffff;
 }
-.compact-btn.primary:hover {
+.card-btn.primary:hover {
   filter: brightness(1.08);
 }
-.compact-btn.secondary {
+.card-btn.secondary {
   background: var(--surface-2);
   color: var(--text-2);
   border: 1px solid var(--border);
 }
-.compact-btn.secondary:hover {
+.card-btn.secondary:hover {
   border-color: var(--card-accent);
   color: var(--card-accent);
 }
-@media (max-width: 960px) {
-  .compact-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+@media (max-width: 1024px) {
+  .bento-card.size-md {
+    grid-column: span 6;
   }
 }
-@media (max-width: 900px) {
-  .showcase-body,
-  .compact-grid {
+@media (max-width: 860px) {
+  .bento-card.size-xl .card-body {
     grid-template-columns: 1fr;
+  }
+  .bento-card.size-lg,
+  .bento-card.size-md {
+    grid-column: span 12;
   }
 }
 @media (max-width: 560px) {
-  .project-showcase {
+  .bento-card,
+  .bento-card.size-xl {
     padding: 1.3rem;
   }
 }

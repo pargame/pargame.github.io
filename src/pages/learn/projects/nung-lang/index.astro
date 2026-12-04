@@ -47,24 +47,26 @@ import BaseLayout from '../../../../layouts/BaseLayout.astro';
       <div class="section-head">
         <span class="eyebrow">DOCUMENTS IN THIS PROJECT</span>
         <h2>프로젝트 문서</h2>
-        <p>비공개 리포지토리에서 설계를 진행 중이며, 공개 가능한 시점에 문서가 추가될 예정입니다.</p>
+        <p>비공개 리포지토리에서 설계를 진행 중입니다. 현재는 추상 머신 명세 초안을 공개하며, 구현 기록은 프로토타입 착수 후 추가될 예정입니다.</p>
       </div>
 
       <div class="post-cards">
-        <div class="post-card is-soon" aria-disabled="true">
+        <a href="/learn/projects/nung-lang/spec" class="post-card">
           <div class="post-top">
             <span class="post-type">DOC 01 · 언어 명세</span>
-            <span class="soon-badge">SOON</span>
+            <span class="post-arrow">→</span>
           </div>
-          <h3>추상 머신 및 타입 시스템 명세 (준비 중)</h3>
+          <h3>언어 · 추상 머신 설계 명세</h3>
           <p>
-            현재 비공개 설계 단계입니다. 핵심 사양이 확정되면 공개 가능한 범위의 언어 설계 문서가 이곳에 추가됩니다.
+            명목적 타입과 자격 기반 호환, 실체 동반 이름 정의, 참조 카운트와 유일 참조 수정 규칙, 비순환 리니지, 동시 블록 기반 구조적 동시성을 설계 의도와 현재 한계 중심으로 정리했습니다.
           </p>
           <div class="post-tags">
-            <span>#준비중</span>
             <span>#LanguageSpec</span>
+            <span>#AbstractMachine</span>
+            <span>#MemoryModel</span>
+            <span>#Concurrency</span>
           </div>
-        </div>
+        </a>
 
         <div class="post-card is-soon" aria-disabled="true">
           <div class="post-top">

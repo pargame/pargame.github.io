@@ -47,24 +47,26 @@ import BaseLayout from '../../../../layouts/BaseLayout.astro';
       <div class="section-head">
         <span class="eyebrow">DOCUMENTS IN THIS PROJECT</span>
         <h2>프로젝트 문서</h2>
-        <p>비공개 리포지토리에서 설계를 진행 중이며, 공개 가능한 시점에 문서가 추가될 예정입니다.</p>
+        <p>비공개 리포지토리에서 진행 중인 설계 명세를 정리한 문서입니다. 구현 기록은 시뮬레이션 러너 구현 이후 추가됩니다.</p>
       </div>
 
       <div class="post-cards">
-        <div class="post-card is-soon" aria-disabled="true">
+        <a href="/learn/projects/biz-agent-sim/architecture" class="post-card">
           <div class="post-top">
             <span class="post-type">DOC 01 · 아키텍처 명세</span>
-            <span class="soon-badge">SOON</span>
+            <span class="post-arrow">→</span>
           </div>
-          <h3>시뮬레이션 런타임 &amp; 에이전트 검증 구조 (준비 중)</h3>
+          <h3>시뮬레이션 런타임 &amp; 에이전트 검증 구조</h3>
           <p>
-            현재 비공개 설계 단계입니다. 가상 비즈니스 환경과 에이전트 런타임 아키텍처가 확정되면 공개 문서가 추가됩니다.
+            가상 시계 기반 이산 사건 런타임과 원자적 상태 장부, 3-Tier 19인 에이전트 역할 모델과 최소 권한 격리, 웨이크업 트리거·환경 충격 인터럽트 매트릭스, 현재 설계 단계의 한계와 구현 계획을 정리했습니다.
           </p>
           <div class="post-tags">
-            <span>#준비중</span>
+            <span>#아키텍처</span>
             <span>#DES</span>
+            <span>#LeastPrivilege</span>
+            <span>#WakeupMatrix</span>
           </div>
-        </div>
+        </a>
 
         <div class="post-card is-soon" aria-disabled="true">
           <div class="post-top">

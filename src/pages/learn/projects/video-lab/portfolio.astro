@@ -1,0 +1,1234 @@
+---
+import '../../../../styles/projects/doc-showcase.css';
+import BaseLayout from '../../../../layouts/BaseLayout.astro';
+import DocLightbox from '../../../../components/projects/DocLightbox.astro';
+import { Code } from 'astro:components';
+
+const codePipe = `# half_adder.py (발췌) — 오디오를 먼저 합성한 뒤, 프레임을 원시 RGB로 FFmpeg stdin에 직접 기록
+W, H, FPS, DUR = 1920, 1080, 30, 16.0
+N = int(DUR * FPS)
+FFMPEG = "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg"
+
+make_audio()
+p = subprocess.Popen([
+    FFMPEG, "-hide_banner", "-loglevel", "error", "-y",
+    "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+    "-i", WAV,
+    "-vf", f"fade=t=in:st=0:d=0.5,fade=t=out:st={DUR - 0.8}:d=0.8",
+    "-af", f"afade=t=out:st={DUR - 0.8}:d=0.8",
+    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "medium",
+    "-c:a", "aac", "-b:a", "160k", "-shortest", OUT,
+], stdin=subprocess.PIPE)
+for f in range(N):
+    p.stdin.write(frame(f / FPS).tobytes())
+p.stdin.close()
+p.wait()`;
+
+const codeBase = `# half_adder.py (발췌) — 정적 배경은 1회만 그리고, 매 프레임은 복사본 위에 동적 요소만 그린다
+def base():
+    img = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(img, "RGBA")
+    for x in range(40, W, 48):
+        for y in range(40, H, 48):
+            d.ellipse((x - 1.5, y - 1.5, x + 1.5, y + 1.5), fill=(255, 255, 255, 14))
+    return img
+
+BASE = base()
+
+def frame(t):
+    img = BASE.copy()
+    d = ImageDraw.Draw(img, "RGBA")
+    # ... 시간 t만으로 전선 · 게이트 · 램프 · 진리표 · 자막 상태를 계산해 그린다
+
+_fc = {}
+def font(size, w=0):
+    k = (size, w)
+    if k not in _fc:   # AppleSDGothicNeo.ttc의 굵기별 face index(0 · 4 · 6)를 캐시
+        _fc[k] = ImageFont.truetype(FONT, size, index={0: 0, 1: 4, 2: 6}[w])
+    return _fc[k]`;
+
+const codeSignal = `# half_adder.py (발췌) — 입력 상태 타임라인에서 신호를 파생하고, 전선 길이 비율만큼 전파를 그린다
+STATES = [(0, 0), (0, 1), (1, 0), (1, 1)]
+T = [1.5 + 3 * i for i in range(4)]   # 각 입력 조합이 시작되는 시각
+FINAL = 13.5
+
+def sig(s, name):
+    a, b = s
+    return {"A": a, "B": b, "S": a ^ b, "C": a & b}[name]
+
+def wire_state(name, t, delay, dur):
+    i = idx(t)
+    cur = sig(STATES[i], name)
+    prev = sig(STATES[i - 1], name) if i > 0 else cur
+    p = clamp((t - T[i] - delay) / dur)
+    return prev, cur, p
+
+def partial(pts, p):                  # 폴리라인 총 길이 x p 지점까지 잘라낸 경로
+    if p <= 0:
+        return []
+    target = plen(pts) * p
+    out = [pts[0]]
+    acc = 0
+    for i in range(len(pts) - 1):
+        d = math.dist(pts[i], pts[i + 1])
+        if acc + d >= target:
+            r = (target - acc) / d if d else 0
+            out.append((pts[i][0] + (pts[i + 1][0] - pts[i][0]) * r,
+                        pts[i][1] + (pts[i + 1][1] - pts[i][1]) * r))
+            return out
+        out.append(pts[i + 1])
+        acc += d
+    return out
+
+def draw_signal_wire(d, pts, prev, cur, p):
+    draw_wire(d, pts, prev)           # 이전 상태로 전체를 칠하고
+    if p > 0 and cur != prev:
+        seg = partial(pts, ease(p))   # 새 상태가 앞에서부터 덮어쓴다
+        if len(seg) >= 2:
+            draw_wire(d, seg, cur)
+            if p < 1:
+                x, y = seg[-1]        # 파면 위치에 선두 점 표시
+                col = ON if cur else (200, 208, 228)
+                d.ellipse((x - 11, y - 11, x + 11, y + 11), fill=col)
+
+# frame(t) 안: 입력 전선은 지연 0초, 출력 전선은 0.55초 지연으로 인과 순서를 만든다
+for name, (s, pts) in WIRES.items():
+    prev, cur, p = wire_state(s, t, 0.0, 0.5)
+    draw_signal_wire(d, pts, prev, cur, p)
+for name, pts in OUTW.items():
+    prev, cur, p = wire_state(name, t, 0.55, 0.45)
+    draw_signal_wire(d, pts, prev, cur, p)
+    gate_on = cur if t >= T[i] + 0.5 else prev   # 게이트 외곽선은 0.5초에 점등
+    lamp_on = cur if p >= 1 else prev            # 출력 램프는 파면이 도착한 뒤 점등`;
+
+const codeGates = `# half_adder.py (발췌) — 게이트 기호를 2차 베지어와 반원 샘플링으로 다각형화
+def bez(p0, p1, p2, n=28):
+    pts = []
+    for i in range(n + 1):
+        u = i / n
+        pts.append(((1 - u) ** 2 * p0[0] + 2 * (1 - u) * u * p1[0] + u * u * p2[0],
+                    (1 - u) ** 2 * p0[1] + 2 * (1 - u) * u * p1[1] + u * u * p2[1]))
+    return pts
+
+def xor_pts():
+    x0, c, h, L = GX, XC, GH, 180
+    top = bez((x0, c - h), (x0 + L * 0.6, c - h), (x0 + L, c))
+    bot = bez((x0 + L, c), (x0 + L * 0.6, c + h), (x0, c + h))
+    back = bez((x0, c + h), (x0 + 40, c), (x0, c - h))
+    return top + bot[1:] + back[1:-1]
+
+def and_pts():
+    x0, c, h, flat = GX, AC, GH, 90
+    pts = [(x0, c - h), (x0 + flat, c - h)]
+    for a in range(-90, 91, 5):
+        r = math.radians(a)
+        pts.append((x0 + flat + h * math.cos(r), c + h * math.sin(r)))
+    pts.append((x0, c + h))
+    return pts`;
+
+const codeAudio = `# half_adder.py (발췌) — 영상과 같은 타임라인 상수(T, STATES, FINAL)로 효과음을 순수 Python 합성
+def make_audio():
+    sr = 48000
+    n = int(DUR * sr)
+    buf = [0.0] * n
+    def tone(t0, freqs, amp, decay, length):
+        s0 = int(t0 * sr)
+        for j in range(int(length * sr)):
+            k = s0 + j
+            if k >= n:
+                break
+            tt = j / sr
+            env = math.exp(-decay * tt) * min(1, tt / 0.004)   # 4ms 어택 + 지수 감쇠
+            buf[k] += amp * env * sum(math.sin(2 * math.pi * f * tt) for f in freqs) / len(freqs)
+    for k in range(1, 4):
+        tone(T[k], [1400], 0.25, 45, 0.15)                     # 입력 전환 틱
+        a, b = STATES[k]
+        if a & b:
+            tone(T[k] + 1.0, [523.25, 659.25, 783.99], 0.35, 4, 1.4)  # 올림 발생: C장조 3화음
+        elif a ^ b:
+            tone(T[k] + 1.0, [880], 0.28, 7, 0.8)               # 합 = 1: 단음
+    tone(FINAL, [392.0, 523.25, 659.25, 1046.5], 0.3, 1.6, 2.5)
+    with wave.open(WAV, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(b"".join(struct.pack("<h", int(clamp(v, -1, 1) * 32000)) for v in buf))`;
+
+const codeCv = `# chip_zoom.py (발췌) — 장면 좌표를 화면으로 옮기는 아핀 캔버스. 장면은 각자 1920x1080 좌표계로 작성
+class Cv:
+    def __init__(self, d, s=1.0, ox=0.0, oy=0.0, a=1.0):
+        self.d, self.s, self.ox, self.oy, self.a = d, s, ox, oy, a
+
+    def sub(self, s=1.0, cx=960, cy=540, a=1.0):
+        # (cx, cy)를 고정점으로 s배 확대하고 불투명도 a를 곱한 하위 캔버스
+        return Cv(self.d, self.s * s, cx * (1 - s) * self.s + self.ox, cy * (1 - s) * self.s + self.oy, self.a * a)
+
+    def embed(self, cp, pp, Z, a=1.0):
+        # 자식 장면의 점 cp가 부모 장면의 점 pp에 오도록 1/Z 크기로 끼워 넣는다
+        return Cv(self.d, self.s / Z, (pp[0] - cp[0] / Z) * self.s + self.ox,
+                  (pp[1] - cp[1] / Z) * self.s + self.oy, self.a * a)
+
+    def P(self, x, y):
+        return (x * self.s + self.ox, y * self.s + self.oy)
+
+    def text(self, x, y, s, size, wt=0, c=TEXT, a=1.0, anchor="mm"):
+        px = size * self.s
+        if px < 7 or px > 380 or not self.vis(a):   # 확대 · 축소 중 읽을 수 없는 크기는 생략
+            return
+        self.d.text(self.P(x, y), s, font=font(int(round(px)), wt), fill=self.C(c, a), anchor=anchor)`;
+
+const codeTransition = `# chip_zoom.py (발췌) — 장면 7개를 3초씩 겹쳐 배치하고, 겹친 구간을 연속 줌아웃으로 전환
+START = [0.0]
+for s in SC[:-1]:
+    START.append(START[-1] + s["dur"] - 3)
+DUR = START[-1] + SC[-1]["dur"]          # 204초 - 3초 x 6 = 186초
+
+def render(t):
+    i = max(k for k in range(len(SC)) if START[k] <= t)
+    if i > 0 and t < START[i - 1] + SC[i - 1]["dur"]:
+        ch, pa = SC[i - 1], SC[i]        # 이전 장면(자식)이 다음 장면(부모) 안으로 들어간다
+        u = (t - START[i]) / 3.0
+        cp, pp, Z = ch["anchor"]
+        e = smooth(u)
+        S = Z ** (1 - e)                 # Z배 → 1배, 지수 보간이라 체감 줌 속도가 일정
+        cx = pp[0] + (960 - cp[0]) / Z
+        cy = pp[1] + (540 - cp[1]) / Z
+        Fx, Fy = (Z * cx - 960) / (Z - 1), (Z * cy - 540) / (Z - 1)   # 줌 고정점
+        imgP = BASE.copy()
+        cvP = Cv(ImageDraw.Draw(imgP, "RGBA"), S, Fx * (1 - S), Fy * (1 - S))
+        pa["fn"](cvP, t - START[i])
+        ac = 1 - smooth((u - (0.45 if Z > 3 else 0.1)) / 0.4)
+        img = imgP
+        if ac > 0:
+            imgC = BASE.copy()
+            cvC = cvP.embed(cp, pp, Z)   # 부모 캔버스 기준으로 자식 장면을 같은 변환에 태운다
+            cvC.d = ImageDraw.Draw(imgC, "RGBA")
+            ch["fn"](cvC, t - START[i - 1])
+            x0, y0 = cvC.P(0, 0)
+            x1, y1 = cvC.P(W, H)
+            mask = Image.new("L", (W, H), 0)
+            ImageDraw.Draw(mask).rectangle((x0, y0, x1, y1), fill=int(255 * ac))
+            img = Image.composite(imgC, imgP, mask)
+        overlays(img, t, [(ch, t - START[i - 1], 1 - e), (pa, t - START[i], e)], lerp(ch["lvl"], pa["lvl"], e))
+    else:
+        img = BASE.copy()
+        SC[i]["fn"](Cv(ImageDraw.Draw(img, "RGBA")), t - START[i])
+        overlays(img, t, [(SC[i], t - START[i], 1.0)], SC[i]["lvl"])
+    return img
+
+# 부모 장면은 자식의 축소판을 직접 그려, 크로스페이드 뒤에도 같은 내용이 남는다
+def scene_cpu(cv, lt):
+    # ...
+    ripple_icon(c.embed((960, 520), (1370, 390), 4.64))         # 4비트 덧셈기 → ALU 블록 안
+def scene_chip(cv, lt):
+    # ...
+    for (x, y) in CORES:
+        cpu_blocks(c.embed((1048, 536), (x, y), 8.9), labels=False)   # CPU 코어 → 칩의 코어 8개`;
+
+const codeScenes = `# chip_zoom.py (발췌) — 장면 표: 길이 · 그리기 함수 · 단계 표시 · 다음 장면 안의 앵커 · 자막
+SC = [
+    dict(dur=34, fn=scene_lattice, lvl=0, head="1  실리콘과 도핑", anchor=((960, 560), (960, 720), 14.0), caps=[...]),
+    dict(dur=37, fn=scene_transistor, lvl=1, head="2  트랜지스터 = 스위치", anchor=((960, 540), (760, 330), 640 / 180), caps=[...]),
+    dict(dur=34, fn=scene_gates, lvl=2, head="3  논리 게이트", anchor=((960, 540), (910, 550), 1.8), caps=[...]),
+    dict(dur=17, fn=scene_half, lvl=3, head="4  덧셈기", anchor=((915, 545), (1410, 520), 7.85), caps=[...]),
+    dict(dur=28, fn=scene_ripple, lvl=3, head="4  덧셈기", anchor=((960, 520), (1370, 390), 4.64), caps=[...]),
+    dict(dur=30, fn=scene_cpu, lvl=4, head="5  CPU", anchor=((1048, 536), (875, 290), 8.9), caps=[...]),
+    dict(dur=24, fn=scene_chip, lvl=5, head="6  칩", anchor=None, caps=[
+        (3.3, 9.3, "CPU 코어 여러 개 + 캐시 + 그래픽", "전부 한 조각의 실리콘(다이) 위에 새겨짐"),
+        (9.6, 15.2, cap_count, None),   # 자막 자리에 함수를 두어 트랜지스터 수를 카운트업
+        (15.6, 22.6, "결국 전부, 켜고 끄는 스위치를 겹겹이 쌓은 것", "원자 → 트랜지스터 → 게이트 → 덧셈기 → CPU → 칩")]),
+]
+
+def cap_count(lt):
+    n = int(28e9 * ease((lt - 10.2) / 3.5))
+    if n >= 28e9 - 1:
+        return "트랜지스터 약 280억 개", "지금 쓰시는 M4 칩 기준 — 손톱만 한 크기에"
+    return f"트랜지스터 {n:,}개", ""`;
+
+const codeZoomPath = `# transistor_zoom.py (발췌) — 7개 배율 단계: (도착 시각, 체류 종료, 시야 폭 nm, 화면 중심 nm)
+UM, MM = 1e3, 1e6
+LV = [
+    (53, 62, 150, (0, -10)),                          # 트랜지스터
+    (67, 76, 1000, (75, 30)),                         # 논리 셀
+    (83, 92, 20 * UM, (2 * UM, 1.5 * UM)),            # 금속 배선
+    (98, 107, 400 * UM, (0, -5 * UM)),                # ALU
+    (113, 123, 3.6 * MM, (-0.1 * MM, 0.2 * MM)),      # CPU 코어
+    (128, 138, 19 * MM, (3.7 * MM, 3.3 * MM)),        # 다이
+    (143, 160, 75 * MM, (8.5 * MM, 3.0 * MM)),        # 패키지
+]
+HOLD_ZOOM = 1.12                                       # 체류 구간에도 1.12배 천천히 줌아웃
+
+def _pchip_setup():
+    # log10(시야 폭)을 단조 3차 에르미트(PCHIP)로 보간: 오버슈트 없이 체류 → 이동이 매끄럽게 이어진다
+    xs, ys = [], []
+    for ts, te, w, _ in LV:
+        xs += [ts, te]
+        ys += [math.log10(w), math.log10(w * HOLD_ZOOM)]
+    n = len(xs)
+    h = [xs[i + 1] - xs[i] for i in range(n - 1)]
+    d = [(ys[i + 1] - ys[i]) / h[i] for i in range(n - 1)]
+    m = [0.0] * n
+    m[0], m[-1] = d[0], d[-1]
+    for i in range(1, n - 1):
+        if d[i - 1] * d[i] <= 0:
+            m[i] = 0.0
+        else:
+            w1, w2 = 2 * h[i] + h[i - 1], h[i] + 2 * h[i - 1]
+            m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i])   # 가중 조화 평균 기울기
+    return xs, ys, m
+
+def center(w):
+    # 두 단계 사이에서 화면상 위치가 변하지 않는 고정점 F를 구해, 이동 없이 순수 확대·축소로 보이게 한다
+    for k in range(len(LV) - 1):
+        w0, c0 = LV[k][2], LV[k][3]
+        w1, c1 = LV[k + 1][2], LV[k + 1][3]
+        if w0 <= w <= w1:
+            r = w1 / w0
+            F = ((c1[0] - r * c0[0]) / (1 - r), (c1[1] - r * c0[1]) / (1 - r))
+            q = w / w0
+            return (F[0] + (c0[0] - F[0]) * q, F[1] + (c0[1] - F[1]) * q)
+    return LV[-1][3]`;
+
+const codeLod = `# transistor_zoom.py (발췌) — 화면상 픽셀 크기로 각 계층의 불투명도를 결정하는 시맨틱 LOD
+def draw_cells(v):
+    s = v.s                                  # 화면 px / nm
+    rl = smooth((240 * s - 1.5) / 3)         # 셀 행(240nm) 전원선: 1.5px 이상부터 등장
+    if rl <= 0:
+        return
+    tl = smooth((50 * s - 6) / 8)            # 게이트 피치(50nm)가 6px을 넘으면 핀 · 게이트 · 컨택트
+    cl = smooth((250 * s - 10) / 10)         # 셀 경계선
+    # ...
+
+def draw_metals(v):
+    for k in range(1, 16):                   # 금속 15층, 층마다 피치 2배
+        p = 40 * 2 ** (k - 1)
+        pp = p * v.s
+        a = smooth((pp - 7) / 6) * (1 - smooth((pp - 40) / 30)) * 0.85   # 피치 7~70px 구간에서만 보임
+        if a <= 0.01:
+            continue
+        horiz = k % 2 == 1                   # 홀수층 가로, 짝수층 세로
+        # ... 논리 블록과 시야의 교집합 안에서만 트랙 · 세그먼트를 순회
+
+def sram_grid(v, r):
+    n = max(0, math.ceil(math.log2(10 / (100 * v.s))))
+    p = 100 * 2 ** n                         # 격자 간격이 10px 아래로 줄면 2배씩 성기게
+    # ...
+
+def hsh(a, b, c=0):
+    # 상태 없는 정수 해시: 셀 경계 · 컨택트 유무 · 배선 세그먼트를 프레임과 무관하게 동일하게 재현
+    x = (int(a) * 0x9E3779B1 + int(b) * 0x85EBCA77 + int(c) * 0xC2B2AE3D) & 0xFFFFFFFF
+    x ^= x >> 15
+    x = (x * 0x2C1B3C6D) & 0xFFFFFFFF
+    x ^= x >> 12
+    x = (x * 0x297A2D39) & 0xFFFFFFFF
+    x ^= x >> 15
+    return x`;
+
+const codeCam3 = `# transistor_zoom.py (발췌) — 박스 모델 + 기울기 카메라 + 화가 알고리즘으로 단면 → 입체 → 평면 전환
+# 3D 단면 모델: x = 핀 방향, y = 핀에 수직(탑뷰의 세로), z = 높이
+def split_y(b):                       # 모든 박스를 y=0에서 둘로 나눠 앞쪽 절반만 따로 페이드
+    x0, x1, y0, y1, z0, z1, cs, top, tag = b
+    out = []
+    if y1 > 0:
+        out.append(((x0, x1, max(y0, 0), y1, z0, z1, cs, top, tag), False))
+    if y0 < 0:
+        out.append(((x0, x1, y0, min(y1, 0), z0, z1, cs, top, tag), True))
+    return out
+
+class Cam3:
+    def __init__(self, th, cx, cy, cz, s):
+        self.st, self.ct = math.sin(th), math.cos(th)
+        self.cx, self.s = cx, s
+        self.cyv = cy * self.st - cz * self.ct
+
+    def P(self, x, y, z):             # th=0: 측면 단면, th=90°: 위에서 본 평면
+        return ((x - self.cx) * self.s + 960, (y * self.st - z * self.ct - self.cyv) * self.s + 540)
+
+def draw_model(d, cam, front_a, ck):
+    items = []
+    for b, front in PARTS:
+        a = front_a if front else 1.0
+        if a <= 0.004:
+            continue
+        x0, x1, y0, y1, z0, z1, cs, top, tag = b
+        key = -y0 * cam.ct + z1 * cam.st  # 카메라 각도별 깊이 키로 정렬(뒤 → 앞)
+        items.append((key, b, a))
+    items.sort(key=lambda it: it[0])
+    for _, b, a in items:
+        x0, x1, y0, y1, z0, z1, cs, top, tag = b
+        col = mixc(cs, top, ck)           # 단면색(N/P 도핑) → 윗면색(실제 칩 평면색)으로 혼합
+        al = int(255 * a)
+        if cam.ct > 0.01:                 # 앞면
+            pts = [cam.P(x0, y0, z0), cam.P(x1, y0, z0), cam.P(x1, y0, z1), cam.P(x0, y0, z1)]
+            d.polygon(pts, fill=shade(col, lerp(0.86, 0.7, ck)) + (al,))
+        if cam.st > 0.01:                 # 윗면
+            pts = [cam.P(x0, y0, z1), cam.P(x1, y0, z1), cam.P(x1, y1, z1), cam.P(x0, y1, z1)]
+            d.polygon(pts, fill=col + (al,))
+
+def render_cs(img, t, zoomS=1.0, F=(960, 540)):
+    th, cy, cz, w = cs_cam(t)         # 46.5~52초에 0° → 90° 회전
+    # ...
+    deg = math.degrees(th)
+    draw_model(d, cam, smooth((deg - 40) / 45), smooth((deg - 50) / 35))
+    draw_particles(d, cam, t, 1 - smooth(deg / 18))   # 전자 · 정공 입자는 회전 초반에 사라짐`;
+
+const codeParallel = `# transistor_zoom.py (발췌) — 프레임 번호만 받는 순수 함수 render를 9개 프로세스로 병렬 렌더
+def render(fi):
+    global SHADE, BLACK
+    if SHADE is None:                 # 비네트 마스크는 워커마다 1회만, 1/4 해상도로 계산 후 확대
+        SHADE = make_shade()
+        BLACK = Image.new("RGB", (W, H), (0, 0, 0))
+    t = fi / FPS
+    # ... 원리 구간(단면) / 현미경 구간(평면 줌) 합성, 콜아웃 · 자막 · 시야 폭 HUD · 축척 막대
+    return img.tobytes()
+
+if __name__ == "__main__":
+    mode = sys.argv[1]
+    ctx = get_context("spawn")
+    if mode == "preview":             # 지정 시각들의 프레임을 4열 480x270 컨택트 시트로
+        ...
+    elif mode == "frame":             # 단일 시각 1장을 PNG로
+        Image.frombytes("RGB", (W, H), render(int(float(sys.argv[3]) * FPS))).save(sys.argv[2])
+    else:
+        out, wav = sys.argv[2], sys.argv[3]
+        make_audio(wav)
+        N = int(DUR * FPS)
+        p = subprocess.Popen([
+            FFMPEG, "-hide_banner", "-loglevel", "error", "-y",
+            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+            "-i", wav,
+            "-f", "lavfi", "-i", f"aevalsrc='0.03*sin(2*PI*98*t)*(0.6+0.4*sin(2*PI*0.06*t))+0.022*sin(2*PI*146.8*t)*(0.6+0.4*sin(2*PI*0.045*t+1))+0.015*sin(2*PI*196.5*t)':s=48000:d={DUR}",
+            "-filter_complex",
+            f"[0:v]fade=t=in:d=0.6,fade=t=out:st={DUR - 1.2}:d=1.2[v];"
+            f"[1:a][2:a]amix=inputs=2:duration=first:normalize=0,afade=t=in:d=1.2,afade=t=out:st={DUR - 2}:d=2[a]",
+            "-map", "[v]", "-map", "[a]",
+            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-preset", "medium",
+            "-c:a", "aac", "-b:a", "160k", "-t", str(DUR), out,
+        ], stdin=subprocess.PIPE)
+        with ctx.Pool(9) as pool:
+            for f, b in enumerate(pool.imap(render, range(N), chunksize=6)):   # imap은 입력 순서를 보존
+                p.stdin.write(b)
+                if f % 900 == 0:
+                    print("frame", f, "/", N, flush=True)
+        p.stdin.close()
+        p.wait()`;
+---
+
+<BaseLayout
+  title="video-lab — 포트폴리오 / 기술 개발기"
+  description="Python과 Pillow로 매 프레임을 그리고 FFmpeg 원시 파이프로 인코딩해 반가산기, 원자에서 칩까지의 줌아웃, FinFET에서 패키지까지의 연속 줌 해설 영상을 만든 video-lab의 설계 기록"
+>
+  <div class="wp-page" style="--theme-dark-wp-border: color-mix(in srgb, var(--wp-coral) 26%, var(--border)); --theme-dark-wp-coral: #fbbf24; --theme-dark-wp-glow: 0 18px 44px -18px rgba(251, 191, 36, 0.34); --theme-dark-wp-peach: #7dd3fc; --theme-dark-wp-surface: color-mix(in srgb, var(--surface-1) 92%, #fbbf24 8%); --theme-dark-wp-surface-soft: color-mix(in srgb, var(--surface-2) 90%, #7dd3fc 10%); --theme-light-wp-border: rgba(180, 83, 9, 0.22); --theme-light-wp-coral: #b45309; --theme-light-wp-glow: 0 16px 36px -18px rgba(180, 83, 9, 0.24); --theme-light-wp-peach: #0369a1; --theme-light-wp-surface: #fffbf2; --theme-light-wp-surface-soft: #f2f9ff">
+    <nav class="wp-breadcrumb" aria-label="이동 경로">
+      <a href="/learn/projects">Projects</a>
+      <span>/</span>
+      <a href="/learn/projects/video-lab">video-lab</a>
+      <span>/</span>
+      <span class="current">포트폴리오 · 기술 개발기</span>
+    </nav>
+
+    <header class="wp-hero">
+      <div class="wp-hero-top">
+        <div class="wp-hero-copy">
+          <div class="wp-pills">
+            <span class="wp-pill status">
+              <span class="wp-dot"></span>
+              EXPERIMENT · 3 SCRIPTS
+            </span>
+            <span class="wp-pill theme-tag">DOC 01 · ENGINEERING PORTFOLIO</span>
+            <span class="wp-pill wave-tag">Python · Pillow · FFmpeg</span>
+          </div>
+
+          <h1>video-lab: 코드로 그리는 컴퓨터 구조 해설 영상</h1>
+          <p class="wp-lead">
+            영상 편집 도구나 애니메이션 라이브러리 없이 <strong>Python 표준 라이브러리, Pillow, FFmpeg</strong>만으로 해설 영상을 렌더링하는 실험 저장소의 엔지니어링 기록입니다. 모든 프레임은 시각 <code>t</code>를 입력받는 순수 함수가 그리며, 원시 RGB 픽셀을 디스크에 저장하지 않고 FFmpeg 표준 입력으로 바로 전달해 H.264 영상으로 인코딩합니다. 효과음도 같은 타임라인 상수로 합성해 화면과 소리가 한 곳에서 정의됩니다. 스크립트 발췌는 각 섹션 하단의 상세 보기(접기)에 수록했습니다.
+          </p>
+
+          <div class="wp-hero-actions">
+            <a
+              href="https://github.com/pargame/video-lab"
+              class="wp-btn primary"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub · video-lab ↗
+            </a>
+            <a href="#arch" class="wp-btn ghost">렌더링 파이프라인 ↓</a>
+            <a href="/learn/projects/video-lab" class="wp-btn ghost">← 프로젝트 홈</a>
+          </div>
+        </div>
+
+        <figure class="media-card vl-video-card">
+          <video
+            class="vl-video"
+            src="/images/projects/video-lab/half-adder.mp4"
+            controls
+            muted
+            loop
+            playsinline
+            preload="metadata"
+            width="1920"
+            height="1080"
+            aria-label="반가산기 해설 영상. 입력 A와 B가 00, 01, 10, 11 순서로 바뀌며 신호가 전선을 따라 XOR 게이트와 AND 게이트로 전파되고, 합 S와 올림 C 램프가 켜지며 오른쪽 진리표의 현재 행이 강조된다."
+          ></video>
+          <figcaption>
+            <strong>half-adder.mp4 · 16초 · 1920×1080 30fps</strong> — <code>half_adder.py</code> 한 파일이 그린 반가산기 해설 영상입니다. 입력이 바뀌면 신호가 전선을 따라 게이트까지 이동하고, 약 1초 뒤 출력 램프가 켜지며 효과음이 함께 재생됩니다(소리는 음소거 해제 후 재생).
+          </figcaption>
+        </figure>
+      </div>
+
+      <div class="wp-exec-grid" aria-label="핵심 엔지니어링 요약">
+        <div class="exec-card coral">
+          <span class="exec-k">FRAME = f(t)</span>
+          <strong class="exec-v">시간의 순수 함수로 그리는 프레임</strong>
+          <span class="exec-d">각 프레임은 이전 프레임 상태 없이 시각만으로 결정되므로, 임의 시점 미리보기와 프레임 단위 병렬 렌더링이 가능합니다.</span>
+        </div>
+        <div class="exec-card peach">
+          <span class="exec-k">RAW PIPE</span>
+          <strong class="exec-v">중간 이미지 파일 없는 인코딩</strong>
+          <span class="exec-d">rgb24 원시 바이트를 FFmpeg stdin으로 직접 전달해, 렌더링과 H.264 · AAC 인코딩 · 페이드 · 오디오 믹싱을 한 프로세스 체인에서 처리합니다.</span>
+        </div>
+        <div class="exec-card mint">
+          <span class="exec-k">EMBED ZOOM</span>
+          <strong class="exec-v">장면을 장면 안에 끼우는 전환</strong>
+          <span class="exec-d">아핀 캔버스로 이전 장면을 다음 장면의 특정 부품 안에 축소 배치하고, 지수 보간으로 끊김 없는 줌아웃을 만듭니다.</span>
+        </div>
+        <div class="exec-card coral">
+          <span class="exec-k">10⁷× SEMANTIC ZOOM</span>
+          <strong class="exec-v">5 nm → 75 mm 연속 줌</strong>
+          <span class="exec-d">나노미터 단위 월드 좌표에 절차적 칩 레이아웃을 두고, 화면상 픽셀 크기에 따라 트랜지스터 · 셀 · 배선 15층 · 블록을 페이드합니다.</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="wp-section" id="arch">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">00 // RENDER PIPELINE &amp; SCRIPT MAP</span>
+        <h2>렌더링 파이프라인 구조도</h2>
+      </div>
+
+      <figure class="arch-figure" aria-labelledby="vlArchTitle">
+        <div class="vl-arch-wrap">
+          <svg class="vl-svg" viewBox="0 0 960 430" role="img" aria-labelledby="vlArchTitle vlArchDesc">
+            <title id="vlArchTitle">video-lab 공통 렌더링 파이프라인</title>
+            <desc id="vlArchDesc">타임라인 상수가 프레임 함수와 오디오 합성 함수 양쪽에 공급된다. 프레임 함수는 Pillow로 그린 rgb24 바이트를 FFmpeg 표준 입력으로 보내고, 오디오는 WAV 파일로 저장되어 FFmpeg의 두 번째 입력이 된다. transistor_zoom은 9개 워커 프로세스가 프레임을 렌더하고 chip_zoom의 원자 격자 장면을 재사용한다.</desc>
+            <defs>
+              <marker id="vlArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" class="vl-arrowhead" />
+              </marker>
+            </defs>
+
+            <text x="20" y="22" class="vl-band">SINGLE SOURCE OF TIMING</text>
+            <rect x="20" y="32" width="920" height="58" rx="12" class="vl-box accent" />
+            <text x="40" y="57" class="vl-title">타임라인 상수 · 장면 표</text>
+            <text x="40" y="78" class="vl-sub">상태 전환 시각 T · 장면 길이 · 자막 구간 · 줌 단계 LV — 화면과 효과음이 같은 값을 참조</text>
+
+            <line x1="260" y1="92" x2="260" y2="124" class="vl-link" marker-end="url(#vlArrow)" />
+            <line x1="740" y1="92" x2="740" y2="124" class="vl-link" marker-end="url(#vlArrow)" />
+
+            <text x="20" y="120" class="vl-band">VIDEO</text>
+            <rect x="20" y="128" width="480" height="92" rx="12" class="vl-box" />
+            <text x="40" y="154" class="vl-tag accent">frame(t) / render(t) · Pillow ImageDraw RGBA</text>
+            <text x="40" y="178" class="vl-sub">정적 배경 복사 → 시각 t로 모든 요소 상태 계산 → 그리기</text>
+            <text x="40" y="200" class="vl-sub">→ img.tobytes() (1920×1080×3 = 약 6.2 MB / 프레임)</text>
+
+            <text x="540" y="120" class="vl-band">AUDIO</text>
+            <rect x="540" y="128" width="400" height="92" rx="12" class="vl-box" />
+            <text x="560" y="154" class="vl-tag accent">make_audio() · 순수 Python 합성</text>
+            <text x="560" y="178" class="vl-sub">사인 톤(어택 + 지수 감쇠) · 필터드 노이즈 휘익음</text>
+            <text x="560" y="200" class="vl-sub">→ 48 kHz 16비트 모노 WAV</text>
+
+            <path d="M260 222 L260 262" class="vl-link" marker-end="url(#vlArrow)" />
+            <text x="272" y="248" class="vl-note">stdin 파이프 · rawvideo rgb24</text>
+            <path d="M740 222 L740 242 L560 242 L560 262" class="vl-link" marker-end="url(#vlArrow)" />
+            <text x="580" y="236" class="vl-note">-i wav</text>
+
+            <rect x="20" y="266" width="920" height="70" rx="12" class="vl-box accent" />
+            <text x="40" y="292" class="vl-title">FFmpeg (ffmpeg-full)</text>
+            <text x="40" y="316" class="vl-sub">fade · afade · lavfi aevalsrc 앰비언트 드론 + amix · libx264 yuv420p CRF 18~20 · AAC 160k → .mp4</text>
+
+            <text x="20" y="366" class="vl-band">SCRIPTS</text>
+            <rect x="20" y="374" width="296" height="46" rx="10" class="vl-chip" />
+            <text x="168" y="395" class="vl-chip-title">half_adder.py</text>
+            <text x="168" y="411" class="vl-chip-sub">16초 · 단일 장면</text>
+
+            <rect x="332" y="374" width="296" height="46" rx="10" class="vl-chip" />
+            <text x="480" y="395" class="vl-chip-title">chip_zoom.py</text>
+            <text x="480" y="411" class="vl-chip-sub">186초 · 장면 7개 임베딩 줌아웃</text>
+
+            <rect x="644" y="374" width="296" height="46" rx="10" class="vl-chip accent" />
+            <text x="792" y="395" class="vl-chip-title">transistor_zoom.py</text>
+            <text x="792" y="411" class="vl-chip-sub">160초 · Pool(9) 병렬 · 연속 줌</text>
+            <path d="M644 397 L628 397" class="vl-link" marker-end="url(#vlArrow)" />
+          </svg>
+        </div>
+        <figcaption>
+          <strong>공통 렌더링 파이프라인</strong> — 세 스크립트는 같은 구조를 공유합니다. 오디오를 먼저 WAV로 합성한 뒤 FFmpeg 프로세스를 띄우고, 프레임을 순서대로 렌더링해 표준 입력에 기록합니다. <code>transistor_zoom.py</code>는 <code>chip_zoom.py</code>를 모듈로 가져와 원자 격자 장면과 아핀 캔버스를 재사용합니다(화살표).
+        </figcaption>
+      </figure>
+
+      <div class="vl-table-wrap">
+        <table class="vl-table">
+          <thead>
+            <tr>
+              <th scope="col">스크립트</th>
+              <th scope="col">길이</th>
+              <th scope="col">시각화 범위</th>
+              <th scope="col">핵심 기법</th>
+              <th scope="col">렌더링</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">half_adder.py</th>
+              <td>16초 · 480프레임</td>
+              <td>반가산기 입력 4조합, XOR → 합 · AND → 올림, 진리표</td>
+              <td>상태 타임라인 파생 신호, 호 길이 기반 전파 애니메이션</td>
+              <td>단일 프로세스, CRF 18</td>
+            </tr>
+            <tr>
+              <th scope="row">chip_zoom.py</th>
+              <td>186초 · 5,580프레임</td>
+              <td>실리콘 도핑 → 트랜지스터 → 논리 게이트 → 반가산기 · 4비트 덧셈기 → CPU → 칩</td>
+              <td>아핀 캔버스 임베딩, 지수 줌 전환, 장면 표 기반 연출</td>
+              <td>단일 프로세스, CRF 18</td>
+            </tr>
+            <tr>
+              <th scope="row">transistor_zoom.py</th>
+              <td>160초 · 4,800프레임</td>
+              <td>원자 격자 → FinFET 단면 · 입체 → 셀 → 배선 → ALU → 코어 → 다이 → 패키지</td>
+              <td>박스 모델 3D 회전, PCHIP 로그 줌, 픽셀 크기 기반 LOD, 해시 절차 생성</td>
+              <td>spawn Pool(9), CRF 20</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <details class="wp-code-details">
+        <summary>구현 매핑 보기 — 공통 파이프라인과 저장소 구성</summary>
+        <div class="detail-body">
+          <ul>
+            <li><strong>의존성</strong>: Python 표준 라이브러리(<code>math</code> · <code>wave</code> · <code>struct</code> · <code>array</code> · <code>random</code> · <code>subprocess</code> · <code>multiprocessing</code>)와 Pillow(<code>Image</code> · <code>ImageDraw</code> · <code>ImageFont</code>)만 사용합니다. NumPy나 애니메이션 라이브러리는 쓰지 않습니다.</li>
+            <li><strong>외부 도구 경로</strong>: FFmpeg는 Homebrew <code>ffmpeg-full</code>의 절대 경로(<code>/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg</code>), 한글 폰트는 macOS 시스템 폰트 <code>AppleSDGothicNeo.ttc</code>의 face index 0 · 4 · 6을 굵기 3단계로 사용합니다.</li>
+            <li><strong>실행 인자</strong>: <code>half_adder.py OUT WAV</code>, <code>chip_zoom.py preview OUT t1,t2,…</code> 또는 <code>chip_zoom.py &lt;그 외 모드&gt; OUT WAV</code>, <code>transistor_zoom.py preview|frame|render …</code>. WAV는 <code>.gitignore</code>로 제외됩니다.</li>
+            <li><strong>프레임 크기</strong>: 1920×1080 rgb24 한 장은 6,220,800바이트이며, 이 바이트열이 그대로 FFmpeg <code>-f rawvideo -pix_fmt rgb24 -s 1920x1080 -r 30 -i -</code> 입력이 됩니다.</li>
+            <li><strong>저장소 결과물</strong>: <code>half-adder.mp4</code>(558 KB), <code>ffmpeg-5s.mp4</code>(1.2 MB), <code>transistor-zoom.mp4</code>(약 54 MB)가 커밋되어 있으며, <code>chip_zoom.py</code>의 전체 렌더링 결과는 포함되어 있지 않습니다.</li>
+          </ul>
+        </div>
+        <div class="code-wrap">
+          <Code code={codePipe} lang="python" theme="github-dark" />
+        </div>
+      </details>
+
+      <nav class="wp-toc" aria-label="문서 목차">
+        <a href="#case-01"><span>01</span> 시간 함수 프레임과 원시 파이프 인코딩</a>
+        <a href="#case-02"><span>02</span> 반가산기 신호 전파 시각화</a>
+        <a href="#case-03"><span>03</span> 장면 임베딩 줌아웃 (chip_zoom)</a>
+        <a href="#case-04"><span>04</span> 단면에서 칩까지 연속 줌 (transistor_zoom)</a>
+        <a href="#case-05"><span>05</span> 병렬 렌더링과 검증 도구</a>
+        <a href="#limitations"><span>06</span> 한계와 개선 과제</a>
+      </nav>
+    </section>
+
+    <section class="wp-section" id="case-01">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">CASE 01 // STATELESS FRAMES &amp; RAW PIPE</span>
+        <h2>시간 함수 프레임과 원시 파이프 인코딩</h2>
+      </div>
+
+      <div class="case-grid">
+        <article class="case-card intent">
+          <span class="case-badge">DESIGN INTENT &amp; TRADE-OFF</span>
+          <h3>편집 도구 대신 코드가 단일 원본인 영상</h3>
+          <p>
+            해설 영상은 수치·타이밍·문구를 반복 수정하는 경우가 많습니다. 편집 도구에서는 회로 하나의 배치를 바꾸면 관련 키프레임을 모두 다시 맞춰야 하지만, 코드로 그리면 좌표와 시각 상수만 고쳐 다시 렌더링하면 됩니다. 그래서 프레임을 <strong>시각 t만 입력받는 순수 함수</strong>로 정의했습니다. 애니메이션 상태를 프레임 사이에 누적하지 않으므로 어떤 시점이든 단독으로 그릴 수 있습니다.
+          </p>
+          <ul class="wp-bullet-list">
+            <li><strong>타이밍 단일 원본</strong>: 입력 전환 시각, 자막 구간, 효과음 시점이 모두 같은 상수 배열을 참조해, 타이밍 수정 시 화면과 소리가 함께 이동합니다.</li>
+            <li><strong>정적 요소 사전 렌더링</strong>: 점 격자 배경처럼 변하지 않는 요소는 한 번만 그려 두고 프레임마다 복사본 위에 동적 요소만 그립니다. 폰트 객체도 크기·굵기별로 캐시합니다.</li>
+          </ul>
+        </article>
+
+        <article class="case-card troubleshoot">
+          <div class="ts-step problem">
+            <span class="ts-tag">PROBLEM &amp; ROOT CAUSE</span>
+            <h3>프레임 이미지 시퀀스의 디스크 비용</h3>
+            <p>
+              일반적인 방식은 프레임을 PNG 시퀀스로 저장한 뒤 FFmpeg로 묶는 것입니다. 그러나 1080p 160초 영상은 4,800장이고, 원시 크기로는 프레임당 약 6.2 MB입니다. PNG 압축·해제 비용과 디스크 쓰기가 렌더링 시간에 더해지고, 렌더링 후 중간 파일 정리도 필요합니다.
+            </p>
+          </div>
+          <div class="ts-step solution">
+            <span class="ts-tag">SOLUTION &amp; VERIFICATION</span>
+            <h3>stdin 원시 프레임 스트리밍과 FFmpeg 후처리 일원화</h3>
+            <p>
+              FFmpeg를 하위 프로세스로 띄워 <code>rawvideo rgb24</code> 입력을 표준 입력으로 받도록 하고, 렌더링한 프레임 바이트를 순서대로 기록합니다. 중간 이미지 파일은 생성되지 않습니다. 영상 페이드 인·아웃, 오디오 페이드, H.264(<code>yuv420p</code>) · AAC 인코딩도 FFmpeg 필터와 옵션으로 처리해 Python 코드는 그리기에만 집중합니다.
+              긴 영상에서는 FFmpeg의 <code>lavfi aevalsrc</code>로 저음 사인파 3개에 느린 진폭 변조를 건 앰비언트 드론을 생성해 효과음 트랙과 <code>amix</code>로 섞습니다. 배경음까지 수식으로 정의되어 외부 음원 파일이 필요 없습니다.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <details class="wp-code-details">
+        <summary>구현 디테일 보기 — 배경 사전 렌더링 · 폰트 캐시 · 오디오 합성</summary>
+        <div class="detail-body">
+          <ul>
+            <li><strong>톤 합성</strong>: 각 효과음은 사인파 합에 4 ms 선형 어택과 <code>exp(-decay·t)</code> 감쇠 엔벨로프를 곱해 버퍼에 누적합니다. 입력 전환은 1,400 Hz 짧은 틱, 합이 1이면 880 Hz 단음, 올림이 발생하면 C장조 3화음(523.25 · 659.25 · 783.99 Hz), 마지막 요약에서 4음 화음을 재생합니다.</li>
+            <li><strong>휘익음</strong>(<code>chip_zoom</code> · <code>transistor_zoom</code>): 시드 고정 난수 노이즈에 계수가 <code>sin(πu)</code>로 변하는 1차 저역 통과 필터를 걸어, 장면 전환 구간 동안 밝아졌다 어두워지는 바람 소리를 만듭니다.</li>
+            <li><strong>버퍼 형식</strong>: <code>half_adder</code>는 Python 리스트와 <code>struct.pack</code>, 긴 두 스크립트는 <code>array("f")</code> 버퍼 후 <code>array("h")</code> 16비트 변환을 사용합니다.</li>
+            <li><strong>인코딩 설정</strong>: <code>half_adder</code> · <code>chip_zoom</code>은 CRF 18, <code>transistor_zoom</code>은 CRF 20, 모두 <code>-preset medium</code> · AAC 160 kbps입니다. 긴 두 스크립트는 <code>-t DUR</code>로, <code>half_adder</code>는 <code>-shortest</code>로 길이를 고정합니다.</li>
+          </ul>
+        </div>
+        <div class="code-wrap">
+          <Code code={codeBase} lang="python" theme="github-dark" />
+        </div>
+        <div class="code-wrap">
+          <Code code={codeAudio} lang="python" theme="github-dark" />
+        </div>
+      </details>
+    </section>
+
+    <section class="wp-section" id="case-02">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">CASE 02 // HALF ADDER SIGNAL PROPAGATION</span>
+        <h2>반가산기 신호 전파 시각화</h2>
+      </div>
+
+      <div class="case-grid">
+        <article class="case-card intent">
+          <span class="case-badge">ARCHITECTURE</span>
+          <h3>입력 타임라인에서 모든 신호를 파생</h3>
+          <p>
+            영상에서 직접 정의하는 상태는 입력 조합 4개(00 · 01 · 10 · 11)와 각 조합이 시작되는 시각뿐입니다. 합과 올림은 매 프레임 XOR와 AND로 계산하며, 각 전선은 현재 시각 기준으로 직전 상태·현재 상태·전환 진행률을 구합니다. 출력 값을 별도로 기록하지 않으므로 논리와 화면이 어긋날 수 없습니다.
+          </p>
+          <ul class="wp-bullet-list">
+            <li><strong>인과 순서 연출</strong>: 입력 전선은 전환 직후 0.5초 동안, 출력 전선은 0.55초 지연 후 0.45초 동안 전파됩니다. 게이트 외곽선은 0.5초에 점등되고, 출력 램프는 파면이 끝에 도착한 순간 켜져 입력 → 게이트 → 출력의 순서가 눈으로 확인됩니다.</li>
+            <li><strong>진리표 동기화</strong>: 오른쪽 진리표는 이미 지나간 행만 밝게, 현재 행만 강조합니다. 마지막 요약 구간에서는 강조를 해제하고 결론 자막을 표시합니다.</li>
+          </ul>
+        </article>
+
+        <article class="case-card troubleshoot">
+          <div class="ts-step problem">
+            <span class="ts-tag">PROBLEM</span>
+            <h3>꺾인 전선에서 일정하지 않은 전파 속도</h3>
+            <p>
+              입력 A와 B는 각각 두 게이트로 분기하며, 분기 전선은 직각으로 두 번 꺾입니다. 꼭짓점 인덱스 기준으로 진행률을 나누면 짧은 구간과 긴 구간에서 파면 속도가 달라지고, 두 분기의 도착 시각도 어긋납니다.
+            </p>
+          </div>
+          <div class="ts-step solution">
+            <span class="ts-tag">SOLUTION</span>
+            <h3>호 길이 기준 부분 경로와 이징</h3>
+            <p>
+              폴리라인 전체 길이에 진행률을 곱한 지점까지 경로를 잘라내는 방식으로 전파를 그립니다. 꺾임 횟수와 관계없이 파면은 일정한 비율로 진행하며, 진행률에 3차 ease-out을 적용해 출발은 빠르고 도착은 부드럽게 보이도록 했습니다. 이전 상태 색으로 전선 전체를 먼저 칠하고 새 상태 색이 앞에서부터 덮어쓰므로, 0 → 1뿐 아니라 1 → 0 전환도 같은 코드로 표현됩니다.
+              게이트 기호는 이미지 소스 없이 XOR는 2차 베지어 곡선 3개, AND는 직선과 반원 샘플링으로 다각형을 만들어 그립니다.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <details class="wp-code-details">
+        <summary>구현 디테일 보기 — 신호 상태 · 부분 경로 · 게이트 기호</summary>
+        <div class="detail-body">
+          <ul>
+            <li>입력 전환 시각 <code>T = [1.5, 4.5, 7.5, 10.5]</code>초, 요약 시작 <code>FINAL = 13.5</code>초, 영상 길이 16초입니다.</li>
+            <li>발광 표현은 Pillow에 블러가 없으므로 같은 경로를 반투명 굵은 선(폭 18, 알파 55)과 불투명 얇은 선(폭 6)으로 두 번 그리거나, 반지름 2.0 · 1.6 · 1.3배 반투명 원을 겹쳐 근사합니다.</li>
+            <li>입력·출력 노드는 상태가 바뀐 직후 0.4초 동안 발광 반지름이 커졌다 줄어드는 펄스를 표시합니다.</li>
+            <li>자막은 전환 0.9초 후 0.35초 동안 페이드 인되며, 12 px 아래에서 올라오는 오프셋을 함께 적용합니다.</li>
+          </ul>
+        </div>
+        <div class="code-wrap">
+          <Code code={codeSignal} lang="python" theme="github-dark" />
+        </div>
+        <div class="code-wrap">
+          <Code code={codeGates} lang="python" theme="github-dark" />
+        </div>
+      </details>
+    </section>
+
+    <section class="wp-section" id="case-03">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">CASE 03 // SCENE-EMBEDDING ZOOM-OUT</span>
+        <h2>장면 임베딩 줌아웃 (chip_zoom)</h2>
+      </div>
+
+      <p class="wp-section-lead">
+        <code>chip_zoom.py</code>는 원자 하나에서 칩 하나까지를 장면 7개로 나누어 설명합니다. 실리콘 격자와 인 · 붕소 도핑, MOSFET 단면의 채널 형성, 스위치의 직렬 · 병렬 연결로 만든 AND · OR, 반가산기, 4비트 리플 캐리 덧셈기(5 + 3 = 8), 클럭에 맞춰 가져오기 · 해석 · 실행 · 저장을 반복하는 CPU, 코어 8개와 캐시 · 그래픽 블록을 올린 칩 순서입니다. 각 장면은 이전 장면을 자신의 한 부품으로 품은 채 화면에 등장합니다.
+      </p>
+
+      <div class="vl-ladder" aria-label="chip_zoom 장면 계층">
+        <span>원자</span><i>→</i><span>트랜지스터</span><i>→</i><span>게이트</span><i>→</i><span>덧셈기</span><i>→</i><span>CPU</span><i>→</i><span>칩</span>
+      </div>
+
+      <div class="case-grid">
+        <article class="case-card intent">
+          <span class="case-badge">ARCHITECTURE</span>
+          <h3>좌표계를 소유한 장면과 아핀 캔버스</h3>
+          <p>
+            모든 장면 함수는 자신만의 1920×1080 좌표계에서 그리기를 기술하고, 실제 화면 좌표 변환은 배율·오프셋·불투명도를 가진 캔버스 객체가 담당합니다. 캔버스는 특정 점을 고정점으로 확대하는 하위 캔버스와, 다른 장면의 한 점을 부모 장면의 한 점에 맞춰 1/Z 크기로 끼우는 임베딩 캔버스를 만들 수 있습니다. 장면 함수는 자신이 전체 화면에 그려지는지 다른 장면의 부품 안에 축소되어 그려지는지 알 필요가 없습니다.
+          </p>
+          <ul class="wp-bullet-list">
+            <li><strong>장면 표 기반 연출</strong>: 장면마다 길이, 그리기 함수, 계층 단계, 다음 장면 안의 앵커(자식 점 · 부모 점 · 배율), 자막 구간을 하나의 표로 정의합니다. 장면은 3초씩 겹쳐 배치되어 총 길이는 186초입니다.</li>
+            <li><strong>부모가 그리는 자식의 축소판</strong>: CPU 장면은 ALU 블록 안에 덧셈기 아이콘을, 칩 장면은 코어 8개 각각에 CPU 블록 축소판을 직접 그립니다. 전환이 끝나 자식 장면이 사라진 뒤에도 같은 위치에 같은 내용이 남습니다.</li>
+          </ul>
+        </article>
+
+        <article class="case-card troubleshoot">
+          <div class="ts-step problem">
+            <span class="ts-tag">PROBLEM &amp; ROOT CAUSE</span>
+            <h3>컷 전환에서 끊기는 계층 관계</h3>
+            <p>
+              장면을 순서대로 이어 붙이기만 하면 "방금 본 회로가 다음 그림의 어디에 있는가"라는 계층 관계가 전달되지 않습니다. 단순 확대 · 축소 애니메이션도 배율을 선형으로 보간하면 큰 배율 구간에서는 지나치게 빠르고 작은 배율 구간에서는 느리게 보입니다.
+            </p>
+          </div>
+          <div class="ts-step solution">
+            <span class="ts-tag">SOLUTION &amp; VERIFICATION</span>
+            <h3>지수 배율 보간과 고정점 줌, 마스크 크로스페이드</h3>
+            <p>
+              겹친 3초 동안 다음 장면을 Z배 확대 상태에서 1배로 줄이며, 배율은 <code>Z^(1-e)</code>로 지수 보간해 체감 줌 속도를 일정하게 유지합니다. 줌 고정점은 자식 장면의 앵커가 부모 장면의 앵커와 겹치도록 해석적으로 계산합니다. 이전 장면은 별도 이미지에 임베딩 캔버스로 그린 뒤 자신의 화면 사각형 영역 마스크로 합성하고, 마스크 불투명도를 줄여 부모 장면의 축소판으로 자연스럽게 넘겨줍니다.
+              상단 단계 표시기는 두 장면의 계층 단계를 같은 진행률로 보간해 점이 미끄러지며, 텍스트는 화면상 7 px 미만이거나 380 px를 넘으면 그리지 않아 극단적 배율에서 생기는 깨짐을 방지합니다.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <details class="wp-code-details">
+        <summary>구현 디테일 보기 — 아핀 캔버스 · 전환 합성 · 장면 표</summary>
+        <div class="detail-body">
+          <ul>
+            <li><strong>장면 구성</strong>: <code>scene_lattice</code>(Si 격자 9×5, 인 2개 · 붕소 2개 도핑, 자유 전자 궤적 · 정공 이동) → <code>scene_transistor</code>(N-P-N 단면, 게이트 전압에 따라 전자가 채널로 모이는 애니메이션 후 스위치 기호로 변환) → <code>scene_gates</code>(직렬 = AND, 병렬 = OR, 이후 NOT · OR · AND · XOR 기호) → <code>scene_half</code> → <code>scene_ripple</code> → <code>scene_cpu</code> → <code>scene_chip</code></li>
+            <li><strong>연결 고리</strong>: 게이트 장면 끝에서 AND · XOR 기호가 반가산기 배치 위치로 이동·확대되고, 트랜지스터 장면의 단면이 스위치 기호로 페이드 전환되어 다음 장면과 시각 요소가 이어집니다.</li>
+            <li><strong>자막 함수</strong>: 칩 장면의 자막 자리에는 문자열 대신 함수를 두어, 트랜지스터 수가 0에서 280억(M4 기준 값)까지 카운트업되도록 했습니다.</li>
+            <li><strong>합성 마스크 해제 시점</strong>: 배율 Z가 3보다 크면 진행률 0.45부터, 작으면 0.1부터 0.4 구간 동안 자식 장면을 페이드 아웃합니다. 배율이 작은 전환은 자식과 부모 축소판의 크기 차이가 작아 일찍 넘겨도 어색하지 않기 때문입니다.</li>
+          </ul>
+        </div>
+        <div class="code-wrap">
+          <Code code={codeCv} lang="python" theme="github-dark" />
+        </div>
+        <div class="code-wrap">
+          <Code code={codeTransition} lang="python" theme="github-dark" />
+        </div>
+        <div class="code-wrap">
+          <Code code={codeScenes} lang="python" theme="github-dark" />
+        </div>
+      </details>
+    </section>
+
+    <section class="wp-section" id="case-04">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">CASE 04 // CROSS-SECTION TO PACKAGE CONTINUOUS ZOOM</span>
+        <h2>단면에서 칩까지 연속 줌 (transistor_zoom)</h2>
+      </div>
+
+      <p class="wp-section-lead">
+        <code>transistor_zoom.py</code>는 <code>chip_zoom</code>의 도식적 계층 설명을 실제 칩 구조에 가깝게 다시 구성한 160초 영상입니다. 원자 격자 장면을 재사용해 도핑 원리를 보여 준 뒤, FinFET 단면에서 전압에 따른 채널 형성을 설명하고, 모델을 90° 회전해 위에서 본 모습으로 바꾼 다음 시야 폭 150 nm에서 75 mm까지 한 번의 카메라 이동으로 줌아웃합니다. 도입부 원자 격자(시야 폭 5 nm)부터 계산하면 약 1,000만 배 범위입니다. 결과 영상(<code>transistor-zoom.mp4</code>, 약 54 MB)은 용량 문제로 이 페이지에 싣지 않았으며 <a href="https://github.com/pargame/video-lab/blob/main/transistor-zoom.mp4" target="_blank" rel="noopener noreferrer">GitHub 저장소</a>에서 확인할 수 있습니다.
+      </p>
+
+      <div class="vl-table-wrap">
+        <table class="vl-table compact">
+          <thead>
+            <tr>
+              <th scope="col">구간</th>
+              <th scope="col">시야 폭</th>
+              <th scope="col">화면 구성</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">0 – 19초</th><td>5 nm</td><td>원자 격자와 N형 · P형 도핑 (<code>chip_zoom.scene_lattice</code> 재사용, 시간축 재매핑)</td></tr>
+            <tr><th scope="row">19 – 22초</th><td>5 → 170 nm</td><td>격자를 FinFET 단면의 소스 | 채널 경계에 임베딩하여 14배 줌아웃</td></tr>
+            <tr><th scope="row">22 – 46.5초</th><td>약 170 nm</td><td>단면 · 소스 · 드레인 · 게이트, 게이트 0 V 차단과 +V 채널 형성 입자 애니메이션</td></tr>
+            <tr><th scope="row">46.5 – 52초</th><td>164 → 150 nm</td><td>카메라 0° → 90° 회전, 잘라 낸 앞쪽 절반이 채워지며 평면도로 전환</td></tr>
+            <tr><th scope="row">53초 ~</th><td>150 nm</td><td>위에서 본 트랜지스터 (게이트가 핀을 감쌈, ON/OFF 채널 점멸)</td></tr>
+            <tr><th scope="row">67초 ~</th><td>1 μm</td><td>논리 셀 · 전원선</td></tr>
+            <tr><th scope="row">83초 ~</th><td>20 μm</td><td>구리 배선층</td></tr>
+            <tr><th scope="row">98초 ~</th><td>400 μm</td><td>ALU · 레지스터 · 제어 장치</td></tr>
+            <tr><th scope="row">113초 ~</th><td>3.6 mm</td><td>CPU 코어와 L1 · L2 캐시</td></tr>
+            <tr><th scope="row">128초 ~</th><td>19 mm</td><td>다이 (성능 · 효율 코어, GPU, 신경망 엔진, 공유 캐시)</td></tr>
+            <tr><th scope="row">143 – 160초</th><td>75 mm</td><td>패키지 (다이 · 메모리 2개 · 커패시터), 마무리 요약</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="case-grid">
+        <article class="case-card intent">
+          <span class="case-badge">ARCHITECTURE</span>
+          <h3>박스 모델 단면과 나노미터 월드 좌표</h3>
+          <p>
+            원리 구간의 FinFET은 기판 · 소자 분리 산화막 · 핀 · 게이트 · 컨택트를 축 정렬 박스로 정의한 작은 3D 모델입니다. 모든 박스를 핀 중심면에서 앞뒤로 분할해, 처음에는 뒤쪽 절반만 그려 단면을 보여 주고 카메라가 위로 회전하는 동안 앞쪽 절반을 페이드 인합니다. 박스는 카메라 각도에 따른 깊이 키로 정렬해 뒤에서 앞으로 그리는 화가 알고리즘으로 렌더링하며, 회전이 진행될수록 단면의 N형 · P형 도핑 색이 실제 칩 평면색으로 바뀝니다.
+            현미경 구간은 나노미터 단위 월드 좌표에 다이 · 코어 · 블록 · 셀을 배치하고, 시야 중심과 폭으로 정의한 뷰가 월드 좌표를 화면에 투영합니다. 시야 밖 블록과 1 px 미만 블록은 그리지 않습니다.
+          </p>
+          <ul class="wp-bullet-list">
+            <li><strong>설명 오버레이</strong>: 각 단계의 부품을 가리키는 콜아웃, 직전 단계에서 본 영역을 표시하는 강조 사각형, 1 · 2 · 5 × 10ⁿ 중 110~280 px에 맞는 길이를 고르는 축척 막대, 좌상단 시야 폭 표시가 줌과 함께 갱신됩니다.</li>
+            <li><strong>모듈 재사용</strong>: 도입부는 <code>chip_zoom</code>의 격자 장면을 구간별 선형 시간 재매핑으로 압축 재생하고, 단면으로의 전환에는 같은 임베딩 캔버스를 사용합니다.</li>
+          </ul>
+        </article>
+
+        <article class="case-card troubleshoot">
+          <div class="ts-step problem">
+            <span class="ts-tag">PROBLEM &amp; ROOT CAUSE</span>
+            <h3>7자릿수 배율 차이와 화면 밀도</h3>
+            <p>
+              150 nm와 75 mm는 약 50만 배 차이이며, 배율을 선형으로 보간하면 거의 모든 시간이 마지막 단계에 쓰입니다. 단계 사이 화면 중심을 단순 보간하면 줌과 평행 이동이 섞여 화면이 미끄러지듯 흘러갑니다. 또한 한 배율에서 적절한 디테일이 다른 배율에서는 1 px보다 작은 노이즈가 되거나 반대로 텅 빈 화면이 됩니다.
+            </p>
+          </div>
+          <div class="ts-step solution">
+            <span class="ts-tag">SOLUTION &amp; VERIFICATION</span>
+            <h3>로그 PCHIP 줌 경로 · 고정점 중심 · 픽셀 크기 LOD</h3>
+            <p>
+              시야 폭의 로그값을 단계별 도착 · 체류 시각에 맞춰 단조 3차 에르미트(PCHIP) 보간으로 연결했습니다. 체류 구간에도 1.12배 천천히 줌아웃하고, 기울기를 가중 조화 평균으로 정해 오버슈트 없이 체류와 이동이 이어집니다. 두 단계 사이의 화면 중심은 시야 폭에 비례해 움직이도록 정의해, 화면상 위치가 변하지 않는 고정점을 중심으로 한 순수 확대 · 축소로 보이게 했습니다.
+              디테일은 <strong>화면상 픽셀 크기</strong>로 불투명도를 결정합니다. 셀 전원선은 1.5 px, 핀 · 게이트 · 컨택트는 게이트 피치 6 px부터 나타나며, 금속 배선 15층은 층마다 피치가 2배씩 커져 각 층이 피치 7~70 px 구간에서만 보입니다. 줌아웃이 진행되면 아래층이 사라지고 위층이 나타나 배선 스택을 위로 올라가는 효과가 생깁니다.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <div class="case-grid">
+        <article class="case-card intent">
+          <span class="case-badge">DESIGN INTENT</span>
+          <h3>상태 없는 해시 기반 절차적 레이아웃</h3>
+          <p>
+            칩 전체의 셀 경계, 컨택트 유무, 배선 세그먼트를 미리 생성해 저장하면 메모리와 생성 시간이 감당하기 어려울 만큼 커집니다. 대신 행 · 열 · 층 인덱스를 입력으로 받는 정수 해시 함수로 필요한 순간에 계산합니다. 같은 인덱스는 항상 같은 결과를 내므로, 프레임마다 시야에 들어온 영역만 계산해도 레이아웃이 깜빡이지 않으며 각 프레임을 독립적으로 렌더링할 수 있습니다.
+          </p>
+          <ul class="wp-bullet-list">
+            <li><strong>일관성 앵커</strong>: 원점 셀의 경계와 컨택트는 고정값으로 지정해, 단면 모델에 그린 컨택트 배치와 평면도에서 처음 보이는 트랜지스터가 같은 구조가 되도록 맞췄습니다.</li>
+            <li><strong>SRAM 격자</strong>: 격자 간격이 10 px 아래로 줄어들면 2배씩 성기게 바꿔 선이 뭉개지지 않고 배열 구조가 유지되도록 했습니다.</li>
+          </ul>
+        </article>
+
+        <article class="case-card troubleshoot">
+          <div class="ts-step problem">
+            <span class="ts-tag">LIMIT OF ABSTRACTION</span>
+            <h3>사실성과 도식의 경계</h3>
+            <p>
+              블록 배치는 실제 다이 사진을 따른 것이 아니라 성능 코어 4개, 효율 코어 4개, GPU 코어 10개, 신경망 엔진 타일 16개, 공유 캐시를 배치한 도식적 레이아웃입니다. 배선 밀도와 셀 분할도 해시 확률로 생성한 값입니다.
+            </p>
+          </div>
+          <div class="ts-step solution">
+            <span class="ts-tag">DECISION</span>
+            <h3>실제 스케일에 맞춘 비율과 계층 순서</h3>
+            <p>
+              게이트 피치 50 nm, 셀 높이 240 nm, 배선 피치의 2배 증가, 다이와 패키지의 mm 단위 크기처럼 계층 간 크기 비율은 실제 스케일 범위에 맞추고, 세부 배치는 설명에 필요한 수준의 도식으로 두었습니다. 화면에 표시되는 축척 막대와 시야 폭은 이 월드 좌표에서 직접 계산되므로 화면 속 크기와 표시 수치는 항상 일치합니다.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <details class="wp-code-details">
+        <summary>구현 디테일 보기 — 줌 경로 · 시맨틱 LOD · 박스 모델 카메라</summary>
+        <div class="detail-body">
+          <ul>
+            <li><strong>단면 모델</strong>: 게이트 3개(x = -50 · 0 · 50 nm), 핀 2개(y = 0 · -30 nm, 폭 7 nm, 높이 40 nm), 게이트 사이 핀 구간을 소스 · 드레인(N)과 채널(P)로 나누어 색을 지정합니다. 게이트 · 컨택트 배치는 평면도 셀 생성과 같은 해시 함수(<code>has_nc</code> · <code>has_gc</code>)를 사용합니다.</li>
+            <li><strong>입자</strong>: 전자 · 정공 위치를 시드 11 난수로 1회 생성하고, 매 프레임 사인 흔들림을 더합니다. 채널 강도 <code>chan(t)</code>는 ON 구간별 이징 값의 최대치이며, 채널이 형성되면 정공은 아래로 밀리고 전자는 게이트 아래로 모인 뒤 경로를 따라 흐릅니다.</li>
+            <li><strong>격자 → 단면 전환</strong>(19~22초): 단면 렌더러에 배율 <code>14^(1-e)</code>와 고정점을 넘겨 확대 상태에서 시작하고, 격자 장면은 임베딩 캔버스로 같은 변환에 태워 사각형 마스크로 합성합니다. <code>chip_zoom</code>의 전환 코드와 같은 수식입니다.</li>
+            <li><strong>비네트</strong>: 화면 가장자리와 자막 영역을 어둡게 하는 마스크를 1/4 해상도로 계산해 쌍선형 확대한 뒤 <code>Image.composite</code>로 검은색과 합성합니다.</li>
+            <li><strong>단계 간 표시</strong>: 다음 단계로 줌아웃하는 동안 직전 단계의 시야 사각형을 주황색 외곽선으로 남겨, 방금 보던 영역이 어디인지 추적할 수 있게 했습니다.</li>
+          </ul>
+        </div>
+        <div class="code-wrap">
+          <Code code={codeZoomPath} lang="python" theme="github-dark" />
+        </div>
+        <div class="code-wrap">
+          <Code code={codeLod} lang="python" theme="github-dark" />
+        </div>
+        <div class="code-wrap">
+          <Code code={codeCam3} lang="python" theme="github-dark" />
+        </div>
+      </details>
+    </section>
+
+    <section class="wp-section" id="case-05">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">CASE 05 // PARALLEL RENDER &amp; PREVIEW TOOLS</span>
+        <h2>병렬 렌더링과 검증 도구</h2>
+      </div>
+
+      <div class="case-grid">
+        <article class="case-card intent">
+          <span class="case-badge">DESIGN INTENT</span>
+          <h3>순수 함수 프레임의 병렬화</h3>
+          <p>
+            <code>transistor_zoom</code>의 프레임은 다이 · 블록 · 셀 · 배선 15층과 입자, 콜아웃을 매번 다시 그리므로 단일 프로세스로는 렌더링 시간이 깁니다. 프레임이 시각만의 함수이고 레이아웃도 상태 없는 해시로 계산되므로, 프레임 번호를 워커 프로세스에 분배하기만 하면 병렬화됩니다. Pillow 객체 대신 원시 바이트를 반환해 프로세스 간 전달을 단순하게 유지했습니다.
+          </p>
+          <ul class="wp-bullet-list">
+            <li><strong>순서 보존</strong>: 입력 순서대로 결과를 돌려주는 <code>imap</code>을 6프레임 단위 청크로 사용해, 메인 프로세스는 받은 순서대로 FFmpeg에 기록하기만 합니다.</li>
+            <li><strong>워커 초기화</strong>: <code>spawn</code> 컨텍스트에서 각 워커는 모듈을 새로 가져오며, 비네트 마스크처럼 비용이 큰 공유 자원은 워커마다 첫 프레임에서 한 번만 생성합니다.</li>
+          </ul>
+        </article>
+
+        <article class="case-card troubleshoot">
+          <div class="ts-step problem">
+            <span class="ts-tag">PROBLEM</span>
+            <h3>전체 렌더링 전 타이밍 검증의 어려움</h3>
+            <p>
+              자막 구간, 콜아웃 위치, 줌 단계 시각은 손으로 조정한 상수입니다. 값을 하나 고칠 때마다 수 분 이상의 전체 렌더링을 기다리면 반복 수정이 사실상 불가능합니다.
+            </p>
+          </div>
+          <div class="ts-step solution">
+            <span class="ts-tag">SOLUTION</span>
+            <h3>컨택트 시트와 단일 프레임 모드</h3>
+            <p>
+              긴 두 스크립트는 실행 모드를 나누어, 지정한 시각 목록의 프레임을 480×270 썸네일 4열 컨택트 시트 한 장으로 저장하는 미리보기 모드를 제공합니다. <code>transistor_zoom</code>은 특정 시각 한 장을 원본 해상도 PNG로 저장하는 모드도 지원합니다. 프레임이 시각의 순수 함수이므로 미리보기 결과는 최종 영상의 해당 프레임과 동일합니다. <code>chip_zoom</code>의 미리보기는 계산된 전체 길이와 장면 시작 시각도 함께 출력합니다.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <figure class="media-card case-shot">
+        <video
+          class="vl-video"
+          src="/images/projects/video-lab/ffmpeg-5s.mp4"
+          controls
+          muted
+          playsinline
+          preload="metadata"
+          aria-label="video-lab 저장소에 포함된 5초 길이의 FFmpeg 인코딩 결과 영상"
+        ></video>
+        <figcaption>
+          <strong>ffmpeg-5s.mp4 · 5초 클립</strong> — 저장소에 함께 커밋된 5초 길이의 FFmpeg 인코딩 결과물입니다. 이 클립을 생성한 스크립트나 인자는 저장소에 기록되어 있지 않습니다.
+        </figcaption>
+      </figure>
+
+      <details class="wp-code-details">
+        <summary>구현 디테일 보기 — 병렬 렌더 루프 · 실행 모드 · 오디오 믹스</summary>
+        <div class="detail-body">
+          <ul>
+            <li><code>chip_zoom.py</code>는 단일 프로세스로 <code>render(f / FPS)</code>를 순차 호출하고, <code>transistor_zoom.py</code>는 프레임 번호를 받는 <code>render(fi)</code>를 <code>Pool(9)</code>로 분배합니다.</li>
+            <li>진행 상황은 900프레임(30초 분량)마다 출력합니다.</li>
+            <li>앰비언트 드론은 98 · 146.8 · 196.5 Hz(<code>transistor_zoom</code>) 또는 110 · 164.8 · 220.5 Hz(<code>chip_zoom</code>) 사인파에 0.045~0.07 Hz 진폭 변조를 걸어 생성하며, <code>normalize=0</code>으로 효과음 레벨을 유지한 채 섞습니다.</li>
+          </ul>
+        </div>
+        <div class="code-wrap">
+          <Code code={codeParallel} lang="python" theme="github-dark" />
+        </div>
+      </details>
+    </section>
+
+    <section class="wp-section" id="limitations">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">06 // LIMITATIONS &amp; NEXT STEPS</span>
+        <h2>한계와 개선 과제</h2>
+      </div>
+
+      <div class="limit-grid">
+        <article class="limit-card">
+          <div class="limit-head">
+            <span class="limit-tag">MACOS-BOUND</span>
+          </div>
+          <h3>하드코딩된 도구 · 폰트 경로</h3>
+          <p>
+            FFmpeg 경로는 Homebrew <code>ffmpeg-full</code>의 절대 경로, 폰트는 macOS 시스템 폰트로 고정되어 있어 다른 환경에서는 수정 없이 실행되지 않습니다. 의존성 명세와 README도 아직 없습니다.
+          </p>
+          <div class="limit-fix">
+            <strong>개선안</strong>: 경로를 환경 변수나 <code>PATH</code> 탐색으로 바꾸고, 의존성과 실행 예시를 README에 정리합니다.
+          </div>
+        </article>
+
+        <article class="limit-card">
+          <div class="limit-head">
+            <span class="limit-tag">DUPLICATION</span>
+          </div>
+          <h3>스크립트 간 공통 코드 중복</h3>
+          <p>
+            이징 · 보간 · 폰트 캐시 · 톤 합성 · FFmpeg 호출이 세 파일에 각각 복사되어 있습니다. <code>transistor_zoom</code>은 <code>chip_zoom</code>을 직접 가져오므로, 장면 파일이 사실상 라이브러리 역할도 겸합니다.
+          </p>
+          <div class="limit-fix">
+            <strong>개선안</strong>: 캔버스 · 이징 · 오디오 · 인코더 래퍼를 공용 모듈로 분리하고, 장면 스크립트는 장면 표와 그리기 함수만 갖도록 정리합니다.
+          </div>
+        </article>
+
+        <article class="limit-card">
+          <div class="limit-head">
+            <span class="limit-tag">HAND-TUNED TIMELINE</span>
+          </div>
+          <h3>수작업 타이밍 상수</h3>
+          <p>
+            자막 · 콜아웃 · 효과음 시각이 숫자 리터럴로 흩어져 있어, 장면 하나의 길이를 바꾸면 이후 구간의 상수를 함께 조정해야 하는 경우가 있습니다. <code>chip_zoom</code>은 장면별 상대 시각을 쓰지만, <code>transistor_zoom</code>의 원리 구간은 절대 시각 기준입니다.
+          </p>
+          <div class="limit-fix">
+            <strong>개선안</strong>: 모든 구간을 장면 시작 기준 상대 시각으로 통일하고, 자막 길이에서 장면 길이를 자동 산출하는 방식을 검토합니다.
+          </div>
+        </article>
+
+        <article class="limit-card">
+          <div class="limit-head">
+            <span class="limit-tag">CPU-ONLY RENDER</span>
+          </div>
+          <h3>순수 Python 래스터화와 오디오 루프</h3>
+          <p>
+            그리기는 Pillow CPU 래스터화, 오디오는 샘플 단위 Python 루프입니다. 렌더링 시간은 별도로 계측하지 않았으며, 단일 프로세스인 <code>chip_zoom</code>은 병렬화되어 있지 않습니다. Pillow 기본 그리기에는 안티에일리어싱이 없어 얇은 사선 가장자리가 계단처럼 보일 수 있습니다.
+          </p>
+          <div class="limit-fix">
+            <strong>개선안</strong>: <code>chip_zoom</code>에 같은 프로세스 풀 구조를 적용하고, 프레임당 렌더 시간을 기록해 병목 계층을 계측합니다. 오디오는 벡터 연산으로 대체할 수 있습니다.
+          </div>
+        </article>
+      </div>
+
+      <footer class="wp-bottom-nav">
+        <a href="/learn/projects/video-lab" class="wp-btn ghost">← 프로젝트 홈</a>
+        <div class="wp-bottom-right">
+          <a
+            href="https://github.com/pargame/video-lab"
+            class="wp-btn primary"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub 저장소 보기 ↗
+          </a>
+        </div>
+      </footer>
+    </section>
+  </div>
+
+  <DocLightbox />
+</BaseLayout>
+
+<style>
+  .vl-video-card {
+    padding: 0.8rem;
+  }
+  .vl-video {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    background: #0d101a;
+  }
+  .vl-arch-wrap {
+    padding: 1.2rem;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    background: var(--surface-1);
+    overflow-x: auto;
+  }
+  .vl-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-width: 720px;
+  }
+  .vl-svg .vl-box {
+    fill: var(--surface-2);
+    stroke: var(--border);
+    stroke-width: 1.2;
+  }
+  .vl-svg .vl-box.accent {
+    fill: color-mix(in srgb, var(--wp-coral) 12%, var(--surface-1));
+    stroke: color-mix(in srgb, var(--wp-coral) 60%, transparent);
+    stroke-width: 1.6;
+  }
+  .vl-svg .vl-chip {
+    fill: var(--surface-2);
+    stroke: color-mix(in srgb, var(--wp-peach) 45%, var(--border));
+    stroke-width: 1.2;
+  }
+  .vl-svg .vl-chip.accent {
+    fill: color-mix(in srgb, var(--wp-peach) 14%, var(--surface-1));
+  }
+  .vl-svg .vl-link {
+    fill: none;
+    stroke: var(--text-3, var(--text-2));
+    stroke-width: 1.4;
+  }
+  .vl-svg .vl-arrowhead {
+    fill: var(--text-3, var(--text-2));
+  }
+  .vl-svg text {
+    font-family: var(--font-sans, inherit);
+    fill: var(--text-1);
+  }
+  .vl-svg .vl-band,
+  .vl-svg .vl-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    fill: var(--text-2);
+  }
+  .vl-svg .vl-tag.accent {
+    fill: var(--wp-coral);
+  }
+  .vl-svg .vl-title {
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .vl-svg .vl-sub {
+    font-size: 12.5px;
+    fill: var(--text-2);
+  }
+  .vl-svg .vl-note {
+    font-size: 11.5px;
+    fill: var(--text-2);
+  }
+  .vl-svg .vl-chip-title {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    text-anchor: middle;
+  }
+  .vl-svg .vl-chip-sub {
+    font-size: 11.5px;
+    fill: var(--text-2);
+    text-anchor: middle;
+  }
+  .vl-table-wrap {
+    overflow-x: auto;
+    margin: 1.6rem 0;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+  .vl-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+    line-height: 1.55;
+  }
+  .vl-table th,
+  .vl-table td {
+    padding: 0.7rem 0.85rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .vl-table thead th {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    color: var(--text-2);
+    background: var(--wp-surface-soft);
+  }
+  .vl-table tbody th {
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--wp-coral);
+  }
+  .vl-table td {
+    color: var(--text-2);
+  }
+  .vl-table tbody tr:last-child th,
+  .vl-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+  .vl-table.compact {
+    font-size: 0.8rem;
+  }
+  .vl-ladder {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0 0 1.6rem;
+  }
+  .vl-ladder span {
+    padding: 0.35rem 0.8rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--wp-coral) 40%, var(--border));
+    background: var(--wp-surface-soft);
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-1);
+  }
+  .vl-ladder i {
+    font-style: normal;
+    color: var(--text-2);
+  }
+</style>

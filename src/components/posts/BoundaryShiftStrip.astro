@@ -1,0 +1,238 @@
+---
+const items = [
+  {
+    name: '균열음 최종 출력 클램프 4종',
+    before: '오디오 최종 클램프(세기·컷오프·감쇠·피치)',
+    beforeWhy: '오디오 엔진 보호용 내부 안정화 상수로 분류',
+    beforeKind: '제외',
+    field: 'FWaxCrackSynthTuning.Output*Clamp',
+    values: ['세기 0.02~1.5', '컷오프 2400~16000Hz', '감쇠 0.025~0.28초', '피치 ±6반음'],
+    afterWhy: '가장 큰 소리가 얼마나 날카로울지 정하는 음색 결정',
+  },
+  {
+    name: '충돌음 간격 지터',
+    before: '충돌음 지수 쿨다운 분포 상수 0.05/0.5/3.0',
+    beforeWhy: '체감 튜닝과 성격이 다른 내부 상수로 분류',
+    beforeKind: '제외',
+    field: 'CollisionIntervalJitterScale',
+    values: ['(0.5, 3.0)'],
+    afterWhy: '충돌음 간격 분포를 에디터에서 조정',
+  },
+  {
+    name: '버터 벽 막힘 판정',
+    before: '막힘 판정 2.0cm · 0.45',
+    beforeWhy: '내부 안정화 상수로 분류',
+    beforeKind: '제외',
+    field: 'BlockedForwardRatioThreshold',
+    values: ['0.45'],
+    afterWhy: '벽에 막혔다고 판단하는 전진 비율을 에디터에서 조정',
+  },
+  {
+    name: '캐릭터 무브먼트 기본값',
+    before: 'CharacterMovement 컴포넌트 기본값',
+    beforeWhy: 'C++ 리터럴이 아니라 검수 목록에 오르지 않음',
+    beforeKind: '검수 밖',
+    field: 'UWaxPlayerDataAsset · Movement',
+    values: ['MaxWalkSpeed 600', 'JumpZVelocity 420', '외 4필드'],
+    afterWhy: '무브먼트·전투 컴포넌트에 같은 원본을 전달',
+  },
+];
+---
+
+<figure class="bs-card visual-wide" aria-label="11월 27일 협업에서 남겨 둔 값 4가지가 11월 30일 beb2eca에서 DataAsset으로 옮겨진 전후 비교">
+  <div class="bs-head">
+    <span class="bs-eyebrow">BOUNDARY SHIFT</span>
+    <h3>사흘 만에 "안전 상수"에서 "튜닝값"으로</h3>
+    <div class="bs-legend">
+      <span class="bs-pill before">11/27 · 협업 검수</span>
+      <span class="bs-legend-arrow" aria-hidden="true">→</span>
+      <span class="bs-pill after">11/30 · <code>beb2eca</code></span>
+    </div>
+  </div>
+
+  <div class="bs-grid">
+    {items.map((it) => (
+      <div class="bs-item">
+        <strong class="bs-name">{it.name}</strong>
+        <div class="bs-before">
+          <span class="bs-kind">{it.beforeKind}</span>
+          <span class="bs-before-what">{it.before}</span>
+          <span class="bs-why">{it.beforeWhy}</span>
+        </div>
+        <div class="bs-turn" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 4V19M6 13L12 19L18 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div class="bs-after">
+          <code class="bs-field">{it.field}</code>
+          <div class="bs-values">
+            {it.values.map((v) => <span>{v}</span>)}
+          </div>
+          <span class="bs-why">{it.afterWhy}</span>
+        </div>
+      </div>
+    ))}
+  </div>
+</figure>
+
+<style>
+  .bs-card {
+    margin-block: 2.2rem;
+    padding: 1.5rem 1.6rem;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
+  .bs-eyebrow {
+    display: inline-block;
+    margin-bottom: 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--warn);
+  }
+  .bs-head h3 {
+    margin: 0 0 0.6rem;
+    font-size: 1.12rem;
+    color: var(--text-1);
+  }
+  .bs-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .bs-legend-arrow {
+    font-family: var(--font-mono);
+    color: var(--text-3);
+  }
+  .bs-pill {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.14rem 0.5rem;
+    border-radius: 999px;
+  }
+  .bs-pill code {
+    font-size: inherit;
+    padding: 0;
+    background: none;
+    color: inherit;
+  }
+  .bs-pill.before {
+    color: var(--text-3);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+  .bs-pill.after {
+    color: var(--warn);
+    background: color-mix(in srgb, var(--warn) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--warn) 34%, transparent);
+  }
+
+  .bs-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-top: 1.2rem;
+  }
+  .bs-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .bs-name {
+    font-size: 0.9rem;
+    line-height: 1.4;
+    color: var(--text-1);
+  }
+  .bs-before,
+  .bs-after {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.75rem 0.85rem;
+    border-radius: var(--radius-sm);
+  }
+  .bs-before {
+    background: var(--surface-2);
+    border: 1px dashed var(--border);
+  }
+  .bs-after {
+    flex: 1;
+    background: color-mix(in srgb, var(--warn) 6%, var(--surface-2));
+    border: 1px solid color-mix(in srgb, var(--warn) 34%, transparent);
+  }
+  .bs-kind {
+    align-self: flex-start;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    font-weight: 700;
+    color: var(--text-3);
+    border: 1px solid var(--border);
+    padding: 0.06rem 0.4rem;
+    border-radius: var(--radius-sm);
+  }
+  .bs-before-what {
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: var(--text-3);
+    text-decoration: line-through;
+    text-decoration-color: color-mix(in srgb, var(--text-3) 55%, transparent);
+  }
+  .bs-why {
+    font-size: 0.76rem;
+    line-height: 1.5;
+    color: var(--text-3);
+  }
+  .bs-after .bs-why {
+    color: var(--text-2);
+  }
+  .bs-turn {
+    display: flex;
+    justify-content: center;
+    color: var(--warn);
+  }
+  .bs-turn svg {
+    width: 20px;
+    height: 20px;
+  }
+  .bs-field {
+    align-self: flex-start;
+    font-size: 0.7rem;
+    word-break: break-all;
+  }
+  .bs-values {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+  .bs-values span {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--text-1);
+    background: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    padding: 0.1rem 0.4rem;
+    border-radius: var(--radius-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 960px) {
+    .bs-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.1rem 0.75rem;
+    }
+  }
+  @media (max-width: 560px) {
+    .bs-card {
+      padding: 1.15rem;
+    }
+    .bs-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

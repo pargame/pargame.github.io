@@ -8,6 +8,10 @@ tags: ["UE5_9", "DataAsset", "DataDriven", "NungEngine", "SSOT"]
 ---
 
 import KpiCards from '../../components/charts/KpiCards.astro';
+import TuningTimelineStrip from '../../components/posts/TuningTimelineStrip.astro';
+import DaAnatomyDiagram from '../../components/posts/DaAnatomyDiagram.astro';
+import BoundaryShiftStrip from '../../components/posts/BoundaryShiftStrip.astro';
+import EngineDataComparison from '../../components/posts/EngineDataComparison.astro';
 
 게임 프로토타입을 만들다 보면 코드 곳곳에 숫자가 쌓입니다. `0.45f`, `2.0f`, `FRandRange(0.95f, 1.15f)` 같은 값입니다. 처음에는 "일단 돌아가게"만 만들려고 넣었지만, 결국 이 숫자들이 손맛을 결정합니다. 문제는 이 숫자를 하나 바꿀 때마다 C++를 다시 빌드해야 한다는 점입니다.
 
@@ -22,7 +26,14 @@ import KpiCards from '../../components/charts/KpiCards.astro';
   ]}
 />
 
+<TuningTimelineStrip />
+
 ## 출발점: 에셋 경로가 하드코딩된 C++
+
+<div class="editorial-split align-start">
+<div class="split-text">
+
+<span class="split-kicker">11/23 · 경계 위반</span>
 
 시작은 튜닝값이 아니라 에셋 경로였습니다. 11월 23일 Gemini가 프로토타입의 **C++/BP 경계 위반**을 정리하자는 협업 세션을 열었습니다. 당시 코드에는 이런 부분들이 있었습니다.
 
@@ -30,9 +41,24 @@ import KpiCards from '../../components/charts/KpiCards.astro';
 - 데모 액터는 `FObjectFinder`와 `LoadObject`로 오디오 프리셋 경로를 하드코딩했습니다.
 - 입력은 Tick에서 `WasInputKeyJustPressed`로 키를 하나씩 폴링했습니다.
 
+</div>
+<div class="split-text">
+
+<span class="split-kicker">합의한 원칙</span>
+
 이 세션에서 합의한 원칙은 단순합니다. **C++은 시스템과 스키마, DataAsset은 데이터, 블루프린트는 조립과 연출**을 맡는다는 것입니다. 에셋 참조는 `UWaxMonsterDataAsset`과 블루프린트가 소유하고, 연출은 `BlueprintAssignable` 델리게이트로 분리하기로 했습니다.
 
-이때 Claude가 보탠 지적 하나가 이후 작업의 기준이 되었습니다. 데모 액터가 `const_cast`로 런타임에 고치던 `MaximumSleepTime`, `RemovalDuration` 같은 값은 DataAsset이 아니라 **Geometry Collection 에셋 자체**에 저장해야 한다는 것이었습니다. 외부화는 "모든 숫자를 DA 하나에 몰아넣는 일"이 아니라 **각 값이 원래 속한 곳을 찾아 주는 일**이라는 뜻입니다.
+이때 Claude가 보탠 지적 하나가 이후 작업의 기준이 되었습니다. 데모 액터가 `const_cast`로 런타임에 고치던 `MaximumSleepTime`, `RemovalDuration` 같은 값은 DataAsset이 아니라 **Geometry Collection 에셋 자체**에 저장해야 한다는 것이었습니다.
+
+</div>
+</div>
+
+<DaAnatomyDiagram />
+
+<aside class="editorial-pullquote">
+  <p>외부화는 "모든 숫자를 DA 하나에 몰아넣는 일"이 아니라, 각 값이 원래 속한 곳을 찾아 주는 일입니다.</p>
+  <cite>11/23 C++/BP 경계 협업에서 얻은 기준</cite>
+</aside>
 
 ## 11월 26일: 첫 번째 "다 뺐다"
 
@@ -66,7 +92,21 @@ import KpiCards from '../../components/charts/KpiCards.astro';
 
 다음 날 눈 부위 탈락 기능을 구현하면서, "DA로 더 뺄 수 있는 값이 남았는지" 검수를 Gemini에게 맡겼습니다. Claude가 먼저 후보를 A~F 여섯 묶음으로 정리해 넘겼습니다. 롤링 착지 블렌드, 버터 텀블 내부 상수, 코어 바운스음, 충돌음 합성, 플레이어 캡슐 같은 항목들이었습니다.
 
-Gemini의 답변은 두 방향이었습니다. 먼저 **제외할 값**을 선별했습니다. 코어 감쇠값은 이미 DA에 있었고, 부활 높이 여유 `2.0`은 지면 끼임 방지용 안전 오프셋이었습니다. 오디오 최종 클램프와 충돌음 지수 쿨다운 상수, 버터 막힘 판정 비율 `0.45`도 "체감 튜닝과 성격이 다른 내부 안정화 상수"라며 제외를 권했습니다. 반대로 Claude가 **놓친 값**도 찾아냈습니다. 1인칭 FOV `70`, 공중 감속 `1500`, 카메라 매니저에 따로 있던 시점 Pitch 한계 `-70/80`, 코어 팝 최대 각속도 `180` 같은 값이었습니다.
+<div class="editorial-split">
+<div class="split-text">
+
+<span class="split-kicker">Gemini 검수 · 두 방향</span>
+
+Gemini의 답변은 두 방향이었습니다. 먼저 **제외할 값**을 선별했습니다. 코어 감쇠값은 이미 DA에 있었고, 부활 높이 여유 `2.0`은 지면 끼임 방지용 안전 오프셋이었습니다. 오디오 최종 클램프와 충돌음 지수 쿨다운 상수, 버터 막힘 판정 비율 `0.45`도 "체감 튜닝과 성격이 다른 내부 안정화 상수"라며 제외를 권했습니다.
+
+반대로 Claude가 **놓친 값**도 찾아냈습니다. 1인칭 FOV `70`, 공중 감속 `1500`, 카메라 매니저에 따로 있던 시점 Pitch 한계 `-70/80`, 코어 팝 최대 각속도 `180` 같은 값이었습니다.
+
+</div>
+<figure class="editorial-figure">
+  <img src="/images/projects/waxppu-dungeon/03-waxball-shatter-core.png" alt="왁스볼 몬스터의 노란 밀랍 껍질이 국소적으로 조각나며 안쪽의 핑크 코어가 드러나는 PIE 캡처" width="1280" height="528" loading="lazy" decoding="async" />
+  <figcaption><span class="figure-tag">UE 5.9 PIE</span>파편 수명·속도 상한과 코어 팝·바운스음 수치가 모두 몬스터 DA에서 옵니다.</figcaption>
+</figure>
+</div>
 
 합의 결과는 같은 날 `4967c3b`에 반영되었습니다. 몬스터 DA에는 롤링 착지 블렌드, 버터 텀블 4종, 코어의 팝·바운스음·정착·부활 13종이 들어갔습니다. 버터 텀블의 속도 하한 `0.2`와 `0.25`는 원래 같은 역할을 하던 값이라 `MinSpeedScale` 하나로 합쳤습니다.
 
@@ -115,13 +155,18 @@ FVector(BaseScale * FMath::Lerp(1.0f, D.CoreAbsorbEndScale, Alpha));
 
 그리고 약 40분 뒤 `beb2eca`에서 남은 값을 마지막으로 정리했습니다. 이 커밋이 흥미로운 이유는 옮긴 값 상당수가 **사흘 전 협업에서 "안전 상수"로 분류해 일부러 남겨 둔 값**이었기 때문입니다.
 
-- 균열음 최종 출력 클램프 4종(세기 `0.02~1.5`, 컷오프 `2400~16000Hz`, 감쇠 `0.025~0.28초`, 피치 `±6반음`)
-- 충돌음 간격 지터 배율 `0.5~3.0`
-- 버터가 벽에 막혔다고 판단하는 전진 비율 `0.45`
+<BoundaryShiftStrip />
+
+균열음 최종 출력 클램프 4종(세기 `0.02~1.5`, 컷오프 `2400~16000Hz`, 감쇠 `0.025~0.28초`, 피치 `±6반음`), 충돌음 간격 지터 배율 `0.5~3.0`, 버터가 벽에 막혔다고 판단하는 전진 비율 `0.45`가 그 대상이었습니다.
 
 여기에 플레이어 이동과 점프 수치(`MaxWalkSpeed`, `JumpZVelocity`, `GravityScale`, `MaxAcceleration`, `BrakingDecelerationWalking`, `GroundFriction`)도 함께 옮겼습니다. 이 값들은 C++ 리터럴은 아니었지만, 캐릭터 무브먼트 컴포넌트의 기본값에 기대고 있었습니다. 전투 컴포넌트는 `BeginPlay`에서 그 값을 읽어 이동 제한 배율의 기준으로 썼습니다. 원본이 DA가 아닌 엔진 컴포넌트에 숨어 있었던 셈입니다. 이제는 DA의 `MaxWalkSpeed`가 무브먼트 컴포넌트와 전투 컴포넌트에 같이 전달됩니다.
 
-돌이켜 보면 "안전 클램프인가, 튜닝값인가"의 경계는 처음부터 정해져 있지 않았습니다. 균열음의 최종 클램프 범위는 오디오 엔진을 보호하는 장치이기도 하지만, 동시에 "가장 큰 소리가 얼마나 날카로울지"를 정하는 음색 결정이기도 합니다. 결국 **사람이 값을 바꿔 보고 싶어지는 순간, 그 값은 튜닝값**이 됩니다.
+돌이켜 보면 "안전 클램프인가, 튜닝값인가"의 경계는 처음부터 정해져 있지 않았습니다. 균열음의 최종 클램프 범위는 오디오 엔진을 보호하는 장치이기도 하지만, 동시에 "가장 큰 소리가 얼마나 날카로울지"를 정하는 음색 결정이기도 합니다.
+
+<aside class="editorial-pullquote">
+  <p>사람이 값을 바꿔 보고 싶어지는 순간, 그 값은 튜닝값이 됩니다.</p>
+  <cite>11/30 beb2eca · 안전 상수와 튜닝값의 경계</cite>
+</aside>
 
 <details>
 <summary>beb2eca에서 DA로 옮긴 필드 펼쳐 보기</summary>
@@ -162,9 +207,21 @@ DA로 옮긴 뒤에는 튜닝 작업이 에셋만 바뀌는 커밋으로 끝납�
 
 같은 날인 11월 30일 오전, NungEngine에서 작업 방향을 정하는 협업이 열렸습니다(`20261130-114716`). NungEngine은 60Hz 결정론 시뮬레이션으로 도는 3D 난투 대전 액션용 자체 C++ 엔진입니다. Gemini가 WaxPpuLab의 `Locomotion`·`MovementProfile`·`AttackSet` 데이터 분리 구조를 NungEngine에 적용하는 안을 올렸고, Claude는 큰 방향에 동의하면서도 그대로 옮기면 안 되는 지점들을 짚었습니다.
 
+<div class="editorial-split reverse">
+<figure class="editorial-figure">
+  <img src="/images/projects/nungengine/arena-attack.png" alt="NungEngine 아레나 클라이언트. 왼쪽 파란색 캡슐 캐릭터가 공격 중이며 앞쪽에 빨간색 와이어프레임 판정 구가 표시되어 있고, 오른쪽 주황색 캐릭터는 판정 구 밖에 서 있다." width="2000" height="1348" loading="lazy" decoding="async" />
+  <figcaption><span class="figure-tag">NungEngine</span>60Hz 결정론 아레나. 캡슐 반경 같은 수치가 <code>data/tuning</code> JSON에서 옵니다.</figcaption>
+</figure>
+<div class="split-text">
+
+<span class="split-kicker">그대로 옮기면 안 되는 지점</span>
+
 - WaxPpuLab의 이동 프로파일은 몸 정면 기준 전진·측면·후진 배율이지만, NungEngine은 월드 공간 8방향 입력이라 그 구분이 의미가 없습니다.
 - 공격 단계는 저장 필드로 두지 않고 `phaseOf(spec, stateFrame)` 순수 함수로 계산합니다. 같은 상태가 두 곳에 있으면 어긋나기 때문입니다.
 - `float` 초 단위 타이머 대신 정수 프레임 카운터를 쓰고, 모든 상태를 직렬화와 해시 검증 대상에 넣습니다.
+
+</div>
+</div>
 
 구조는 이식하되 결정론이라는 제약에 맞춰 형태를 바꾼 것입니다. 문제는 언리얼에서 DataAsset이 해 주던 일을 여기서는 직접 만들어야 한다는 점이었습니다. 에디터 UI도, 리플렉션도, 에셋 직렬화도 없습니다. 당시 NungEngine의 튜닝값은 `SimState.hpp` 안에 `inline constexpr FighterSpec kFighterSpec{}`라는 컴파일 타임 상수로 고정되어 있었습니다.
 
@@ -220,7 +277,12 @@ DA로 옮긴 뒤에는 튜닝 작업이 에셋만 바뀌는 커밋으로 끝납�
 
 한 시간 뒤 `74e6704`에서는 한 걸음 더 나아가 `data/rules` 아래에 **게임 규칙 SSOT 초안**을 만들었습니다. 튜닝 수치뿐 아니라 체력과 데미지, 가드, 탈락과 부활, 승리 조건까지 규칙 자체를 JSON으로 정의합니다. 각 필드의 의미와 단위, 범위는 `schema.json` 한 곳에만 적고, 폴더가 종류를, 파일 이름이 ID를 정합니다. 기본 공격은 `game.json`에 고정하고 스킬 공격은 장착한 장비가 결정하므로, 캐릭터는 몸과 이동 능력만 갖습니다.
 
-저녁에는 `0be8559`에서 이 원칙을 설계 문서에 명문화했습니다. **"게임 규칙과 수치의 원본은 `data/rules`뿐이다. 코드는 규칙을 해석만 하고 값이나 분기를 고정하지 않는다."**
+저녁에는 `0be8559`에서 이 원칙을 설계 문서에 명문화했습니다.
+
+<aside class="editorial-pullquote">
+  <p>게임 규칙과 수치의 원본은 <code>data/rules</code>뿐이다. 코드는 규칙을 해석만 하고 값이나 분기를 고정하지 않는다.</p>
+  <cite>NungEngine 설계 문서 · 0be8559</cite>
+</aside>
 
 <details>
 <summary>data/rules 구조와 공격 정의 예시 펼쳐 보기</summary>
@@ -262,6 +324,11 @@ data/rules/
 
 나란히 놓고 보면 두 엔진이 같은 문제를 각자의 방식으로 풀었다는 점이 분명해집니다.
 
+<EngineDataComparison />
+
+<details>
+<summary>항목별 대조표 펼쳐 보기</summary>
+
 | 문제 | WaxPpuLab (UE 5.9) | NungEngine (자체 C++) |
 |---|---|---|
 | 데이터 컨테이너 | `UPrimaryDataAsset` 에셋 | `data/tuning`, `data/rules` JSON 파일 |
@@ -270,6 +337,8 @@ data/rules/
 | 변경 반영 | 에디터에서 값 수정 후 PIE | R키 핫 리로드, 실패 시 기존 설정 유지 |
 | 동일성 확인 | 에디터가 에셋을 직렬화 | `cfgHash`로 서버·클라이언트 설정 일치 확인 |
 | 변경 이력 | 바이너리 `.uasset`이라 diff 불가, 커밋 메시지에 값을 기록 | 텍스트 diff로 값 변화가 그대로 보임 |
+
+</details>
 
 언리얼은 리플렉션과 에디터가 데이터 계층의 상당 부분을 대신해 줍니다. 그래서 언리얼에서의 과제는 **무엇을 빼낼지 찾아내는 일**이었습니다. 반대로 NungEngine에는 그런 기반이 없으므로, 과제는 **빼낸 데이터를 믿을 수 있게 만드는 일**이었습니다. 거부 우선 파서와 `cfgHash`는 언리얼이 기본으로 제공하던 안전장치를 직접 다시 만든 결과입니다.
 

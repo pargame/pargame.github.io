@@ -1,0 +1,264 @@
+---
+const ue = [
+  { k: '컨테이너', v: 'UPrimaryDataAsset 에셋 (.uasset)' },
+  { k: '스키마', v: 'UPROPERTY 선언 + ClampMin 메타' },
+  { k: '잘못된 값', v: '리플렉션이 미지 필드를 원천 차단, 에디터 슬라이더 범위' },
+  { k: '반영', v: '에디터에서 값 수정 후 PIE' },
+  { k: '동일성', v: '에디터가 에셋을 직렬화' },
+  { k: '이력', v: '바이너리라 diff 불가, 커밋 메시지에 값 기록' },
+];
+const nung = [
+  { k: '컨테이너', v: 'data/tuning · data/rules JSON 파일' },
+  { k: '스키마', v: 'C++ 구조체 + 로더 검증, 규칙은 schema.json' },
+  { k: '잘못된 값', v: '거부 우선 파서: 미지·누락 키, 범위, 유한수' },
+  { k: '반영', v: 'R키 핫 리로드, 실패 시 기존 설정 유지' },
+  { k: '동일성', v: 'cfgHash로 서버·클라이언트 일치 확인' },
+  { k: '이력', v: '텍스트 diff로 값 변화가 그대로 보임' },
+];
+const guards = [
+  { label: '거부 우선 파서', sub: 'Unknown key \'walkSped\'' },
+  { label: '음성 테스트 17건', sub: '구조체 9 + JSON 거부 8' },
+  { label: 'cfgHash', sub: 'FNV-1a 64비트' },
+  { label: 'R키 핫 리로드', sub: '실패 시 기존 설정 유지' },
+];
+const principles = [
+  ['코드는 메커니즘', '데이터는 밸런스와 규칙'],
+  ['원본은 하나', '사본은 읽기 전용, 파생 값은 저장하지 않음'],
+  ['외부화는 동작을 바꾸지 않는다', '기존 값 그대로 이관, 튜닝은 별도 커밋'],
+];
+---
+
+<figure class="ec-card visual-wide" aria-label="UE 5.9 DataAsset과 NungEngine JSON SSOT의 데이터 계층 비교">
+  <div class="ec-head">
+    <span class="ec-eyebrow">SAME PRINCIPLE · DIFFERENT MEANS</span>
+    <h3>에디터가 해 주던 일을 직접 다시 만들기</h3>
+  </div>
+
+  <div class="ec-cols">
+    <div class="ec-col ue">
+      <div class="ec-col-head">
+        <span class="ec-tag">WaxPpuLab · UE 5.9</span>
+        <strong>DataAsset</strong>
+        <span class="ec-mission">과제: <em>무엇을 빼낼지</em> 찾기</span>
+      </div>
+      <dl class="ec-rows">
+        {ue.map((r) => (
+          <div class="ec-row">
+            <dt>{r.k}</dt>
+            <dd>{r.v}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+
+    <div class="ec-col nung">
+      <div class="ec-col-head">
+        <span class="ec-tag">NungEngine · 자체 C++</span>
+        <strong>JSON SSOT</strong>
+        <span class="ec-mission">과제: 빼낸 데이터를 <em>믿을 수 있게</em> 만들기</span>
+      </div>
+      <dl class="ec-rows">
+        {nung.map((r) => (
+          <div class="ec-row">
+            <dt>{r.k}</dt>
+            <dd>{r.v}</dd>
+          </div>
+        ))}
+      </dl>
+      <div class="ec-guards">
+        {guards.map((g) => (
+          <div class="ec-guard">
+            <strong>{g.label}</strong>
+            <span>{g.sub}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+
+  <div class="ec-converge">
+    <span class="ec-converge-label">수렴한 원칙</span>
+    <div class="ec-principles">
+      {principles.map(([a, b]) => (
+        <div class="ec-principle">
+          <strong>{a}</strong>
+          <span>{b}</span>
+        </div>
+      ))}
+    </div>
+  </div>
+</figure>
+
+<style>
+  .ec-card {
+    margin-block: 2.2rem;
+    padding: 1.5rem 1.6rem;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
+  .ec-eyebrow {
+    display: inline-block;
+    margin-bottom: 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+  }
+  .ec-head h3 {
+    margin: 0;
+    font-size: 1.12rem;
+    color: var(--text-1);
+  }
+
+  .ec-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+    margin-top: 1.25rem;
+  }
+  .ec-col {
+    display: flex;
+    flex-direction: column;
+    padding: 1.05rem 1.15rem;
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    border: 1px solid var(--border-subtle);
+    border-top: 3px solid var(--accent-2);
+  }
+  .ec-col.nung {
+    border-top-color: var(--accent);
+  }
+  .ec-col-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding-bottom: 0.8rem;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .ec-tag {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--accent-2);
+  }
+  .ec-col.nung .ec-tag {
+    color: var(--accent);
+  }
+  .ec-col-head strong {
+    font-size: 1.25rem;
+    letter-spacing: -0.02em;
+    color: var(--text-1);
+  }
+  .ec-mission {
+    font-size: 0.82rem;
+    color: var(--text-3);
+  }
+  .ec-mission em {
+    font-style: normal;
+    font-weight: 700;
+    color: var(--text-1);
+  }
+
+  .ec-rows {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .ec-row {
+    display: grid;
+    grid-template-columns: 4.6rem minmax(0, 1fr);
+    gap: 0.6rem;
+    padding: 0.55rem 0;
+    border-bottom: 1px dashed var(--border-subtle);
+  }
+  .ec-row:last-child {
+    border-bottom: none;
+  }
+  .ec-row dt {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--text-3);
+    padding-top: 0.1rem;
+  }
+  .ec-row dd {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--text-2);
+  }
+
+  .ec-guards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+    margin-top: 0.7rem;
+  }
+  .ec-guard {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.55rem 0.65rem;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--accent) 8%, var(--surface-1));
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+  .ec-guard strong {
+    font-size: 0.8rem;
+    color: var(--text-1);
+  }
+  .ec-guard span {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text-3);
+  }
+
+  .ec-converge {
+    margin-top: 1.1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .ec-converge-label {
+    display: inline-block;
+    margin-bottom: 0.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--success);
+  }
+  .ec-principles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+  .ec-principle {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--success) 7%, var(--surface-2));
+    border: 1px solid color-mix(in srgb, var(--success) 26%, transparent);
+  }
+  .ec-principle strong {
+    font-size: 0.86rem;
+    color: var(--text-1);
+  }
+  .ec-principle span {
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: var(--text-2);
+  }
+
+  @media (max-width: 840px) {
+    .ec-card {
+      padding: 1.15rem;
+    }
+    .ec-cols,
+    .ec-principles {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

@@ -1,0 +1,347 @@
+---
+const stages = [
+  {
+    date: '11/23',
+    tone: 'start',
+    label: '출발점',
+    title: 'C++/BP 경계 위반 정리',
+    body: 'C++은 시스템·스키마, DA는 데이터, BP는 조립·연출로 역할을 합의',
+    commits: [],
+  },
+  {
+    date: '11/26',
+    tone: 'round',
+    label: '1차 "다 뺐다"',
+    title: '플레이어 DA 신설',
+    body: '카메라·Pitch·걷어차기, 몬스터 추적·오디오, 타격 마커 수치 이관',
+    commits: ['7c07f0a', 'ba726ae', 'e55edc7'],
+  },
+  {
+    date: '11/27',
+    tone: 'round',
+    label: '2차 "다 뺐다"',
+    title: '협업 검수로 잔여 수치 발굴',
+    body: '롤링 착지·버터 텀블·코어 13종 추가, 파괴 조각 수명·속도 상한 통일',
+    commits: ['4967c3b', '0c7225d', '0141d34'],
+  },
+  {
+    date: '11/30',
+    tone: 'shift',
+    label: '3차 · 경계 이동',
+    title: '안전 상수까지 DA로 번복',
+    body: '경험치 구체 연출의 리터럴 정리 후, 남겨 둔 클램프·지터·무브먼트 기본값 이관',
+    commits: ['97a8a31', 'beb2eca'],
+  },
+];
+
+const tuneGroups = [
+  {
+    commits: ['bdb3e79'],
+    gap: null,
+    what: '부활 시간',
+    values: ['10초', '6초'],
+    files: 'DA_WaxBall_Basic · DA_WaxButter',
+  },
+  {
+    commits: ['3a9b944', '36287a9'],
+    gap: '2분 간격',
+    what: '왁스 차오르기 시작 비율',
+    values: ['50%', '20%', '0%'],
+    files: '몬스터 DA',
+  },
+  {
+    commits: ['7084a4a', '04e4722'],
+    gap: '1분 간격',
+    what: '걷기 파편 차기 세기',
+    values: ['1.35', '0.5', '0.2'],
+    files: 'DA_WaxPlayer 한 파일',
+  },
+];
+---
+
+<figure class="tl-card visual-wide" aria-label="11월 23일부터 30일까지 DataAsset 이관 4단계 타임라인과 11월 30일 무빌드 DA 튜닝 커밋 5건">
+  <div class="tl-head">
+    <span class="tl-eyebrow">MIGRATION TIMELINE · UE 5.9</span>
+    <h3>일주일, 4단계, 세 번의 "이제 다 뺐다"</h3>
+  </div>
+
+  <ol class="tl-track">
+    {stages.map((s) => (
+      <li class={`tl-stage ${s.tone}`}>
+        <div class="tl-dot" aria-hidden="true"></div>
+        <span class="tl-date">{s.date}</span>
+        <span class="tl-label">{s.label}</span>
+        <strong>{s.title}</strong>
+        <p>{s.body}</p>
+        {s.commits.length > 0 && (
+          <div class="tl-commits">
+            {s.commits.map((c) => <code>{c}</code>)}
+          </div>
+        )}
+      </li>
+    ))}
+  </ol>
+
+  <div class="tl-reward">
+    <div class="tl-reward-head">
+      <span class="tl-badge">11/30 · 빌드 0회</span>
+      <strong>DA 파일만 바뀐 <code>tune(assets)</code> 커밋 5건</strong>
+    </div>
+    <div class="tl-groups">
+      {tuneGroups.map((g) => (
+        <div class="tl-group">
+          <div class="tl-group-commits">
+            {g.commits.map((c, i) => (
+              <>
+                {i > 0 && <span class="tl-gap">+{g.gap?.replace(' 간격', '')}</span>}
+                <code>{c}</code>
+              </>
+            ))}
+          </div>
+          <span class="tl-what">{g.what}</span>
+          <div class="tl-values">
+            {g.values.map((v, i) => (
+              <>
+                {i > 0 && <span class="tl-arrow" aria-hidden="true">→</span>}
+                <span class={i === g.values.length - 1 ? 'tl-v final' : 'tl-v'}>{v}</span>
+              </>
+            ))}
+          </div>
+          <span class="tl-files">{g.files}</span>
+        </div>
+      ))}
+    </div>
+  </div>
+</figure>
+
+<style>
+  .tl-card {
+    margin-block: 2.2rem;
+    padding: 1.5rem 1.6rem;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
+  .tl-eyebrow {
+    display: inline-block;
+    margin-bottom: 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+  }
+  .tl-head h3 {
+    margin: 0;
+    font-size: 1.12rem;
+    color: var(--text-1);
+  }
+
+  .tl-track {
+    position: relative;
+    list-style: none;
+    margin: 1.4rem 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.85rem;
+  }
+  .tl-track::before {
+    content: '';
+    position: absolute;
+    top: 7px;
+    left: 7px;
+    right: 7px;
+    height: 2px;
+    background: linear-gradient(90deg, var(--border), var(--accent), var(--warn));
+    opacity: 0.7;
+  }
+  .tl-stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding-top: 1.55rem;
+  }
+  .tl-dot {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--surface-1);
+    border: 3px solid var(--text-3);
+  }
+  .tl-stage.round .tl-dot {
+    border-color: var(--accent);
+  }
+  .tl-stage.shift .tl-dot {
+    border-color: var(--warn);
+    background: color-mix(in srgb, var(--warn) 30%, var(--surface-1));
+  }
+  .tl-date {
+    font-family: var(--font-mono);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-1);
+    font-variant-numeric: tabular-nums;
+  }
+  .tl-label {
+    align-self: flex-start;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--text-3);
+    background: var(--surface-2);
+    border: 1px solid var(--border-subtle);
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+  }
+  .tl-stage.round .tl-label {
+    color: var(--accent);
+    background: var(--accent-muted);
+    border-color: transparent;
+  }
+  .tl-stage.shift .tl-label {
+    color: var(--warn);
+    background: color-mix(in srgb, var(--warn) 14%, transparent);
+    border-color: transparent;
+  }
+  .tl-stage strong {
+    font-size: 0.9rem;
+    line-height: 1.4;
+    color: var(--text-1);
+  }
+  .tl-stage p {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.55;
+    color: var(--text-2);
+  }
+  .tl-commits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-top: 0.15rem;
+  }
+  .tl-commits code,
+  .tl-group-commits code {
+    font-size: 0.68rem;
+    padding: 0.08rem 0.35rem;
+  }
+
+  .tl-reward {
+    margin-top: 1.35rem;
+    padding: 1.05rem 1.1rem;
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--success) 6%, var(--surface-2));
+    border: 1px solid color-mix(in srgb, var(--success) 28%, transparent);
+  }
+  .tl-reward-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.9rem;
+    color: var(--text-1);
+  }
+  .tl-badge {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--success);
+    background: color-mix(in srgb, var(--success) 15%, transparent);
+    border: 1px solid color-mix(in srgb, var(--success) 32%, transparent);
+    padding: 0.12rem 0.5rem;
+    border-radius: 999px;
+  }
+  .tl-groups {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.65rem;
+    margin-top: 0.85rem;
+  }
+  .tl-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.75rem 0.85rem;
+    border-radius: var(--radius-sm);
+    background: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+  }
+  .tl-group-commits {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem;
+  }
+  .tl-gap {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    font-weight: 700;
+    color: var(--success);
+  }
+  .tl-what {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-1);
+  }
+  .tl-values {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .tl-v {
+    font-size: 0.9rem;
+    color: var(--text-3);
+  }
+  .tl-v.final {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-1);
+  }
+  .tl-arrow {
+    font-size: 0.8rem;
+    color: var(--success);
+  }
+  .tl-files {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text-3);
+  }
+
+  @media (max-width: 840px) {
+    .tl-card {
+      padding: 1.15rem;
+    }
+    .tl-track {
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      padding-left: 1.6rem;
+    }
+    .tl-track::before {
+      top: 7px;
+      bottom: 7px;
+      left: 7px;
+      right: auto;
+      width: 2px;
+      height: auto;
+      background: linear-gradient(180deg, var(--border), var(--accent), var(--warn));
+    }
+    .tl-stage {
+      padding-top: 0;
+    }
+    .tl-dot {
+      left: -1.6rem;
+      top: 0.2rem;
+    }
+    .tl-groups {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

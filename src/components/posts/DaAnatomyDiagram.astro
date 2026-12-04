@@ -1,0 +1,279 @@
+---
+const cppRows = [
+  ['UCLASS · UPROPERTY 선언', 'ClampMin · ClampMax 메타'],
+  ['로코모션 · 파괴 · 전투 로직', '"얼마나"는 모르고 "어떻게"만'],
+  ['BeginPlay에서 DA 값 복사', 'VisibleInstanceOnly 읽기 전용 사본'],
+  ['BlueprintAssignable 델리게이트', '연출 신호만 내보냄'],
+];
+const assets = [
+  ['DA_WaxPlayer', 'UWaxPlayerDataAsset'],
+  ['DA_AttackSet_Unarmed', 'UWaxAttackSetDataAsset'],
+  ['DA_WaxBall_Basic', 'UWaxMonsterDataAsset'],
+  ['DA_WaxButter', 'UWaxMonsterDataAsset'],
+];
+const rowY = [130, 192, 254, 316];
+const chipY = [130, 196, 262, 328];
+---
+
+<figure class="da-card visual-wide" aria-label="C++, DataAsset, Blueprint, Geometry Collection 네 계층의 책임 경계 구조도">
+  <div class="da-head">
+    <span class="da-eyebrow">RESPONSIBILITY MAP · WaxPpuLab</span>
+    <h3>숫자마다 "원래 속한 곳"이 있다</h3>
+    <p>11/23 합의 이후 각 값은 네 계층 중 한 곳에만 원본을 둡니다.</p>
+  </div>
+
+  <div class="da-scroll">
+    <svg viewBox="0 0 1000 460" role="img" aria-labelledby="da-svg-title">
+      <title id="da-svg-title">C++은 스키마와 메커니즘, DataAsset 4개는 튜닝 데이터, Blueprint는 조립과 연출, Geometry Collection은 물리 에셋 값을 소유</title>
+      <defs>
+        <marker id="da-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path class="da-arrowhead" d="M0 0L10 5L0 10z" />
+        </marker>
+      </defs>
+
+      <path class="da-link dashed" d="M146 50V22H857V50" marker-end="url(#da-arrow)" />
+      <rect class="da-link-bg" x="420" y="12" width="160" height="20" rx="4" />
+      <text class="da-link-label" x="500" y="26" text-anchor="middle">BlueprintAssignable 신호</text>
+
+      <rect class="da-zone cpp" x="16" y="50" width="260" height="380" rx="14" />
+      <text class="da-tag cpp" x="36" y="80">C++</text>
+      <text class="da-title" x="36" y="106">메커니즘 · 스키마</text>
+      {cppRows.map(([a, b], i) => (
+        <g>
+          <rect class="da-row" x="32" y={rowY[i]} width="228" height="52" rx="8" />
+          <text class="da-row-main" x="46" y={rowY[i] + 22}>{a}</text>
+          <text class="da-row-sub" x="46" y={rowY[i] + 40}>{b}</text>
+        </g>
+      ))}
+      <text class="da-foot" x="36" y="408">시스템은 코드에, 숫자는 밖에</text>
+
+      <rect class="da-zone da" x="360" y="50" width="290" height="380" rx="14" />
+      <text class="da-tag da" x="380" y="80">DataAsset</text>
+      <text class="da-title" x="380" y="106">튜닝 데이터 · 밸런스</text>
+      <rect class="da-badge" x="530" y="66" width="104" height="22" rx="11" />
+      <text class="da-badge-text" x="582" y="81" text-anchor="middle">UPROPERTY 295</text>
+      {assets.map(([name, cls], i) => (
+        <g>
+          <rect class="da-chip" x="376" y={chipY[i]} width="258" height="56" rx="8" />
+          <text class="da-chip-main" x="392" y={chipY[i] + 24}>{name}</text>
+          <text class="da-chip-sub" x="392" y={chipY[i] + 42}>{cls}</text>
+        </g>
+      ))}
+      <text class="da-foot" x="380" y="408">에셋 4개 · 클래스 3종 · Monster 헤더 182개</text>
+
+      <rect class="da-zone bp" x="730" y="50" width="254" height="175" rx="14" />
+      <text class="da-tag bp" x="750" y="80">Blueprint</text>
+      <text class="da-title" x="750" y="106">조립 · 연출</text>
+      <text class="da-line" x="750" y="138">· DA 에셋 지정 · 연결</text>
+      <text class="da-line" x="750" y="162">· 에셋 참조 소유 (DA와 분담)</text>
+      <text class="da-line" x="750" y="186">· 델리게이트 바인딩으로 연출</text>
+      <text class="da-line-sub" x="750" y="210">DA_WaxPlayer → 플레이어 BP 2개</text>
+
+      <rect class="da-zone gc" x="730" y="255" width="254" height="175" rx="14" />
+      <text class="da-tag gc" x="750" y="285">Geometry Collection</text>
+      <text class="da-title" x="750" y="311">물리 에셋 자체</text>
+      <text class="da-line mono" x="750" y="343">MaximumSleepTime</text>
+      <text class="da-line mono" x="750" y="367">RemovalDuration</text>
+      <text class="da-line-sub" x="750" y="395">const_cast 런타임 수정 대신</text>
+      <text class="da-line-sub" x="750" y="413">에셋에 직접 저장</text>
+
+      <path class="da-link" d="M278 172H356" marker-end="url(#da-arrow)" />
+      <text class="da-link-label" x="317" y="162" text-anchor="middle">스키마 정의</text>
+      <path class="da-link" d="M358 300H280" marker-end="url(#da-arrow)" />
+      <text class="da-link-label" x="317" y="290" text-anchor="middle">BeginPlay 읽기</text>
+
+      <path class="da-link" d="M728 137H654" marker-end="url(#da-arrow)" />
+      <text class="da-link-label" x="690" y="127" text-anchor="middle">에셋 지정</text>
+
+      <path class="da-link dashed muted" d="M652 352H728" />
+      <circle class="da-block" cx="690" cy="352" r="9" />
+      <path class="da-block-x" d="M686 348L694 356M694 348L686 356" />
+      <text class="da-link-label" x="690" y="378" text-anchor="middle">DA에 두지 않음</text>
+    </svg>
+  </div>
+</figure>
+
+<style>
+  .da-card {
+    margin-block: 2.2rem;
+    padding: 1.5rem 1.6rem;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
+  .da-eyebrow {
+    display: inline-block;
+    margin-bottom: 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+  }
+  .da-head h3 {
+    margin: 0 0 0.35rem;
+    font-size: 1.12rem;
+    color: var(--text-1);
+  }
+  .da-head p {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: var(--text-3);
+  }
+
+  .da-scroll {
+    margin-top: 1.1rem;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .da-scroll svg {
+    display: block;
+    width: 100%;
+    min-width: 720px;
+    height: auto;
+    font-family: var(--font-sans);
+  }
+
+  .da-zone {
+    fill: var(--surface-2);
+    stroke: var(--border);
+    stroke-width: 1;
+  }
+  .da-zone.cpp {
+    stroke: color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  .da-zone.da {
+    fill: color-mix(in srgb, var(--accent-2) 7%, var(--surface-2));
+    stroke: color-mix(in srgb, var(--accent-2) 60%, transparent);
+    stroke-width: 1.5;
+  }
+  .da-zone.bp {
+    stroke: color-mix(in srgb, var(--success) 55%, transparent);
+  }
+  .da-zone.gc {
+    stroke: color-mix(in srgb, var(--warn) 55%, transparent);
+  }
+
+  .da-tag {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+  .da-tag.cpp {
+    fill: var(--accent);
+  }
+  .da-tag.da {
+    fill: var(--accent-2);
+  }
+  .da-tag.bp {
+    fill: var(--success);
+  }
+  .da-tag.gc {
+    fill: var(--warn);
+  }
+  .da-title {
+    font-size: 17px;
+    font-weight: 700;
+    fill: var(--text-1);
+  }
+
+  .da-row {
+    fill: var(--surface-1);
+    stroke: var(--border-subtle);
+  }
+  .da-row-main {
+    font-size: 13px;
+    font-weight: 600;
+    fill: var(--text-1);
+  }
+  .da-row-sub {
+    font-size: 11.5px;
+    fill: var(--text-3);
+  }
+
+  .da-chip {
+    fill: var(--surface-1);
+    stroke: color-mix(in srgb, var(--accent-2) 35%, var(--border-subtle));
+  }
+  .da-chip-main {
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    font-weight: 700;
+    fill: var(--text-1);
+  }
+  .da-chip-sub {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    fill: var(--text-3);
+  }
+  .da-badge {
+    fill: color-mix(in srgb, var(--accent-2) 18%, transparent);
+    stroke: color-mix(in srgb, var(--accent-2) 45%, transparent);
+  }
+  .da-badge-text {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    fill: var(--accent-2);
+  }
+
+  .da-line {
+    font-size: 13px;
+    fill: var(--text-2);
+  }
+  .da-line.mono {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    fill: var(--text-1);
+  }
+  .da-line-sub {
+    font-size: 11.5px;
+    fill: var(--text-3);
+  }
+  .da-foot {
+    font-size: 12px;
+    font-style: italic;
+    fill: var(--text-3);
+  }
+
+  .da-link {
+    fill: none;
+    stroke: var(--text-3);
+    stroke-width: 1.6;
+  }
+  .da-link.dashed {
+    stroke-dasharray: 5 4;
+  }
+  .da-link.muted {
+    opacity: 0.7;
+  }
+  .da-arrowhead {
+    fill: var(--text-3);
+  }
+  .da-link-bg {
+    fill: var(--surface-1);
+  }
+  .da-link-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    fill: var(--text-2);
+  }
+  .da-block {
+    fill: var(--surface-1);
+    stroke: var(--danger);
+    stroke-width: 1.5;
+  }
+  .da-block-x {
+    stroke: var(--danger);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+
+  @media (max-width: 840px) {
+    .da-card {
+      padding: 1.15rem;
+    }
+  }
+</style>

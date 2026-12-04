@@ -153,6 +153,13 @@
   border-color: var(--p-accent);
   box-shadow: 0 10px 28px -10px color-mix(in srgb, var(--p-accent) 35%, transparent);
 }
+.proj-thumb img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top;
+}
 .proj-thumb-art {
   aspect-ratio: 16 / 10;
   display: flex;

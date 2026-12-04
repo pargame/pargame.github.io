@@ -53,12 +53,14 @@ import BaseLayout from '../../../../layouts/BaseLayout.astro';
       </div>
 
       <a href="/learn/projects/pocopia/overview" class="proj-thumb" aria-label="포코피아 기술 개발기 열기">
-        <div class="proj-thumb-art">
-          <span class="pk-island-badge">CLOUD ISLANDS</span>
-          <span class="pk-thumb-domain">pokoclouds.com</span>
-          <span class="proj-thumb-label">FLASK → WORKERS + KV</span>
-        </div>
-        <span class="proj-thumb-cap">Pokopia · Ephemeral Cloud Island Code Sharing</span>
+        <img
+          src="/images/projects/pocopia/live-top.png"
+          alt="pokoclouds.com 상단 화면 — 3개 국어 전환, 클라우드섬 코드 입력 폼, 공유 기간 선택"
+          width="1600"
+          height="1343"
+          loading="eager"
+        />
+        <span class="proj-thumb-cap">pokoclouds.com · Ephemeral Cloud Island Code Sharing</span>
       </a>
     </header>
 
@@ -100,22 +102,5 @@ import BaseLayout from '../../../../layouts/BaseLayout.astro';
 .pk-btn-secondary:hover {
   border-color: var(--p-accent);
   color: var(--p-accent);
-}
-.pk-island-badge {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  padding: 0.2rem 0.6rem;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--p-accent) 40%, transparent);
-  color: var(--p-accent);
-  background: color-mix(in srgb, var(--p-accent) 12%, transparent);
-}
-.pk-thumb-domain {
-  font-family: var(--font-mono);
-  font-size: 1.25rem;
-  font-weight: 800;
-  color: var(--text-1);
 }
 </style>

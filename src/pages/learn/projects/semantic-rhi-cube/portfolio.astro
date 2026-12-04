@@ -535,6 +535,20 @@ void endFrameAndPresent() override {
         </article>
       </div>
 
+      <figure class="media-card case-shot">
+        <img
+          src="/images/projects/semantic-rhi-cube/stage0-live-default.png"
+          alt="Semantic RHI Cube 기본 상태 실행 화면. 왼쪽 Stage 0 패널에 Backend: Metal 3 (macOS Native), GPU: Apple M4, Memory: Unified Memory (Zero-Copy Shared), Barriers: Driver Auto Hazard Tracking, PSO Cache: 8 entries | Hit: 92226 | Miss: 8, Last PSO Compile: 0.147 ms, Resize Renegotiations: 2 (2940x1782)가 표시되고, 오른쪽에 PBR로 셰이딩된 큐브가 회전하고 있다."
+          width="1920"
+          height="1200"
+          class="zoomable-img"
+          loading="lazy"
+        />
+        <figcaption>
+          <strong>Stage 0 실행 환경 패널 (Metal 3 · Apple M4)</strong> — PSO 캐시는 8개 항목에서 미스 8회 이후 9만 회 이상 적중해, 불변 PSO가 최초 1회만 컴파일된다는 계약을 계측값으로 보여 줍니다. Metal 백엔드는 드라이버 자동 해저드 추적 모델로 표시됩니다.
+        </figcaption>
+      </figure>
+
       <details class="wp-code-details">
         <summary>구현 디테일 보기 — RHI 인터페이스 · PSO 캐시 · 배리어 구현</summary>
         <div class="detail-body">
@@ -631,7 +645,63 @@ void endFrameAndPresent() override {
         </table>
       </div>
 
-      <!-- 실캡처 추가 위치: /images/projects/semantic-rhi-cube/*.png (media-card + zoomable-img) -->
+      <div class="wp-split-2">
+        <figure class="media-card">
+          <img
+            src="/images/projects/semantic-rhi-cube/stage4-wireframe.png"
+            alt="Stage 4에서 Perspective 투영과 Back 컬링 상태로 Wireframe (PSO)를 켠 실행 화면. 큐브가 면 없이 삼각형 모서리 선으로만 그려지고, 후면 컬링으로 카메라를 향한 면의 선만 남아 있다."
+            width="1920"
+            height="1200"
+            class="zoomable-img"
+            loading="lazy"
+          />
+          <figcaption>
+            <strong>4단계 · 와이어프레임 PSO</strong> — 채우기 모드를 변경한 별도 PSO로 교체해, 후면 컬링이 적용된 상태의 삼각형 메시 구성을 직접 확인할 수 있습니다.
+          </figcaption>
+        </figure>
+        <figure class="media-card">
+          <img
+            src="/images/projects/semantic-rhi-cube/stage5-msaa4x-zoom8x.png"
+            alt="Stage 5에서 4x MSAA와 Pixel Zoom 8을 적용한 실행 화면. 장면을 1/8 해상도로 렌더링한 뒤 확대해 큐브 외곽이 큰 계단 형태로 보이고, 경계 픽셀마다 배경과 면 색이 섞인 중간색 블록이 나타난다."
+            width="1920"
+            height="1200"
+            class="zoomable-img"
+            loading="lazy"
+          />
+          <figcaption>
+            <strong>5단계 · 4x MSAA + 픽셀 확대 8배</strong> — 1/8 해상도 장면 타깃을 최근접 샘플링으로 확대해, 경계 픽셀에 남은 4x 리졸브의 중간색을 픽셀 단위로 확인할 수 있습니다.
+          </figcaption>
+        </figure>
+      </div>
+
+      <div class="wp-split-2">
+        <figure class="media-card">
+          <img
+            src="/images/projects/semantic-rhi-cube/stage8-2bit-srgb-on.png"
+            alt="Stage 8에서 2-bit (4) 양자화와 sRGB Gamma Encoding을 켜고 Stage 9에서 VSync를 켠 실행 화면. 큐브 각 면과 청록색 배경이 4단계로 양자화된 평탄한 색으로 표시되고, 하단에 FPS: 60.0 | CPU: 16.52 ms | GPU: 3.62 ms가 표시되어 있다."
+            width="1920"
+            height="1200"
+            class="zoomable-img"
+            loading="lazy"
+          />
+          <figcaption>
+            <strong>8·9단계 · 2비트 양자화, sRGB On · VSync On</strong> — 감마 인코딩 뒤에 양자화해 어두운 배경도 0이 아닌 단계로 남습니다. 표시 동기화로 FPS는 60.0, CPU 프레임 시간은 16.52 ms로 고정됩니다.
+          </figcaption>
+        </figure>
+        <figure class="media-card">
+          <img
+            src="/images/projects/semantic-rhi-cube/stage8-2bit-srgb-off-vsync-off.png"
+            alt="Stage 8에서 2-bit (4) 양자화를 유지한 채 sRGB Gamma Encoding과 VSync를 끈 실행 화면. 배경이 검은색으로 떨어지고 큐브 면은 어두운 올리브색과 보라색, 청록색으로 표시되며, 하단에 FPS: 393.8 | CPU: 2.32 ms | GPU: 3.76 ms가 표시되어 있다."
+            width="1920"
+            height="1200"
+            class="zoomable-img"
+            loading="lazy"
+          />
+          <figcaption>
+            <strong>8·9단계 · 2비트 양자화, sRGB Off · VSync Off</strong> — 선형 값을 그대로 양자화해 어두운 배경이 0단계로 떨어집니다. VSync를 끄면 FPS는 393.8, CPU 프레임 시간은 2.32 ms로 달라지지만 GPU 실행 시간은 3.76 ms로 유사하게 유지됩니다.
+          </figcaption>
+        </figure>
+      </div>
 
       <div class="case-grid">
         <article class="case-card intent">
@@ -664,6 +734,20 @@ void endFrameAndPresent() override {
           </div>
         </article>
       </div>
+
+      <figure class="media-card case-shot">
+        <img
+          src="/images/projects/semantic-rhi-cube/stage6-glass-linear.png"
+          alt="Stage 6에서 Show Translucent Glass (2 Panes)와 Depth-Sort Glass (Back-to-Front)를 켜고 Gamma-Space Blending은 끈 실행 화면. 큐브 뒤쪽 앰버 유리판과 앞쪽 시안 유리판이 겹쳐 보이며, 겹친 영역에서 큐브 면 색과 두 유리판 색이 순서대로 혼합되어 있다."
+          width="1920"
+          height="1200"
+          class="zoomable-img"
+          loading="lazy"
+        />
+        <figcaption>
+          <strong>6단계 · 반투명 유리판 2장, 뒤→앞 정렬 · 선형 RGBA16F 블렌딩</strong> — 카메라에서 먼 앰버 유리판부터 앞쪽 시안 유리판 순서로 합성되며, 블렌딩은 감마 RGBA8이 아닌 선형 HDR 타깃에서 수행됩니다.
+        </figcaption>
+      </figure>
 
       <details class="wp-code-details">
         <summary>구현 디테일 보기 — 타깃 설정 · 프리셋 · 후처리/PBR 셰이더</summary>

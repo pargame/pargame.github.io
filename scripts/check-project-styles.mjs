@@ -110,14 +110,25 @@ for (const name of readdirSync(postsDir).filter((n) => n.endsWith('.mdx'))) {
   const file = join(postsDir, name);
   const rel = relative(root, file);
   const lines = readFileSync(file, 'utf8').split('\n');
-  let inFence = false;
+  let fenceChar = '';
+  let fenceLen = 0;
   let inFrontmatter = false;
   lines.forEach((raw, idx) => {
     const lineNo = idx + 1;
     if (idx === 0 && raw.trim() === '---') { inFrontmatter = true; return; }
     if (inFrontmatter) { if (raw.trim() === '---') inFrontmatter = false; return; }
-    if (/^(`{3,}|~{3,})/.test(raw.trim())) { inFence = !inFence; return; }
-    if (inFence) return;
+    const fenceMatch = raw.trim().match(/^(`{3,}|~{3,})/);
+    if (fenceMatch) {
+      const ch = fenceMatch[1][0];
+      const len = fenceMatch[1].length;
+      if (!fenceChar) { fenceChar = ch; fenceLen = len; return; }
+      if (ch === fenceChar && len >= fenceLen && raw.trim().slice(len).trim() === '') {
+        fenceChar = '';
+        fenceLen = 0;
+        return;
+      }
+    }
+    if (fenceChar) return;
     if (/`\*+[가-힣]/.test(raw)) {
       errors.push(`${rel}:${lineNo}: CommonMark 강조 기호(*) + 인라인 코드 + 한국어 조사 충돌 — <strong>/<em> 사용 또는 코드 밖 분리 필요`);
     }

@@ -1,0 +1,1128 @@
+---
+import '../../../../styles/projects/doc-showcase.css';
+import BaseLayout from '../../../../layouts/BaseLayout.astro';
+import DocLightbox from '../../../../components/projects/DocLightbox.astro';
+import { Code } from 'astro:components';
+
+const codeInterface = `// include/rhi/Rhi.hpp (발췌) — 상위 렌더러가 호출하는 유일한 진입점
+class ICommandList {
+public:
+    virtual void begin() = 0;
+    virtual void end() = 0;
+    virtual void barrier(ITexture* texture, ResourceState before, ResourceState after, const char* label = "") = 0;
+    virtual void beginRenderPass(const RenderPassDesc& desc) = 0;
+    virtual void endRenderPass() = 0;
+    virtual void setPipeline(IPipelineState* pipeline) = 0;
+    virtual void setUniform(const void* data, size_t size) = 0;
+    virtual void setTexture(ITexture* texture, SamplerKind sampler) = 0;
+    virtual void drawIndexed(uint32_t indexCount) = 0;
+    virtual void drawFullscreenTriangle() = 0;
+    virtual void renderImGui() = 0;
+    // setViewport · setScissor · setVertexBuffer · setIndexBuffer · native 생략
+};
+
+class IDevice {
+public:
+    virtual AdapterInfo adapterInfo() const = 0;
+    virtual std::unique_ptr<IBuffer> createBuffer(BufferUsage usage, const void* initialData, size_t size) = 0;
+    virtual std::unique_ptr<ITexture> createTexture(const TextureDesc& desc) = 0;
+    virtual std::unique_ptr<IPipelineState> createPipeline(const PipelineDesc& desc) = 0;
+    virtual void setMaxInFlight(int count) = 0;
+    virtual void runFrame(const std::function<void()>& frame) { frame(); }
+    virtual ICommandList* beginFrame() = 0;
+    virtual void endFrameAndPresent() = 0;
+    virtual double lastGpuFrameMs() const noexcept = 0;
+    virtual std::vector<std::string> consumeBarrierLog() = 0;
+    virtual std::vector<std::string> consumeValidationLog() = 0;
+};
+
+// include/rhi/RhiTypes.hpp — 텍스처 전용 5상태 배리어
+enum class ResourceState : uint8_t { RenderTarget, DepthWrite, ShaderRead, Present, CopyDst };`;
+
+const codePipelineCache = `// include/rhi/Rhi.hpp — 불변 PipelineDesc를 키로 하는 PSO 캐시와 0단계 계측
+IPipelineState* getOrCreate(const PipelineDesc& desc, uint64_t& hits, uint64_t& misses, double& lastCompileMs) {
+    auto it = _cache.find(desc);
+    if (it != _cache.end()) {
+        ++hits;
+        return it->second.get();
+    }
+    auto t0 = std::chrono::steady_clock::now();
+    auto pso = _device->createPipeline(desc);
+    auto t1 = std::chrono::steady_clock::now();
+    lastCompileMs = std::chrono::duration<double, std::milli>(t1 - t0).count();
+    ++misses;
+    IPipelineState* raw = pso.get();
+    _cache.emplace(desc, std::move(pso));
+    return raw;
+}`;
+
+const codeBarrier = `// backends/vulkan/VulkanRhi.cpp (발췌) — 선언한 이전 상태와 실제 추적 상태를 대조
+if (texture) {
+    auto* vt = static_cast<VulkanTexture*>(texture);
+    img = vt->image();
+    oldLayout = vt->currentLayout;
+    if (oldLayout != VK_IMAGE_LAYOUT_UNDEFINED && oldLayout != toVkLayout(before)) {
+        _validationLog.push_back(std::string("[Barrier Mismatch] ") + (label ? label : "") +
+                                 " declared before=" + toString(before));
+    }
+    vt->currentLayout = toVkLayout(after);
+}
+// ... VkImageMemoryBarrier2 기록 후 vkCmdPipelineBarrier2
+
+// backends/metal/MetalRhi.mm — 드라이버가 해저드를 자동 추적하므로 전이는 로그로만 남긴다
+void barrier(ITexture* texture, ResourceState before, ResourceState after, const char* label) override {
+    std::string msg = "[Metal 3 Auto] ";
+    // ... label: before -> after
+    _barrierLog.push_back(std::move(msg));
+}`;
+
+const codeTargetConfig = `// src/LabApp.hpp — Scene Pass 타깃을 결정하는 모든 값을 하나의 설정으로 묶는다
+struct SceneTargetConfig {
+    int                sampleCount = 0;
+    int                pixelScale = 0;
+    rhi::TextureFormat format = rhi::TextureFormat::RGBA16F;
+    uint32_t           swapW = 0;
+    uint32_t           swapH = 0;
+    bool operator==(const SceneTargetConfig&) const = default;
+};
+
+SceneTargetConfig desiredTargetConfig() const {
+    // 감마 공간 블렌딩은 유리판 전용 실험: 유리판이 숨겨진 동안에는 포맷을 바꾸지 않는다
+    const bool gammaSpace = _settings.showGlass && _settings.gammaSpaceBlend;
+    return { _settings.sampleCount, _settings.pixelScale,
+             gammaSpace ? rhi::TextureFormat::RGBA8_UNORM : rhi::TextureFormat::RGBA16F,
+             _device->swapchain()->width(), _device->swapchain()->height() };
+}
+
+// renderFrame(): 타깃 재생성과 모든 PSO 조회를 beginFrame() 이전에 끝낸다
+const SceneTargetConfig desired = desiredTargetConfig();
+if (desired != _target) {
+    if (desired.swapW != _target.swapW || desired.swapH != _target.swapH) ++_telemetry.renegotiationCount;
+    _device->waitIdle();
+    recreateSceneTargets(desired);
+}`;
+
+const codePost = `// shaders/vulkan/post.frag (Metal · HLSL 버전과 동일 로직) — 8단계 후처리
+void main() {
+    vec3 c = texture(sceneTex, inUV).rgb;
+    if (u.decodeGammaInput != 0) {
+        c = srgbToLinear(c);          // 6단계 감마 블렌딩 결과를 선형으로 복원
+    }
+    c *= u.exposure;
+
+    if (u.toneMapMode == 0) {
+        c = clamp(c, vec3(0.0), vec3(1.0));       // Clamp
+    } else if (u.toneMapMode == 1) {
+        c = c / (c + vec3(1.0));                  // Reinhard
+    } else {
+        c = acesFilm(c);                          // ACES Filmic 근사
+    }
+
+    if (u.srgbEncode != 0) {
+        c = linearToSrgb(c);
+    }
+
+    if (u.quantizeBits < 8) {
+        float levels = float((1 << u.quantizeBits) - 1);
+        c = round(clamp(c, vec3(0.0), vec3(1.0)) * levels) / levels;
+    }
+    outColor = vec4(c, 1.0);
+}`;
+
+const codePbr = `// shaders/metal/lab_shaders.metal (발췌) — 7단계 Cook-Torrance GGX
+float a  = roughness * roughness;
+float a2 = a * a;
+float denom = (NdotH * NdotH * (a2 - 1.0) + 1.0);
+float D = a2 / (3.14159265 * denom * denom + 1e-5);              // GGX 법선 분포
+
+float k = (roughness + 1.0) * (roughness + 1.0) / 8.0;
+float G = (NdotV / (NdotV * (1.0 - k) + k)) * (NdotL / (NdotL * (1.0 - k) + k));  // Schlick-GGX
+
+float3 F0 = mix(float3(0.04), albedo, metallic);
+float3 F  = F0 + (1.0 - F0) * pow(1.0 - HdotV, 5.0);             // Schlick Fresnel
+
+float3 spec    = (D * G * F) / (4.0 * NdotV * NdotL + 1e-4);
+float3 kD      = (1.0 - F) * (1.0 - metallic);
+float3 diffuse = kD * albedo / 3.14159265;
+radiance = ambient + (diffuse + spec) * NdotL * u.lightDirIntensity.w * 2.2;`;
+
+const codePresets = `// include/core/LabState.hpp (발췌) — 원클릭 프리셋 10종 중 일부
+inline constexpr std::array<LabPreset, 10> kLabPresets = {{
+    {"Default",           [](LabSettings&) {}, true},
+    {"5. Aliasing",       [](LabSettings& s) { s.sampleCount = 1; s.pixelScale = 6; }},
+    {"6. Z-Test Broken",  [](LabSettings& s) { s.depthTest = false; }},
+    {"6. Glass Unsorted", [](LabSettings& s) {
+        s.showGlass = true; s.sortGlass = false; s.cameraYaw = 0.45f; s.cameraPitch = 0.15f;
+    }},
+    {"8. HDR Clamp",      [](LabSettings& s) {
+        s.shading = ShadingMode::PBR; s.roughness = 0.2f; s.metallic = 0.4f;
+        s.lightIntensity = 6.5f; s.toneMap = ToneMapMode::Clamp;
+    }},
+    {"8. 2-Bit",          [](LabSettings& s) { s.quantizeBits = 2; }},
+    // "4. Culling Off" · "6. Gamma Blend" · "7. PBR Metal" · "8. Gamma Off" 생략
+}};`;
+
+const codeUniformRing = `// backends/vulkan/VulkanRhi.cpp — 프레임별 64KB 링, 넘치면 감싸지 않고 즉시 실패
+constexpr size_t kUniformRingSize = 65536;
+constexpr size_t kUniformRange    = 512;  // dynamic-UBO 디스크립터 범위: setUniform 1회 최대 바이트
+
+void setUniform(const void* data, size_t size) override {
+    if (size > kUniformRange) {
+        throw std::runtime_error("Vulkan setUniform: " + std::to_string(size) +
+                                 " bytes exceeds the descriptor range of " + std::to_string(kUniformRange));
+    }
+    size_t aligned = (size + _minUboAlign - 1) & ~(_minUboAlign - 1);
+    // Wrapping would overwrite uniforms of earlier draws the GPU has not consumed yet.
+    if (_uniformOffset + aligned > kUniformRingSize) {
+        throw std::runtime_error("Vulkan uniform ring exhausted for this frame (64 KiB); raise kUniformRingSize");
+    }
+    uint32_t dynOffset = static_cast<uint32_t>(_uniformOffset);
+    std::memcpy(static_cast<char*>(_uniformRings[_frameSlot]->mapped()) + dynOffset, data, size);
+    _uniformOffset += aligned;
+    // ... vkCmdBindDescriptorSets(dynamic offset = dynOffset)
+}
+
+// 수정 전(공통): if (_uniformOffset + aligned > kUniformRingSize) _uniformOffset = 0;`;
+
+const codeMetalFrame = `// backends/metal/MetalRhi.mm (발췌) — 프레임 단위 autorelease 범위와 예외 시 슬롯 반환
+void runFrame(const std::function<void()>& frame) override {
+    @autoreleasepool {
+        try {
+            frame();
+        } catch (...) {
+            abandonFrame();   // 획득한 in-flight 슬롯을 돌려줘 이후 waitIdle()이 멈추지 않게 한다
+            throw;
+        }
+    }
+}
+
+void endFrameAndPresent() override {
+    std::shared_ptr<InFlightSemaphore> sem = _inFlightSem;   // 완료 핸들러가 소유권을 공유
+    [_currentCmdBuf addCompletedHandler:^(id<MTLCommandBuffer> cb) {
+        double ms = (cb.GPUEndTime - cb.GPUStartTime) * 1000.0;
+        // ... lastGpuFrameMs 원자적 갱신
+        sem->release();
+    }];
+    [_currentCmdBuf presentDrawable:_currentDrawable];
+    [_currentCmdBuf commit];
+}`;
+---
+
+<BaseLayout
+  title="Semantic RHI Cube — 포트폴리오 / 기술 개발기"
+  description="3D 렌더링 0~9단계 의미론을 Metal·Vulkan·Direct3D 12 위의 Thin RHI로 추상화하고 2-Pass 렌더러와 실시간 학습 UI로 검증한 Semantic RHI Cube의 설계 기록"
+>
+  <div class="wp-page" style="--theme-dark-wp-border: color-mix(in srgb, var(--wp-coral) 26%, var(--border)); --theme-dark-wp-coral: #a78bfa; --theme-dark-wp-glow: 0 18px 44px -18px rgba(167, 139, 250, 0.34); --theme-dark-wp-peach: #fbbf24; --theme-dark-wp-surface: color-mix(in srgb, var(--surface-1) 92%, #a78bfa 8%); --theme-dark-wp-surface-soft: color-mix(in srgb, var(--surface-2) 90%, #fbbf24 10%); --theme-light-wp-border: rgba(109, 40, 217, 0.22); --theme-light-wp-coral: #6d28d9; --theme-light-wp-glow: 0 16px 36px -18px rgba(109, 40, 217, 0.24); --theme-light-wp-peach: #b45309; --theme-light-wp-surface: #faf7ff; --theme-light-wp-surface-soft: #fffaf0">
+    <nav class="wp-breadcrumb" aria-label="이동 경로">
+      <a href="/learn/projects">Projects</a>
+      <span>/</span>
+      <a href="/learn/projects/semantic-rhi-cube">Semantic RHI Cube</a>
+      <span>/</span>
+      <span class="current">포트폴리오 · 기술 개발기</span>
+    </nav>
+
+    <header class="wp-hero">
+      <div class="wp-hero-top">
+        <div class="wp-hero-copy">
+          <div class="wp-pills">
+            <span class="wp-pill status">
+              <span class="wp-dot"></span>
+              RELEASED · v0.1.5
+            </span>
+            <span class="wp-pill theme-tag">DOC 01 · ENGINEERING PORTFOLIO</span>
+            <span class="wp-pill wave-tag">C++23 · Metal · Vulkan · D3D12</span>
+          </div>
+
+          <h1>Semantic RHI Cube: 0~9단계 의미론 기반 Thin RHI 실험실</h1>
+          <p class="wp-lead">
+            3D 렌더링을 실행 환경 구축(0단계)부터 화면 표출(9단계)까지의 인과 단계로 정리한 설계를, <strong>Metal · Vulkan · Direct3D 12</strong> 위의 얇은 크로스플랫폼 RHI로 추상화해 검증한 인터랙티브 실험실의 엔지니어링 기록입니다. 세 그래픽스 API를 네이티브 수준에서 직접 비교한 선행 프로젝트와 게임 엔진 NungEngine 사이에서, <strong>상위 렌더러를 한 번만 작성해 세 백엔드에서 동일하게 실행할 수 있는 RHI 경계</strong>를 엔진 이식 전에 확정하는 것이 목표였습니다. 인터페이스 정의, 셰이더, 백엔드 C++ 구현은 각 섹션 하단의 상세 보기(접기)에 수록했습니다.
+          </p>
+
+          <div class="wp-hero-actions">
+            <a
+              href="https://github.com/pargame/semantic-rhi-cube"
+              class="wp-btn primary"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub · semantic-rhi-cube ↗
+            </a>
+            <a href="#arch" class="wp-btn ghost">시스템 구조도 ↓</a>
+            <a href="/learn/projects/semantic-rhi-cube" class="wp-btn ghost">← 프로젝트 홈</a>
+          </div>
+        </div>
+
+        <figure class="media-card srhi-lineage-card" aria-labelledby="lineageTitle">
+          <svg class="srhi-svg" viewBox="0 0 520 330" role="img" aria-labelledby="lineageTitle lineageDesc">
+            <title id="lineageTitle">3단계 렌더링 계보</title>
+            <desc id="lineageDesc">Rotating Cube 3D에서 Semantic RHI Cube를 거쳐 NungEngine으로 이어지는 렌더링 프로젝트 계보. 가운데 Semantic RHI Cube가 강조되어 있다.</desc>
+            <defs>
+              <marker id="lnArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" class="srhi-arrowhead" />
+              </marker>
+            </defs>
+
+            <g>
+              <rect x="20" y="16" width="480" height="78" rx="14" class="srhi-box" />
+              <text x="40" y="42" class="srhi-tag">STEP 1 · BASELINE</text>
+              <text x="40" y="66" class="srhi-title">Rotating Cube 3D</text>
+              <text x="40" y="84" class="srhi-sub">0~9단계 의미론 정의 · 3종 네이티브 API 직접 비교</text>
+            </g>
+
+            <line x1="260" y1="96" x2="260" y2="122" class="srhi-link" marker-end="url(#lnArrow)" />
+            <text x="272" y="114" class="srhi-note">공통 계약 추출</text>
+
+            <g>
+              <rect x="20" y="126" width="480" height="78" rx="14" class="srhi-box accent" />
+              <text x="40" y="152" class="srhi-tag accent">STEP 2 · THIS PROJECT</text>
+              <text x="40" y="176" class="srhi-title">Semantic RHI Cube</text>
+              <text x="40" y="194" class="srhi-sub">Thin RHI 1벌 + 2-Pass 렌더러 · 3개 백엔드 실시간 대조</text>
+            </g>
+
+            <line x1="260" y1="206" x2="260" y2="232" class="srhi-link" marker-end="url(#lnArrow)" />
+            <text x="272" y="224" class="srhi-note">검증된 인터페이스 이식</text>
+
+            <g>
+              <rect x="20" y="236" width="480" height="78" rx="14" class="srhi-box" />
+              <text x="40" y="262" class="srhi-tag">STEP 3 · PRODUCT</text>
+              <text x="40" y="286" class="srhi-title">NungEngine</text>
+              <text x="40" y="304" class="srhi-sub">같은 RHI 계약 위의 3D 액션 게임 엔진 · Metal 선행</text>
+            </g>
+          </svg>
+          <figcaption>
+            <strong>렌더링 계보와 본 프로젝트의 위치</strong> — 선행 프로젝트가 세 API의 차이를 드러냈다면, 본 프로젝트는 그 차이 가운데 상위 렌더러가 알아야 하는 계약만 남겨 얇은 인터페이스로 고정했습니다. NungEngine은 이 인터페이스를 그대로 이식해 사용합니다.
+          </figcaption>
+        </figure>
+      </div>
+
+      <div class="wp-exec-grid" aria-label="핵심 엔지니어링 요약">
+        <div class="exec-card coral">
+          <span class="exec-k">THIN RHI</span>
+          <strong class="exec-v">렌더러 1벌 · 백엔드 3종</strong>
+          <span class="exec-d">상위 2-Pass 렌더러와 UI는 RHI 인터페이스만 호출하며, Metal·Vulkan·D3D12 백엔드가 같은 계약을 구현합니다.</span>
+        </div>
+        <div class="exec-card peach">
+          <span class="exec-k">0–9 LIVE</span>
+          <strong class="exec-v">단계별 실시간 대조</strong>
+          <span class="exec-d">각 토글이 실제 PSO·렌더 타깃·Uniform을 교체하며, 10종 원클릭 프리셋으로 대표 오류 화면을 즉시 재현합니다.</span>
+        </div>
+        <div class="exec-card mint">
+          <span class="exec-k">FAIL LOUD</span>
+          <strong class="exec-v">조용한 오염 대신 즉시 실패</strong>
+          <span class="exec-d">Uniform 링 초과는 예외로 중단하고, 배리어 불일치와 Validation Layer 메시지를 UI 패널에 노출합니다.</span>
+        </div>
+        <div class="exec-card coral">
+          <span class="exec-k">3-OS PACKAGE</span>
+          <strong class="exec-v">더블클릭 실행 패키지</strong>
+          <span class="exec-d">GitHub Actions가 macOS·Windows·Linux를 빌드하고, 버전 태그 푸시 시 OS별 패키지를 릴리스에 첨부합니다.</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="wp-section" id="arch">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">00 // SYSTEM ARCHITECTURE &amp; 2-PASS FLOW</span>
+        <h2>전체 시스템 아키텍처 구조도</h2>
+      </div>
+
+      <figure class="arch-figure" aria-labelledby="archSvgTitle">
+        <div class="srhi-arch-wrap">
+          <svg class="srhi-svg" viewBox="0 0 960 470" role="img" aria-labelledby="archSvgTitle archSvgDesc">
+            <title id="archSvgTitle">Semantic RHI Cube 계층 구조와 2-Pass 렌더 흐름</title>
+            <desc id="archSvgDesc">최상단 LabApp이 core, rhi, SDL3 계층에 의존하고, rhi 인터페이스 아래 Metal, Vulkan, Direct3D 12 백엔드가 있다. 하단에는 Scene Pass에서 Present까지의 프레임 흐름이 표시되어 있다.</desc>
+            <defs>
+              <marker id="archArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" class="srhi-arrowhead" />
+              </marker>
+            </defs>
+
+            <text x="20" y="20" class="srhi-band">APPLICATION</text>
+            <rect x="20" y="30" width="920" height="62" rx="12" class="srhi-box accent" />
+            <text x="40" y="56" class="srhi-title">LabApp · 2-Pass 렌더러 + Dear ImGui 0~9단계 패널</text>
+            <text x="40" y="78" class="srhi-sub">단계별 설정 → 렌더 타깃 · PSO 결정 → 명령 기록 → 계측값 수집 (rhi:: 인터페이스만 호출)</text>
+
+            <line x1="170" y1="94" x2="170" y2="126" class="srhi-link" marker-end="url(#archArrow)" />
+            <line x1="480" y1="94" x2="480" y2="126" class="srhi-link" marker-end="url(#archArrow)" />
+            <line x1="790" y1="94" x2="790" y2="126" class="srhi-link" marker-end="url(#archArrow)" />
+
+            <rect x="20" y="130" width="300" height="70" rx="12" class="srhi-box" />
+            <text x="38" y="156" class="srhi-tag">CORE · 플랫폼 독립</text>
+            <text x="38" y="180" class="srhi-sub">수학 · 큐브/유리판 기하 · 실험 상태 · 프리셋</text>
+
+            <rect x="330" y="130" width="300" height="70" rx="12" class="srhi-box accent" />
+            <text x="348" y="156" class="srhi-tag accent">THIN SEMANTIC RHI</text>
+            <text x="348" y="180" class="srhi-sub">Device · CommandList · Swapchain · PSO 캐시</text>
+
+            <rect x="640" y="130" width="300" height="70" rx="12" class="srhi-box" />
+            <text x="658" y="156" class="srhi-tag">SDL3</text>
+            <text x="658" y="180" class="srhi-sub">창 · 입력 · 이벤트 · 실행 경로 탐색</text>
+
+            <path d="M480 202 L480 222 L170 222 L170 246" class="srhi-link" marker-end="url(#archArrow)" />
+            <line x1="480" y1="202" x2="480" y2="246" class="srhi-link" marker-end="url(#archArrow)" />
+            <path d="M480 202 L480 222 L790 222 L790 246" class="srhi-link" marker-end="url(#archArrow)" />
+
+            <text x="20" y="242" class="srhi-band">BACKENDS</text>
+            <rect x="20" y="250" width="300" height="72" rx="12" class="srhi-box" />
+            <text x="38" y="276" class="srhi-title">Metal</text>
+            <text x="38" y="298" class="srhi-sub">macOS · 드라이버 자동 해저드 추적</text>
+            <text x="38" y="314" class="srhi-sub">MSL 런타임 컴파일</text>
+
+            <rect x="330" y="250" width="300" height="72" rx="12" class="srhi-box" />
+            <text x="348" y="276" class="srhi-title">Vulkan 1.3</text>
+            <text x="348" y="298" class="srhi-sub">Windows · Linux · macOS · Sync2 배리어</text>
+            <text x="348" y="314" class="srhi-sub">GLSL → SPIR-V 빌드 타임 컴파일</text>
+
+            <rect x="640" y="250" width="300" height="72" rx="12" class="srhi-box" />
+            <text x="658" y="276" class="srhi-title">Direct3D 12</text>
+            <text x="658" y="298" class="srhi-sub">Windows · Transition 배리어</text>
+            <text x="658" y="314" class="srhi-sub">HLSL 런타임 컴파일</text>
+
+            <text x="20" y="362" class="srhi-band">FRAME FLOW (매 프레임 고정 2-Pass)</text>
+
+            <rect x="20" y="374" width="138" height="64" rx="10" class="srhi-chip accent" />
+            <text x="89" y="400" class="srhi-chip-title">Pass 1</text>
+            <text x="89" y="420" class="srhi-chip-sub">큐브 + 유리판</text>
+
+            <line x1="160" y1="406" x2="176" y2="406" class="srhi-link" marker-end="url(#archArrow)" />
+            <rect x="178" y="374" width="138" height="64" rx="10" class="srhi-chip" />
+            <text x="247" y="400" class="srhi-chip-title">MSAA Resolve</text>
+            <text x="247" y="420" class="srhi-chip-sub">1x 또는 4x</text>
+
+            <line x1="318" y1="406" x2="334" y2="406" class="srhi-link" marker-end="url(#archArrow)" />
+            <rect x="336" y="374" width="138" height="64" rx="10" class="srhi-chip" />
+            <text x="405" y="400" class="srhi-chip-title">Barrier</text>
+            <text x="405" y="420" class="srhi-chip-sub">RT → ShaderRead</text>
+
+            <line x1="476" y1="406" x2="492" y2="406" class="srhi-link" marker-end="url(#archArrow)" />
+            <rect x="494" y="374" width="138" height="64" rx="10" class="srhi-chip accent" />
+            <text x="563" y="400" class="srhi-chip-title">Pass 2</text>
+            <text x="563" y="420" class="srhi-chip-sub">노출 · 톤매핑 · 감마</text>
+
+            <line x1="634" y1="406" x2="650" y2="406" class="srhi-link" marker-end="url(#archArrow)" />
+            <rect x="652" y="374" width="138" height="64" rx="10" class="srhi-chip" />
+            <text x="721" y="400" class="srhi-chip-title">ImGui</text>
+            <text x="721" y="420" class="srhi-chip-sub">같은 패스 오버레이</text>
+
+            <line x1="792" y1="406" x2="808" y2="406" class="srhi-link" marker-end="url(#archArrow)" />
+            <rect x="810" y="374" width="130" height="64" rx="10" class="srhi-chip" />
+            <text x="875" y="400" class="srhi-chip-title">Present</text>
+            <text x="875" y="420" class="srhi-chip-sub">BGRA8 스왑체인</text>
+
+            <text x="20" y="462" class="srhi-note">Pass 1 타깃: 기본 RGBA16F(선형 HDR) · 감마 블렌딩 실험 시 RGBA8_UNORM · 깊이 Depth32F</text>
+          </svg>
+        </div>
+        <figcaption>
+          <strong>Semantic RHI Cube 아키텍처</strong> — 애플리케이션 계층은 RHI 인터페이스만 호출하고, 백엔드의 네이티브 헤더와 타입은 상위로 노출되지 않습니다. 렌더 경로는 패스당 Uniform 1개와 텍스처·샘플러 1세트만 바인딩하는 고정 2-Pass로 한정해, 백엔드 간 차이가 렌더링 로직이 아닌 RHI 구현 안에서만 드러나도록 했습니다.
+        </figcaption>
+      </figure>
+
+      <details class="wp-code-details">
+        <summary>구현 매핑 보기 — 구조도 각 블록의 파일 · 타입</summary>
+        <div class="detail-body">
+          <ul>
+            <li><strong>애플리케이션</strong> → <code>src/LabApp.hpp</code>(<code>LabApp::renderFrame</code> · <code>buildImGuiPanel</code>), 진입점 <code>src/main.cpp</code>(<code>--metal</code> · <code>--vulkan</code> · <code>--dx12</code> · <code>--validate</code> · <code>--smoke</code>)</li>
+            <li><strong>Core</strong> → <code>include/core/Math3D.hpp</code>(오른손 좌표계, NDC z ∈ [0, 1]), <code>SceneGeometry.hpp</code>(24정점 큐브 · 유리판 쿼드, 36바이트 정점), <code>LabState.hpp</code>(<code>LabSettings</code> · <code>SceneUniforms</code> 256바이트 · <code>PostUniforms</code> 32바이트 · 프리셋)</li>
+            <li><strong>RHI</strong> → <code>include/rhi/Rhi.hpp</code>(<code>IDevice</code> · <code>ICommandList</code> · <code>ISwapchain</code> · <code>IBuffer</code> · <code>ITexture</code> · <code>IPipelineState</code> · <code>PipelineCache</code>), <code>RhiTypes.hpp</code>(<code>ResourceState</code> · <code>PipelineDesc</code> · <code>TextureDesc</code> · <code>AdapterInfo</code>)</li>
+            <li><strong>백엔드</strong> → <code>backends/metal/MetalRhi.mm</code>(571줄, ARC), <code>backends/vulkan/VulkanRhi.cpp</code>(1,242줄, Dynamic Rendering), <code>backends/dx12/Dx12Rhi.cpp</code>(889줄)</li>
+            <li><strong>셰이더</strong> → <code>shaders/metal/lab_shaders.metal</code> · <code>shaders/dx12/lab_shaders.hlsl</code>(C++ 원시 문자열로 내장), <code>shaders/vulkan/*.vert|frag</code>(빌드 시 SPIR-V)</li>
+            <li><strong>Vulkan Y축</strong>: 음수 뷰포트 높이(<code>height = -h</code>)로 세 백엔드의 UV 방향을 일치시킵니다.</li>
+          </ul>
+        </div>
+      </details>
+
+      <nav class="wp-toc" aria-label="문서 목차">
+        <a href="#case-01"><span>01</span> 계보 속 역할과 추상화 범위</a>
+        <a href="#case-02"><span>02</span> RHI 경계와 5상태 배리어</a>
+        <a href="#case-03"><span>03</span> 0~9단계 실시간 대조</a>
+        <a href="#case-04"><span>04</span> Uniform 링 실패 정책 · Validation</a>
+        <a href="#case-05"><span>05</span> 프레임 수명주기 안정화</a>
+        <a href="#case-06"><span>06</span> 크로스플랫폼 빌드 · 패키징</a>
+        <a href="#limitations"><span>07</span> 한계와 개선 과제</a>
+        <a href="#legacy"><span>08</span> NungEngine으로의 계승</a>
+      </nav>
+    </section>
+
+    <section class="wp-section" id="case-01">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">CASE 01 // ROLE IN THE RENDERING LINEAGE</span>
+        <h2>렌더링 계보 속 역할과 추상화 범위 설정</h2>
+      </div>
+
+      <div class="case-grid">
+        <article class="case-card intent">
+          <span class="case-badge">DESIGN INTENT &amp; TRADE-OFF</span>
+          <h3>네이티브 비교와 엔진 사이의 검증 단계</h3>
+          <p>
+            선행 프로젝트인 Rotating Cube 3D는 외부 의존성 없이 세 그래픽스 API가 0~9단계 계약을 각각 어떻게 구현하는지 비교하는 기준선입니다. 그러나 비교 결과를 곧바로 게임 엔진에 옮기면, 추상화 경계가 잘못 그어졌을 때 엔진 렌더러 전체를 다시 작성해야 하는 위험이 있습니다.
+            그래서 엔진 이식 전에 상위 렌더러와 UI를 한 번만 작성하고 세 백엔드에서 동일하게 실행하는 중간 실험실을 두었습니다. 같은 렌더러 코드가 세 API에서 같은 결과를 낸다면, 그 인터페이스는 엔진이 신뢰할 수 있는 경계라고 판단할 수 있습니다.
+          </p>
+          <ul class="wp-bullet-list">
+            <li><strong>의미론 1:1 대응</strong>: 인터페이스와 상태 구조체를 0~9단계 계약에 그대로 대응시켜, 각 API 호출이 어느 단계의 책임인지 추적할 수 있게 했습니다.</li>
+            <li><strong>저수준 계약의 투명한 노출</strong>: 불변 PSO 교체, 명시적 배리어, 프레임 동시 처리 수, VSync를 감추지 않고 UI 컨트롤과 계측 패널로 드러냅니다.</li>
+          </ul>
+        </article>
+
+        <article class="case-card troubleshoot">
+          <div class="ts-step problem">
+            <span class="ts-tag">PROBLEM &amp; ROOT CAUSE</span>
+            <h3>추상화 확장에 따른 미니 엔진화 위험</h3>
+            <p>
+              세 API의 차이를 흡수하다 보면 렌더 그래프, 자동 배리어 추론, 범용 바인딩 모델처럼 엔진급 추상화를 추가하고 싶어집니다. 이런 계층이 쌓이면 실험실의 목적이었던 저수준 계약이 다시 가려지고, 어떤 동작이 API 고유 특성이고 어떤 동작이 추상화 계층의 부산물인지 구분하기 어려워집니다.
+            </p>
+          </div>
+          <div class="ts-step solution">
+            <span class="ts-tag">SOLUTION &amp; VERIFICATION</span>
+            <h3>고정 2-Pass와 명시적 제외 범위</h3>
+            <p>
+              렌더 경로를 장면 패스와 후처리 패스의 고정 2-Pass로 한정하고, 패스당 바인딩을 Uniform 1개와 텍스처·샘플러 1세트로 고정했습니다. 렌더 그래프, Bindless 리소스, 셰이더 리플렉션, 런타임 셰이더 크로스 컴파일, 외부 모델 로더, 컴퓨트 패스, 멀티스레드 명령 기록은 설계 문서에 제외 범위로 명시했습니다.
+              그 결과 RHI는 인터페이스 6종과 PSO 캐시로 구성되며, 렌더러는 백엔드를 분기하는 코드 없이 세 백엔드에서 실행됩니다.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <details class="wp-code-details">
+        <summary>구현 디테일 보기 — 프로젝트 역할 분담 · 제외 범위 원문</summary>
+        <div class="detail-body">
+          <ul>
+            <li><strong>Rotating Cube 3D</strong>: Raw 3백엔드 비교 기준선, 외부 의존성 없음, 0~9단계 의미론 문서(<code>docs/3d-rendering-semantics.md</code>)의 원본</li>
+            <li><strong>Semantic RHI Cube</strong>: Thin RHI + 인터랙티브 랩, 외부 의존성 <code>SDL3</code>(3.2.8 고정, 로컬 설치 우선) · <code>Dear ImGui</code>(v1.91.8 고정), C++23</li>
+            <li><strong>NungEngine</strong>: 본 프로젝트의 RHI 인터페이스를 이식한 C++20 게임 엔진(Metal 백엔드 선행)</li>
+            <li>제외 범위(<code>docs/rhi-architecture-plan.md</code> 6장): 렌더 그래프 · 자동 배리어 추론, 범용 바인딩 · Bindless · 동적 디스크립터 힙 관리자(DX12 ImGui 공유 고정 SRV 힙 제외), 셰이더 리플렉션 · 런타임 크로스 컴파일러, 머티리얼 애셋 · glTF 로더, 컴퓨트 패스 · 멀티스레드 명령 기록</li>
+            <li>이력: 2026-11-29 설계 문서로 저장소를 시작해 같은 날 Metal 백엔드와 0~9단계 UI, Vulkan · DX12 백엔드와 3-OS CI까지 구현했고, 이후 교차 리뷰 지적 사항 수정과 안정화를 거쳐 v0.1.5까지 태그했습니다(총 22커밋).</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <section class="wp-section" id="case-02">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">CASE 02 // RHI BOUNDARY &amp; 5-STATE BARRIER</span>
+        <h2>RHI 경계 설계와 5상태 텍스처 배리어</h2>
+      </div>
+
+      <div class="case-grid">
+        <article class="case-card intent">
+          <span class="case-badge">ARCHITECTURE</span>
+          <h3>세 API의 공통 분모로 정의한 인터페이스</h3>
+          <p>
+            RHI는 장치(자원 생성·프레임 수명·계측), 명령 목록(배리어·렌더 패스·드로우), 스왑체인(크기·포맷·VSync)과 버퍼·텍스처·파이프라인 핸들로 구성됩니다. 파이프라인 상태는 불변 객체로 다루고, 상태 설명 구조체를 키로 하는 캐시가 최초 요청 시에만 컴파일합니다.
+            캐시는 적중·미스 횟수와 마지막 컴파일 시간을 함께 기록해, 0단계의 "불변 PSO는 최초 1회만 컴파일 비용이 발생한다"는 계약을 계측값으로 확인할 수 있게 했습니다.
+          </p>
+          <ul class="wp-bullet-list">
+            <li><strong>PSO 선조회 규칙</strong>: 모든 파이프라인 조회와 렌더 타깃 재생성을 프레임 시작 이전에 끝내, 컴파일 예외가 발생해도 프레임 슬롯이 잠기지 않도록 했습니다.</li>
+            <li><strong>포맷 통일</strong>: 스왑체인은 BGRA8 UNORM, 깊이는 Depth32F 하나로 통일했습니다. 하드웨어 sRGB 자동 인코딩을 피해야 8단계의 감마 On/Off 대조가 가능하기 때문입니다.</li>
+          </ul>
+        </article>
+
+        <article class="case-card troubleshoot">
+          <div class="ts-step problem">
+            <span class="ts-tag">PROBLEM &amp; ROOT CAUSE</span>
+            <h3>개발 장비에서 드러나지 않는 배리어 오류</h3>
+            <p>
+              개발 장비인 Apple Silicon의 Metal은 드라이버가 리소스 해저드를 자동 추적하므로, 배리어를 빠뜨리거나 잘못된 이전 상태를 선언해도 화면은 정상으로 보입니다. 같은 실수가 Vulkan·DX12에서는 레이아웃 불일치나 정의되지 않은 동작으로 이어지지만, 그 사실을 Mac에서 개발하는 동안에는 확인할 수 없습니다.
+              한편 API별 전이 상태를 모두 노출하면 인터페이스가 다시 특정 API에 종속됩니다.
+            </p>
+          </div>
+          <div class="ts-step solution">
+            <span class="ts-tag">SOLUTION &amp; VERIFICATION</span>
+            <h3>최소 상태 집합과 선언 · 추적 상태 대조</h3>
+            <p>
+              배리어는 텍스처 전용 5개 상태(렌더 타깃, 깊이 쓰기, 셰이더 읽기, 표시, 복사 대상)로 제한하고, 초기 미정의 상태와 MSAA 리졸브 전이는 백엔드 내부에서 처리하도록 경계를 정했습니다. 정점·인덱스 버퍼는 생성 시 1회 업로드해 버퍼 배리어를 노출하지 않습니다.
+              호출 측은 이전·이후 상태를 모두 선언하고, Vulkan·DX12 백엔드는 실제 추적 중인 상태와 선언된 이전 상태가 다르면 불일치 메시지를 Validation 패널에 기록합니다. Metal 백엔드는 전이를 로그로만 남겨, 세 백엔드 모두에서 프레임별 배리어 순서를 동일한 형식으로 확인할 수 있습니다.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <details class="wp-code-details">
+        <summary>구현 디테일 보기 — RHI 인터페이스 · PSO 캐시 · 배리어 구현</summary>
+        <div class="detail-body">
+          <ul>
+            <li><code>PipelineDesc</code> 키: 패스 종류 · 컬러/깊이 포맷 · 깊이 유무 · 샘플 수 · 컬링 · 채우기 모드 · 깊이 테스트/쓰기 · 블렌딩(10개 필드), FNV-1a 방식 해시 <code>PipelineDescHash</code></li>
+            <li>매 프레임 조회하는 PSO: 큐브(불투명), 유리판(컬링 없음 · 깊이 쓰기 끔 · 블렌딩), 후처리(스왑체인 포맷 · 깊이 없음)</li>
+            <li>프레임 배리어 순서: <code>SceneColor → RenderTarget</code>, <code>SceneDepth DepthWrite → DepthWrite</code>(프레임 간 WAW 보존), <code>SceneResolve RenderTarget → ShaderRead</code>, 백버퍼 <code>Present → RenderTarget → Present</code></li>
+            <li>Vulkan은 <code>VkImageMemoryBarrier2</code>(Sync2), DX12는 <code>D3D12_RESOURCE_BARRIER</code> Transition, DX12의 <code>RESOLVE_SOURCE</code> / <code>RESOLVE_DEST</code> 전이는 <code>beginRenderPass</code>에 리졸브 타깃이 전달될 때 내부 처리</li>
+            <li>깊이 · MSAA 컬러 타깃은 <code>memoryless</code> 플래그로 생성해 Metal에서 <code>MTLStorageModeMemoryless</code>(Apple GPU 타일 메모리)를 사용합니다.</li>
+          </ul>
+        </div>
+        <div class="code-wrap">
+          <Code code={codeInterface} lang="cpp" theme="github-dark" />
+        </div>
+        <div class="code-wrap">
+          <Code code={codePipelineCache} lang="cpp" theme="github-dark" />
+        </div>
+        <div class="code-wrap">
+          <Code code={codeBarrier} lang="cpp" theme="github-dark" />
+        </div>
+      </details>
+    </section>
+
+    <section class="wp-section" id="case-03">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">CASE 03 // LIVE 0–9 STAGE CONTRAST</span>
+        <h2>0~9단계 실시간 대조 기능</h2>
+      </div>
+
+      <p class="wp-section-lead">
+        UI의 각 컨트롤은 셰이더 내부의 시각 효과 분기가 아니라 실제 렌더링 상태를 교체합니다. 컬링·와이어프레임·MSAA·깊이 테스트·블렌딩은 새 PSO를 생성하고, 저해상도 확대와 감마 블렌딩은 렌더 타깃을 재할당하며, 조명과 후처리 값은 Uniform으로 전달됩니다. 따라서 화면 변화와 함께 PSO 캐시 미스, 재협상 횟수, 배리어 로그도 실시간으로 연동됩니다.
+      </p>
+
+      <div class="srhi-table-wrap">
+        <table class="srhi-stage-table">
+          <thead>
+            <tr>
+              <th scope="col">단계</th>
+              <th scope="col">대조 기능</th>
+              <th scope="col">교체되는 상태</th>
+              <th scope="col">확인할 수 있는 현상</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">0 · 실행 환경</th>
+              <td>GPU 어댑터 · 메모리 구조 · 배리어 모델 표시, PSO 캐시 적중/미스와 컴파일 시간, 창 크기 재협상 횟수, 프레임 배리어 로그</td>
+              <td>계측 전용</td>
+              <td>최초 미스 컴파일 비용과 이후 적중, 리사이즈 시 타깃 재생성</td>
+            </tr>
+            <tr>
+              <th scope="row">2–3 · 시간 · 관찰자</th>
+              <td>회전 일시정지 · 속도, 마우스 오빗 · 휠 줌 · 시야각</td>
+              <td>Uniform</td>
+              <td>프레임 독립 회전, 최소화 복귀 시 각도 점프 방지</td>
+            </tr>
+            <tr>
+              <th scope="row">4 · 투영 · 컬링</th>
+              <td>원근/직교 투영, 후면 컬링(None · Back · Front), 와이어프레임</td>
+              <td>Uniform · PSO</td>
+              <td>투영 왜곡 차이, 컬링 방향에 따른 면 소실</td>
+            </tr>
+            <tr>
+              <th scope="row">5 · 이산화</th>
+              <td>1x / 4x MSAA, 1~8배 저해상도 픽셀 확대</td>
+              <td>PSO · 렌더 타깃</td>
+              <td>계단 현상과 4x 리졸브 결과를 같은 화면에서 비교</td>
+            </tr>
+            <tr>
+              <th scope="row">6 · 폐색 · 반투명</th>
+              <td>Z-Test On/Off, 반투명 유리판 2장의 깊이 정렬(뒤→앞 / 의도적 역순), 선형 RGBA16F vs 감마 RGBA8 블렌딩</td>
+              <td>PSO · 그리기 순서 · 렌더 타깃 포맷</td>
+              <td>앞뒤 관계 붕괴, 정렬 오류에 따른 색상 혼합 왜곡, 감마 공간 블렌딩의 명도 차이와 HDR 클리핑</td>
+            </tr>
+            <tr>
+              <th scope="row">7 · 광학 해석</th>
+              <td>Silhouette · Lambert · Cook-Torrance PBR, 거칠기 · 금속성, 광원 방위각 · 고도</td>
+              <td>Uniform</td>
+              <td>재질 값과 광원 각도에 따른 하이라이트 변화</td>
+            </tr>
+            <tr>
+              <th scope="row">8 · 색 공간</th>
+              <td>HDR 광원 강도 · 노출, 톤매핑(Clamp · Reinhard · ACES), sRGB 인코딩 On/Off, 8 · 4 · 2비트 양자화</td>
+              <td>Uniform(후처리)</td>
+              <td>HDR 클리핑, 감마 미적용 시 어두운 화면, 저비트 컬러 밴딩</td>
+            </tr>
+            <tr>
+              <th scope="row">9 · 시간 격리</th>
+              <td>In-flight 프레임 슬롯 1~3, VSync On/Off, FPS · CPU · GPU 프레임 시간</td>
+              <td>장치 · 스왑체인</td>
+              <td>동시 처리 수와 표시 동기화에 따른 프레임 페이싱 · GPU 시간 실측</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 실캡처 추가 위치: /images/projects/semantic-rhi-cube/*.png (media-card + zoomable-img) -->
+
+      <div class="case-grid">
+        <article class="case-card intent">
+          <span class="case-badge">DESIGN INTENT</span>
+          <h3>대표 오류 화면을 재현하는 원클릭 프리셋</h3>
+          <p>
+            단계별 효과는 여러 설정이 맞물려야 드러나는 경우가 많습니다. 예를 들어 유리판 정렬 오류는 특정 카메라 각도에서만 눈에 띕니다. 이를 위해 기본값 위에 필요한 설정만 덮어쓰는 프리셋 10종을 두고, 카메라·회전·프레임 페이싱은 유지한 채 렌더링 설정만 바꾸도록 했습니다. 기본값 프리셋만 카메라를 포함한 모든 설정을 초기화합니다.
+          </p>
+          <ul class="wp-bullet-list">
+            <li><strong>선형 HDR 기본 경로</strong>: 장면 패스는 선형 RGBA16F에 그리고, 노출 → 톤매핑 → sRGB 인코딩 → 양자화를 후처리 한 곳에서 순서대로 적용합니다.</li>
+            <li><strong>감마 블렌딩 대조 경로</strong>: 감마 블렌딩을 켜면 장면 타깃을 RGBA8로 바꾸고 셰이더가 감마 공간 값을 출력하며, 후처리가 이를 다시 선형으로 복원해 블렌딩 공간의 차이만 남깁니다.</li>
+          </ul>
+        </article>
+
+        <article class="case-card troubleshoot">
+          <div class="ts-step problem">
+            <span class="ts-tag">PROBLEM &amp; ROOT CAUSE</span>
+            <h3>설정 변경과 렌더 타깃 상태의 불일치</h3>
+            <p>
+              MSAA, 픽셀 확대, 감마 블렌딩, 창 크기는 모두 장면 타깃의 재할당을 요구하지만, 초기에는 이 조건이 여러 곳에 흩어져 있었습니다. 유리판을 숨긴 상태에서도 감마 블렌딩 토글이 타깃 포맷을 바꾸었고, 같은 프레임 안에서 UI가 막 바꾼 설정값과 실제로 할당된 타깃 상태를 섞어 사용하는 문제가 있었습니다.
+            </p>
+          </div>
+          <div class="ts-step solution">
+            <span class="ts-tag">SOLUTION &amp; VERIFICATION</span>
+            <h3>타깃 설정 단일화와 활성 상태 기준 렌더링</h3>
+            <p>
+              타깃을 결정하는 값(샘플 수, 확대 배율, 포맷, 스왑체인 크기)을 하나의 설정 구조체로 묶고, 원하는 설정과 현재 타깃 설정이 다를 때만 GPU를 비운 뒤 재할당하도록 단일 경로로 정리했습니다. 감마 블렌딩은 유리판이 보일 때만 포맷에 반영됩니다.
+              렌더링 분기는 UI의 대기 중인 값이 아니라 실제로 할당된 타깃 설정을 기준으로 판단하게 바꿨고, 창 크기 변화만 재협상 횟수로 집계해 0단계 패널에서 확인할 수 있게 했습니다.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <details class="wp-code-details">
+        <summary>구현 디테일 보기 — 타깃 설정 · 프리셋 · 후처리/PBR 셰이더</summary>
+        <div class="detail-body">
+          <ul>
+            <li>유리판: 시안(z = +1.35, 알파 0.45) · 앰버(z = −1.35, 알파 0.55) 2장, 카메라 거리 제곱으로 정렬. 정렬 끔은 의도적으로 앞→뒤 순서로 그립니다.</li>
+            <li>픽셀 확대: 장면 타깃을 스왑체인의 1/N 해상도로 만들고, 후처리에서 <code>NearestClamp</code> 샘플러로 확대(배율 1이면 <code>LinearClamp</code>)</li>
+            <li>와이어프레임: Vulkan은 <code>fillModeNonSolid</code> 지원 시에만 활성화하고, 미지원 장치에서는 UI 컨트롤을 비활성화합니다(<code>AdapterInfo::supportsWireframe</code>).</li>
+            <li>FPS · CPU 시간은 250ms 창 평균, GPU 시간은 Metal <code>GPUEndTime − GPUStartTime</code>, Vulkan <code>vkCmdWriteTimestamp</code>, DX12 타임스탬프 쿼리 힙으로 측정합니다.</li>
+            <li>In-flight 슬롯 수 변경 시 <code>waitIdle()</code>로 GPU를 비운 뒤 전환하며, 최대 3슬롯 고정 배열을 사용합니다.</li>
+          </ul>
+        </div>
+        <div class="code-wrap">
+          <Code code={codeTargetConfig} lang="cpp" theme="github-dark" />
+        </div>
+        <div class="code-wrap">
+          <Code code={codePresets} lang="cpp" theme="github-dark" />
+        </div>
+        <div class="code-wrap">
+          <Code code={codePost} lang="glsl" theme="github-dark" />
+        </div>
+        <div class="code-wrap">
+          <Code code={codePbr} lang="cpp" theme="github-dark" />
+        </div>
+      </details>
+    </section>
+
+    <section class="wp-section" id="case-04">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">CASE 04 // UNIFORM RING FAILURE POLICY &amp; VALIDATION LAYERS</span>
+        <h2>Uniform 링 오버플로우 실패 정책과 Validation Layer 연동</h2>
+      </div>
+
+      <div class="case-grid">
+        <article class="case-card intent">
+          <span class="case-badge">DESIGN INTENT</span>
+          <h3>백엔드별 Uniform 전달 방식의 차이 흡수</h3>
+          <p>
+            상위 렌더러는 드로우마다 Uniform 데이터를 넘기기만 하고, 전달 방식은 백엔드가 결정합니다. Metal은 인코더에 바이트를 직접 전달하고, Vulkan과 DX12는 프레임 슬롯마다 64KB 링 버퍼를 두고 오프셋을 증가시키며 기록합니다. 링은 프레임 슬롯 단위로 분리되어 있어, GPU가 아직 읽고 있는 이전 프레임의 데이터와 겹치지 않습니다.
+          </p>
+          <ul class="wp-bullet-list">
+            <li><strong>프레임 슬롯 격리</strong>: 링 버퍼는 해당 슬롯의 펜스가 완료된 뒤에만 처음부터 재사용합니다.</li>
+            <li><strong>현재 사용량</strong>: 한 프레임에 큐브 1회, 유리판 2회, 후처리 1회를 기록해 정렬 후 약 1KB 수준으로, 상한과는 거리가 있습니다.</li>
+          </ul>
+        </article>
+
+        <article class="case-card troubleshoot">
+          <div class="ts-step problem">
+            <span class="ts-tag">PROBLEM &amp; ROOT CAUSE</span>
+            <h3>링 버퍼 초과 시 무음 덮어쓰기(Wrap-around)</h3>
+            <p>
+              초기 구현은 링 버퍼의 끝에 도달하면 오프셋을 0으로 되돌렸습니다. 이 경우 같은 프레임에서 GPU가 아직 소비하지 않은 앞선 드로우의 Uniform 데이터를 덮어써, 오류 보고 없이 잘못된 변환 행렬이나 재질 값으로 렌더링됩니다. 또한 Vulkan의 동적 Uniform 디스크립터 범위(512바이트)를 초과하는 데이터도 검사 없이 기록될 수 있었습니다.
+            </p>
+          </div>
+          <div class="ts-step solution">
+            <span class="ts-tag">SOLUTION &amp; VERIFICATION</span>
+            <h3>즉시 예외 발생과 드라이버 검증 레이어 연동</h3>
+            <p>
+              링 버퍼가 가득 차면 오프셋을 되돌리지(wrap-around) 않고 원인과 조치 방법을 명시한 예외를 발생시키며, Vulkan은 1회 기록 크기가 디스크립터 범위를 초과할 때도 예외를 발생시키도록 개선했습니다. 조용한 화면 오염을 원인이 명확한 즉시 실패(Fail-Loud)로 전환한 것입니다.
+              함께 장치 옵션에 Validation 플래그를 추가해, Debug 빌드나 실행 인자로 Vulkan Validation Layer와 D3D12 디버그 레이어를 활성화하고 그 메시지를 RHI 자체 배리어 검사 결과와 같은 패널에 표시합니다. 레이어가 설치되지 않은 환경에서는 비활성 상태로 실행합니다. 같은 커밋에서 컴파일러 경고 수준을 최대로 올려, 경고가 드러낸 미사용 필드를 정리했습니다.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <details class="wp-code-details">
+        <summary>구현 디테일 보기 — 링 버퍼 검사 · 검증 레이어 연결</summary>
+        <div class="detail-body">
+          <ul>
+            <li><code>rhi::DeviceOptions{'{'} bool validation {'}'}</code>: <code>NDEBUG</code>가 아니면 기본 활성, <code>--validate</code> 인자로 Release에서도 활성</li>
+            <li>Vulkan: <code>VK_LAYER_KHRONOS_validation</code> + <code>VkDebugUtilsMessengerEXT</code> 콜백, 경고 · 오류만 수집(뮤텍스 보호, 최대 64건)</li>
+            <li>DX12: 장치 생성 전 <code>ID3D12Debug::EnableDebugLayer()</code>, <code>ID3D12InfoQueue</code>에서 경고 · 오류만 읽고 비움</li>
+            <li>UI: <code>AdapterInfo::validationLayerActive</code>가 거짓이면 "배리어 자체 검사만 동작" 안내를 표시, 패널 로그는 최근 31건 유지</li>
+            <li>DX12 오탐 수정: 샘플링용 단일 샘플 타깃을 <code>PIXEL_SHADER_RESOURCE</code> 상태로 생성해, 재생성 직후 첫 배리어가 <code>SceneColor</code> 불일치로 잘못 기록되던 문제를 제거</li>
+            <li>컴파일 옵션: <code>-Wall -Wextra -Wpedantic -Wshadow</code>(MSVC <code>/W4</code>), ImGui 헤더는 <code>SYSTEM</code> 포함 경로로 분리</li>
+          </ul>
+        </div>
+        <div class="code-wrap">
+          <Code code={codeUniformRing} lang="cpp" theme="github-dark" />
+        </div>
+      </details>
+    </section>
+
+    <section class="wp-section" id="case-05">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">CASE 05 // FRAME LIFECYCLE &amp; SWAPCHAIN HARDENING</span>
+        <h2>프레임 수명주기와 스왑체인 처리 안정화</h2>
+      </div>
+
+      <div class="case-grid">
+        <article class="case-card intent">
+          <span class="case-badge">ARCHITECTURE</span>
+          <h3>프레임 전체를 감싸는 백엔드 확장 지점</h3>
+          <p>
+            장치 인터페이스에 프레임 하나 전체(CPU 갱신부터 표시까지)를 감싸는 실행 범위를 두고, 기본 구현은 전달받은 함수를 그대로 호출하도록 했습니다. 백엔드는 이 지점을 재정의해 프레임 단위 자원 범위를 관리하고, 기록 도중 예외가 발생한 프레임을 복구할 수 있습니다.
+            상위 렌더러는 이 차이를 알 필요 없이 매 프레임 같은 함수만 호출합니다.
+          </p>
+          <ul class="wp-bullet-list">
+            <li><strong>Metal</strong>: 프레임마다 autorelease 범위를 열고, 예외 시 획득한 In-flight 슬롯을 반환합니다.</li>
+            <li><strong>Vulkan</strong>: 표시 대기 세마포어를 프레임 슬롯이 아닌 스왑체인 이미지마다 할당합니다.</li>
+          </ul>
+        </article>
+
+        <article class="case-card troubleshoot">
+          <div class="ts-step problem">
+            <span class="ts-tag">PROBLEM &amp; ROOT CAUSE</span>
+            <h3>종료 시 간헐적 크래시와 슬롯 교착</h3>
+            <p>
+              패키징한 macOS 앱이 종료 시점에 간헐적으로 크래시했습니다. ImGui Metal 백엔드의 완료 핸들러가 메인 큐에 비동기 블록을 예약하는데, 이 블록이 ImGui 종료 이후 실행되면 이미 해제된 데이터를 참조하기 때문이었습니다. 기존에는 고정 20ms 동안 런루프를 순회하며 대기하는 방식이었습니다.
+              또한 프레임 기록 중 예외가 발생하면 획득한 슬롯이 반환되지 않아 이후 GPU 대기가 교착 상태에 빠질 수 있었고, 슬롯 수를 변경하는 순간 완료 핸들러가 해제된 세마포어를 참조할 위험도 있었습니다.
+            </p>
+          </div>
+          <div class="ts-step solution">
+            <span class="ts-tag">SOLUTION &amp; VERIFICATION</span>
+            <h3>센티널 명령 버퍼와 소유권 공유</h3>
+            <p>
+              종료 전 빈 센티널 명령 버퍼를 제출하고, 그 완료 핸들러가 메인 큐에 완료 표식 블록을 예약하도록 했습니다. 같은 큐의 명령 버퍼는 순서대로 완료되고 메인 큐도 선입선출(FIFO)이므로, 표식 블록이 실행되었다면 앞선 ImGui 블록도 모두 처리된 것이 보장됩니다. 시간에 의존하던 대기를 순서 보장에 기반한 결정적 대기로 전환한 것입니다.
+              세마포어는 공유 소유권으로 완료 핸들러에 전달하고, Vulkan은 표시 결과가 만료(Out-of-date)일 때 기존 스왑체인을 넘겨 재생성하며 창 크기가 0으로 축소된 동안에는 현재 스왑체인을 유지합니다. 창이 최소화되면 이벤트 대기로 전환해 불필요한 렌더 루프를 중단합니다.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <details class="wp-code-details">
+        <summary>구현 디테일 보기 — Metal 프레임 범위 · Vulkan 스왑체인 처리</summary>
+        <div class="detail-body">
+          <ul>
+            <li>Metal In-flight 제어: <code>std::counting_semaphore&lt;3&gt;</code>를 <code>std::shared_ptr</code>로 보관, <code>setMaxInFlight</code> 시 <code>waitIdle()</code> 후 새 세마포어로 교체</li>
+            <li>ImGui 종료 대기: 센티널 <code>commandBuffer</code> → <code>addCompletedHandler</code>에서 <code>dispatch_async(main)</code>로 원자 플래그 설정 → 최대 2초 동안 <code>CFRunLoopRunInMode</code></li>
+            <li>Vulkan 장치 선택: Vulkan 1.3 <code>dynamicRendering</code> + <code>synchronization2</code>, <code>VK_KHR_swapchain</code>, 표시 가능한 그래픽 큐를 모두 갖춘 GPU만 선택(없으면 명확한 오류)</li>
+            <li>Vulkan 획득: <code>VK_ERROR_OUT_OF_DATE_KHR</code>이면 재생성 후 해당 프레임 생략, <code>SURFACE_LOST</code> · <code>DEVICE_LOST</code> 등은 무시하지 않고 예외</li>
+            <li>VSync 전환: Metal <code>displaySyncEnabled</code> 즉시 전환, Vulkan은 VSync 끔일 때 <code>IMMEDIATE</code> → <code>MAILBOX</code> 순으로 선택해 스왑체인 재생성(기본 <code>FIFO</code>), DX12는 <code>ALLOW_TEARING</code> + <code>SyncInterval</code> 1/0</li>
+          </ul>
+        </div>
+        <div class="code-wrap">
+          <Code code={codeMetalFrame} lang="objective-cpp" theme="github-dark" />
+        </div>
+      </details>
+    </section>
+
+    <section class="wp-section" id="case-06">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">CASE 06 // CROSS-PLATFORM BUILD &amp; PACKAGING</span>
+        <h2>macOS · Windows · Linux 크로스플랫폼 빌드와 패키징</h2>
+      </div>
+
+      <div class="case-grid">
+        <article class="case-card intent">
+          <span class="case-badge">DESIGN INTENT</span>
+          <h3>플랫폼별 기본 백엔드와 단일 빌드 스크립트</h3>
+          <p>
+            하나의 CMake 프로젝트에서 백엔드를 옵션으로 선택합니다. macOS는 Metal, Windows는 Direct3D 12와 Vulkan, Linux는 Vulkan이 기본이며, macOS에서도 Vulkan 옵션을 켜 MoltenVK 경로로 실행할 수 있습니다. 플랫폼별 빌드 조합은 CMake 프리셋으로 고정했습니다.
+            셰이더는 백엔드 특성에 맞춰 Metal·HLSL은 소스를 실행 파일에 내장해 런타임에 컴파일하고, Vulkan은 빌드 시 GLSL을 SPIR-V로 컴파일해 함께 배포합니다.
+          </p>
+          <ul class="wp-bullet-list">
+            <li><strong>작업 디렉터리 독립</strong>: 셰이더는 실행 파일 기준 경로에서 찾고, ImGui 레이아웃 파일은 사용자 설정 디렉터리에 저장해 어느 위치에서 실행해도 동작합니다.</li>
+            <li><strong>GUI 실행 오류 표시</strong>: 콘솔이 없는 더블클릭 실행에서도 치명적 오류를 메시지 상자로 표시합니다.</li>
+          </ul>
+        </article>
+
+        <article class="case-card troubleshoot">
+          <div class="ts-step problem">
+            <span class="ts-tag">PROBLEM &amp; ROOT CAUSE</span>
+            <h3>개발 환경 외부에서의 실행 의존성 실패</h3>
+            <p>
+              빌드 디렉터리에서는 정상 실행되던 바이너리가, 다른 위치로 옮기거나 더블클릭으로 실행하면 실패할 수 있었습니다. 셰이더 상대 경로가 작업 디렉터리에 의존하고, macOS 앱은 Homebrew에 설치된 SDL3 동적 라이브러리를 참조하며, Windows 실행 파일은 SDL3.dll이 같은 폴더에 없으면 시작되지 않기 때문입니다.
+            </p>
+          </div>
+          <div class="ts-step solution">
+            <span class="ts-tag">SOLUTION &amp; VERIFICATION</span>
+            <h3>자기 완결형 패키지와 3-OS CI</h3>
+            <p>
+              macOS는 설치 단계에서 SDL3를 앱 번들 내부로 복사하고 ad-hoc 서명을 재적용한 .app을, Windows는 실행 파일·SDL3.dll·SPIR-V 셰이더와 백엔드별 실행 스크립트를, Linux는 실행 파일·라이브러리·데스크톱 엔트리 설치 스크립트를 패키징합니다.
+              GitHub Actions가 macOS(Metal), Windows(DX12 / Vulkan+DX12), Linux(Vulkan) 빌드를 매 푸시마다 검증하고, 버전 태그 푸시 시 세 OS 패키지를 릴리스에 첨부합니다.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <details class="wp-code-details">
+        <summary>구현 디테일 보기 — CMake 옵션 · 프리셋 · 백엔드별 구현 비교</summary>
+        <div class="detail-body">
+          <ul>
+            <li>CMake 옵션: <code>ENABLE_METAL</code>(기본 <code>APPLE</code>), <code>ENABLE_VULKAN</code>(macOS 외 기본 ON), <code>ENABLE_DX12</code>(기본 <code>WIN32</code>), 백엔드별 <code>RHI_ENABLE_*</code> 정의로 팩토리 분기</li>
+            <li>프리셋: <code>macos-debug</code> · <code>macos-vulkan</code> · <code>macos-release</code> · <code>windows-release</code> · <code>linux-release</code>, <code>CMAKE_EXPORT_COMPILE_COMMANDS</code>는 프리셋에서 설정(clangd용)</li>
+            <li>SPIR-V: <code>glslangValidator</code> 우선, 없으면 <code>glslc</code>, 둘 다 없으면 구성 단계에서 실패. 빌드 후 실행 파일 옆 <code>shaders/</code>(macOS 번들은 <code>Contents/Resources/shaders/</code>)로 복사</li>
+            <li>macOS 번들링: <code>cmake/BundleMacOSDylibs.cmake</code>가 <code>libSDL3</code>를 <code>Contents/Frameworks</code>로 복사 후 재서명(공증 없음), Windows는 <code>$&lt;TARGET_RUNTIME_DLLS&gt;</code>로 DLL 자동 복사</li>
+            <li>CI 잡: macOS(Metal) · Windows(DX12) · Windows(LunarG Vulkan SDK, Vulkan+DX12) · Linux(Vulkan) 빌드 및 패키징, <code>v*</code> 태그 시 릴리스 잡이 아티팩트 첨부</li>
+          </ul>
+          <div class="srhi-table-wrap">
+            <table class="srhi-stage-table compact">
+              <thead>
+                <tr>
+                  <th scope="col">항목</th>
+                  <th scope="col">Metal</th>
+                  <th scope="col">Vulkan</th>
+                  <th scope="col">Direct3D 12</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">배리어</th><td>드라이버 자동 추적(로그만 기록)</td><td><code>VkImageMemoryBarrier2</code></td><td><code>D3D12_RESOURCE_BARRIER</code></td></tr>
+                <tr><th scope="row">Uniform</th><td><code>setVertexBytes</code> / <code>setFragmentBytes</code></td><td>슬롯별 64KB 링</td><td>슬롯별 64KB Upload 링</td></tr>
+                <tr><th scope="row">GPU 시간</th><td>명령 버퍼 GPU 시작 · 종료 시각</td><td><code>VkQueryPool</code> 타임스탬프</td><td><code>ID3D12QueryHeap</code> + Readback</td></tr>
+                <tr><th scope="row">셰이더</th><td>MSL 내장 · 런타임 컴파일</td><td>GLSL → SPIR-V 빌드 타임</td><td>HLSL 내장 · <code>D3DCompile</code></td></tr>
+                <tr><th scope="row">Validation 패널</th><td>미지원</td><td>자체 검사 + Validation Layer</td><td>자체 검사 + 디버그 레이어</td></tr>
+                <tr><th scope="row">ImGui</th><td><code>imgui_impl_metal</code></td><td><code>imgui_impl_vulkan</code>(Dynamic Rendering)</td><td><code>imgui_impl_dx12</code>(공유 SRV 힙)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <section class="wp-section" id="limitations">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">07 // KNOWN LIMITATIONS &amp; IMPROVEMENT PLAN</span>
+        <h2>현재 구조의 한계와 개선 계획</h2>
+      </div>
+
+      <p class="wp-section-lead">
+        Semantic RHI Cube는 RHI 경계 검증이라는 목적에 맞춰 범위를 의도적으로 좁힌 실험실입니다. 그 결과로 남은 구조적 한계와 검증 범위를 정리했습니다.
+      </p>
+
+      <div class="limit-grid">
+        <article class="limit-card">
+          <div class="limit-head">
+            <span class="limit-tag">SHADER ×3</span>
+          </div>
+          <h3>셰이더 3벌 수동 동기화</h3>
+          <p>
+            같은 장면·후처리 로직을 MSL, GLSL, HLSL로 각각 작성해 유지합니다. 런타임 크로스 컴파일을 제외 범위로 둔 결과로, 한 언어만 수정하면 백엔드 간 결과가 달라질 수 있습니다.
+          </p>
+          <div class="limit-fix">
+            <strong>개선안</strong>: 단일 소스 셰이더를 빌드 단계에서 각 백엔드용으로 변환하는 파이프라인을 NungEngine의 RHI 일반화 단계에서 도입할 계획입니다.
+          </div>
+        </article>
+
+        <article class="limit-card">
+          <div class="limit-head">
+            <span class="limit-tag">METAL BLIND SPOT</span>
+          </div>
+          <h3>개발 장비에서의 검증 공백</h3>
+          <p>
+            Metal 백엔드는 배리어를 실제로 기록하지 않고 Validation 패널도 제공하지 않습니다. 배리어 불일치 검사는 Vulkan·DX12 실행에서만 동작하며, Windows 실기기 실행 검증은 CI 빌드 성공 이상으로 체계화하지 않았습니다.
+          </p>
+          <div class="limit-fix">
+            <strong>개선안</strong>: macOS에서 Vulkan(MoltenVK) 경로로 배리어 검사를 상시 수행하고, Metal 4 명시적 배리어 실험 백엔드를 확장 후보로 검토합니다.
+          </div>
+        </article>
+
+        <article class="limit-card">
+          <div class="limit-head">
+            <span class="limit-tag">COARSE SYNC</span>
+          </div>
+          <h3>보수적인 동기화 범위</h3>
+          <p>
+            Vulkan 배리어는 모든 파이프라인 단계와 모든 메모리 읽기·쓰기를 대상으로 하는 보수적인 범위를 사용합니다. 정확성은 우선했지만, 상태 전이마다 필요한 최소 단계만 지정하는 최적화는 하지 않았습니다. 배리어 역시 텍스처에만 적용됩니다.
+          </p>
+          <div class="limit-fix">
+            <strong>개선안</strong>: 5개 상태별로 단계·접근 마스크를 대응표로 정의하고, DX12는 Enhanced Barriers 전환을 검토합니다.
+          </div>
+        </article>
+
+        <article class="limit-card">
+          <div class="limit-head">
+            <span class="limit-tag">NO AUTO TEST</span>
+          </div>
+          <h3>자동 실행 검증 부재</h3>
+          <p>
+            5프레임 렌더링 후 종료하는 스모크 실행 옵션은 있지만 CI에서 실행하지 않으며, 백엔드 간 출력 이미지 비교도 없습니다. 현재 세 백엔드의 동일성은 수동 육안 대조에 의존합니다.
+          </p>
+          <div class="limit-fix">
+            <strong>개선안</strong>: 고정 프리셋별 프레임을 캡처해 백엔드 간 이미지 차이를 비교하는 회귀 테스트를 추가할 수 있습니다.
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="wp-section" id="legacy">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">08 // INHERITANCE INTO NUNGENGINE</span>
+        <h2>NungEngine으로의 계승</h2>
+      </div>
+
+      <p class="wp-section-lead">
+        본 프로젝트에서 검증한 RHI 계약은 NungEngine의 렌더링 계층으로 이식되었습니다. 실험실 전용 UI와 대조 기능은 제외하고, 엔진에 필요한 RHI 인터페이스만 선별해 이식했습니다.
+      </p>
+
+      <ol class="wp-roadmap-steps">
+        <li>
+          <span class="rm-idx">CARRIED</span>
+          <h3>인터페이스와 배리어 계약</h3>
+          <p>장치·명령 목록·스왑체인 인터페이스, 5상태 텍스처 배리어, 불변 PSO 캐시, 백엔드 네이티브 타입 비노출 원칙을 그대로 이식했습니다.</p>
+        </li>
+        <li>
+          <span class="rm-idx">CARRIED</span>
+          <h3>포맷과 메모리 결정</h3>
+          <p>Depth32F 단일 깊이 포맷과 Apple GPU 타일 메모리를 활용하는 memoryless 깊이 타깃을 엔진 아레나 렌더러에서도 사용합니다.</p>
+        </li>
+        <li>
+          <span class="rm-idx">KEPT</span>
+          <h3>미사용 API의 유지 근거</h3>
+          <p>엔진이 아직 호출하지 않는 배리어 로그, 후처리 패스, 프레임 동시 처리 수 설정은 0~9단계 대응표를 근거로 인터페이스에 남겨 두었습니다.</p>
+        </li>
+        <li>
+          <span class="rm-idx">NEXT</span>
+          <h3>백엔드 동기화</h3>
+          <p>엔진은 Metal을 먼저 완성한 뒤, 셰이더 크로스 컴파일 파이프라인을 갖추고 Vulkan·DX12 백엔드를 동일한 인터페이스에 통합할 계획입니다.</p>
+        </li>
+      </ol>
+
+      <footer class="wp-bottom-nav">
+        <a href="/learn/projects/semantic-rhi-cube" class="wp-btn ghost">← 프로젝트 홈</a>
+        <div class="wp-bottom-right">
+          <a href="/learn/projects/rotating-cube-3d/portfolio" class="wp-btn ghost">← Rotating Cube 3D</a>
+          <a href="/learn/projects/nungengine/portfolio" class="wp-btn ghost">NungEngine 기술 개발기 →</a>
+          <a
+            href="https://github.com/pargame/semantic-rhi-cube"
+            class="wp-btn primary"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub 저장소 보기 ↗
+          </a>
+        </div>
+      </footer>
+    </section>
+  </div>
+
+  <DocLightbox />
+</BaseLayout>
+
+<style>
+  .srhi-lineage-card {
+    padding: 1rem;
+  }
+  .srhi-arch-wrap {
+    padding: 1.2rem;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    background: var(--surface-1);
+    overflow-x: auto;
+  }
+  .srhi-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-width: 0;
+  }
+  .srhi-arch-wrap .srhi-svg {
+    min-width: 720px;
+  }
+  .srhi-svg .srhi-box {
+    fill: var(--surface-2);
+    stroke: var(--border);
+    stroke-width: 1.2;
+  }
+  .srhi-svg .srhi-box.accent {
+    fill: color-mix(in srgb, var(--wp-coral) 12%, var(--surface-1));
+    stroke: color-mix(in srgb, var(--wp-coral) 60%, transparent);
+    stroke-width: 1.6;
+  }
+  .srhi-svg .srhi-chip {
+    fill: var(--surface-2);
+    stroke: color-mix(in srgb, var(--wp-peach) 45%, var(--border));
+    stroke-width: 1.2;
+  }
+  .srhi-svg .srhi-chip.accent {
+    fill: color-mix(in srgb, var(--wp-peach) 14%, var(--surface-1));
+  }
+  .srhi-svg .srhi-link {
+    fill: none;
+    stroke: var(--text-3, var(--text-2));
+    stroke-width: 1.4;
+  }
+  .srhi-svg .srhi-arrowhead {
+    fill: var(--text-3, var(--text-2));
+  }
+  .srhi-svg text {
+    font-family: var(--font-sans, inherit);
+    fill: var(--text-1);
+  }
+  .srhi-svg .srhi-band,
+  .srhi-svg .srhi-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    fill: var(--text-2);
+  }
+  .srhi-svg .srhi-tag.accent {
+    fill: var(--wp-coral);
+  }
+  .srhi-svg .srhi-title {
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .srhi-svg .srhi-sub {
+    font-size: 12.5px;
+    fill: var(--text-2);
+  }
+  .srhi-svg .srhi-note {
+    font-size: 11.5px;
+    fill: var(--text-2);
+  }
+  .srhi-svg .srhi-chip-title {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    text-anchor: middle;
+  }
+  .srhi-svg .srhi-chip-sub {
+    font-size: 11.5px;
+    fill: var(--text-2);
+    text-anchor: middle;
+  }
+  .srhi-table-wrap {
+    overflow-x: auto;
+    margin: 0 0 1.6rem;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+  .srhi-stage-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+    line-height: 1.55;
+  }
+  .srhi-stage-table th,
+  .srhi-stage-table td {
+    padding: 0.7rem 0.85rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .srhi-stage-table thead th {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    color: var(--text-2);
+    background: var(--wp-surface-soft);
+  }
+  .srhi-stage-table tbody th {
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--wp-coral);
+  }
+  .srhi-stage-table td {
+    color: var(--text-2);
+  }
+  .srhi-stage-table tbody tr:last-child th,
+  .srhi-stage-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+  .srhi-stage-table.compact {
+    font-size: 0.8rem;
+  }
+  .detail-body .srhi-table-wrap {
+    margin: 1rem 0 0;
+  }
+</style>

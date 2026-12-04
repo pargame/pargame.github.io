@@ -57,14 +57,25 @@ const otherProjects = [
     live: null,
   },
   {
-    slug: 'metal-cube',
-    title: 'Metal Cube (3D Rotating Cube)',
-    status: 'COMPLETED · C++26 · metal-cpp',
-    accent: '#38bdf8',
+    slug: 'rotating-cube-3d',
+    title: 'Rotating Cube 3D',
+    status: 'COMPLETED · C++23 · Metal · Vulkan · DX12',
+    accent: '#22d3ee',
     summary:
-      'Objective-C 브릿지 없이 순수 C++26과 Apple 공식 metal-cpp로 구현한 9단계 의미론적 3D 회전 큐브 렌더링 파이프라인.',
-    tags: ['#Cpp26', '#MetalCpp', '#MSL', '#3DGraphics', '#RAII'],
-    github: 'https://github.com/pargame/metal-cube',
+      '0~9단계 의미론 코어(1~4단계 + 208B ABI) 하나 위에 Metal · Vulkan · Direct3D 12 순수 네이티브 백엔드 3종을 1:1로 대조 구현한 3D 렌더링 기준선 프로젝트.',
+    tags: ['#Cpp23', '#Metal', '#Vulkan', '#Direct3D12', '#RenderingSemantics'],
+    github: 'https://github.com/pargame/rotating-cube-3d',
+    live: null,
+  },
+  {
+    slug: 'semantic-rhi-cube',
+    title: 'Semantic RHI Cube',
+    status: 'COMPLETED · C++23 · Thin RHI',
+    accent: '#a78bfa',
+    summary:
+      '0~9단계 렌더링 의미론을 Metal · Vulkan · Direct3D 12 위의 얇은 크로스플랫폼 RHI로 추상화하고, 단일 2-Pass 렌더러와 실시간 대조 UI로 검증한 인터랙티브 실험실.',
+    tags: ['#Cpp23', '#ThinRHI', '#Metal', '#Vulkan', '#Direct3D12', '#DearImGui'],
+    github: 'https://github.com/pargame/semantic-rhi-cube',
     live: null,
   },
   {

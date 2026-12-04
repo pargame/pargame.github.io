@@ -6,6 +6,10 @@ import mdx from '@astrojs/mdx';
 export default defineConfig({
   site: 'https://pargame.github.io',
   base: '/',
+  redirects: {
+    '/learn/projects/metal-cube': '/learn/projects/rotating-cube-3d',
+    '/learn/projects/metal-cube/architecture': '/learn/projects/rotating-cube-3d/portfolio',
+  },
   integrations: [
     react(),
     mdx()

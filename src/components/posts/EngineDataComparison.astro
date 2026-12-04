@@ -24,14 +24,14 @@ const guards = [
 const principles = [
   ['코드는 메커니즘', '데이터는 밸런스와 규칙'],
   ['원본은 하나', '사본은 읽기 전용, 파생 값은 저장하지 않음'],
-  ['외부화는 동작을 바꾸지 않는다', '기존 값 그대로 이관, 튜닝은 별도 커밋'],
+  ['외부화와 동작 변경 분리', '기존 값 그대로 이관, 튜닝은 별도 커밋'],
 ];
 ---
 
 <figure class="ec-card visual-wide" aria-label="UE 5.9 DataAsset과 NungEngine JSON SSOT의 데이터 계층 비교">
   <div class="ec-head">
     <span class="ec-eyebrow">SAME PRINCIPLE · DIFFERENT MEANS</span>
-    <h3>에디터가 해 주던 일을 직접 다시 만들기</h3>
+    <h3>에디터 안전장치의 자체 C++ 엔진 재구현</h3>
   </div>
 
   <div class="ec-cols">

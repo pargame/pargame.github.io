@@ -5,10 +5,11 @@
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
-    "build": "node scripts/check-project-styles.mjs && astro build",
+    "build": "node scripts/check-project-styles.mjs && astro build && node scripts/check-built-posts.mjs",
     "preview": "astro preview",
     "astro": "astro",
-    "check:styles": "node scripts/check-project-styles.mjs"
+    "check:styles": "node scripts/check-project-styles.mjs",
+    "check:posts": "node scripts/check-built-posts.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.1.1",

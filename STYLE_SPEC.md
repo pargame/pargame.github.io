@@ -405,6 +405,11 @@ Add an inline `<script>` in `<head>` that sets `data-theme` from localStorage or
 
 ---
 
+## 7. Markdown / MDX Style Troubleshooting
+- **CommonMark emphasis (`*` / `**`) with quotes/parens + Korean particles**: When a closing `*` or `**` is immediately preceded by punctuation (`"`, `'`, `)`) and immediately followed by a Korean syllable without whitespace (e.g., `*"..."*를`, `**"..."**에`, `**(...)**가`), CommonMark right-flanking rules fail and the raw `*` characters render literally. Use explicit HTML tags (`<em>"..."</em>`, `<strong>"..."</strong>`) or place quotes outside the emphasis markers.
+
+---
+
 ## Accessibility and Performance Checklist
 - Body text contrast is 4.5:1 or higher and meta text is 4.5:1 or higher. The tokens above were chosen for this.
 - Use `:focus-visible` rings everywhere, and a visible focus state on the widget buttons.

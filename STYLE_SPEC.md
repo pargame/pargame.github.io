@@ -407,6 +407,7 @@ Add an inline `<script>` in `<head>` that sets `data-theme` from localStorage or
 
 ## 7. Markdown / MDX Style Troubleshooting
 - **CommonMark emphasis (`*` / `**`) with quotes/parens + Korean particles**: When a closing `*` or `**` is immediately preceded by punctuation (`"`, `'`, `)`) and immediately followed by a Korean syllable without whitespace (e.g., `*"..."*를`, `**"..."**에`, `**(...)**가`), CommonMark right-flanking rules fail and the raw `*` characters render literally. Use explicit HTML tags (`<em>"..."</em>`, `<strong>"..."</strong>`) or place quotes outside the emphasis markers.
+- **GFM single-tilde (`~`) strikethrough on numeric ranges**: `remark-gfm` parses two single tildes on the same line (e.g., `10~11.5초, P90 31~35초`) as `<del>...</del>` strikethrough. Always use en-dash `–` (e.g., `10–11.5초, P90 31–35초`) or backticks for numeric ranges in Markdown/MDX prose.
 
 ---
 

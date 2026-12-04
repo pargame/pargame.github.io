@@ -507,7 +507,7 @@ return new Response(assetRes.body, { status: assetRes.status, statusText: assetR
           <h3>계정 없는 공유와 IP 기반 소유 식별</h3>
           <p>
             클라우드섬 코드는 짧은 시간 동안만 의미가 있는 정보이므로, 계정·영구 저장·검색 색인보다 즉시 게시하고 자동으로 사라지는 흐름을 우선했습니다.
-            게시물에는 작성자가 고른 공유 기간(1·5·30·60분)에 따른 만료 시각만 두고, 소유 식별은 요청 IP로 대신했습니다. 동일 IP는 활성 게시물을 2건까지만 가질 수 있고, 삭제와 "나의 섬" 조회도 같은 IP 기준으로 처리합니다.
+            게시물에는 작성자가 선택한 공유 기간(1·5·30·60분)에 따른 만료 시각만 두고, 소유 식별은 요청 IP로 대신했습니다. 동일 IP는 활성 게시물을 2건까지만 가질 수 있고, 삭제와 "나의 섬" 조회도 같은 IP 기준으로 처리합니다.
             인증 체계를 생략한 대가로 같은 Wi-Fi 사용자는 한도를 공유하며, 이 제약은 서비스 안내 패널에 그대로 명시했습니다.
           </p>
           <ul class="wp-bullet-list">
@@ -722,7 +722,7 @@ return new Response(assetRes.body, { status: assetRes.status, statusText: assetR
           <ul class="wp-bullet-list">
             <li><strong>실응답 기반 기동 확인</strong>: 프로세스 존재만으로 판단하지 않고 실제 HTTP 응답을 확인해 좀비 프로세스를 정리한 뒤 재기동하며, 최대 10초까지 응답을 기다립니다.</li>
             <li><strong>재시작 예고</strong>: 저장소가 메모리였기 때문에 재시작 전 점검 배너를 켜서 사용자가 필요한 코드를 미리 복사하도록 안내했습니다.</li>
-            <li><strong>캐시 버스팅</strong>: 배포 스크립트가 정적 파일 참조의 <code>?v=</code> 값을 현재 커밋 해시로 치환해 커밋·푸시하고, 서버는 모든 정적 응답에 no-cache 헤더를 붙였습니다.</li>
+            <li><strong>캐시 버스팅</strong>: 배포 스크립트가 정적 파일 참조의 <code>?v=</code> 값을 현재 커밋 해시로 치환해 커밋·푸시하고, 서버는 모든 정적 응답에 no-cache 헤더를 부여했습니다.</li>
           </ul>
         </article>
 
@@ -799,14 +799,14 @@ return new Response(assetRes.body, { status: assetRes.status, statusText: assetR
             <span class="ts-tag">PROBLEM &amp; ROOT CAUSE</span>
             <h3>상주 프로세스 없는 환경에서의 만료 처리</h3>
             <p>
-              v1의 만료는 1분 주기로 도는 백그라운드 정리 스레드와 요청 시 정리 함수가 함께 담당했습니다. Worker는 요청이 있을 때만 실행되므로 주기 스레드를 둘 수 없고, 쿨타임처럼 짧게 사는 상태를 위해 KV의 TTL을 쓰려 해도 최소값이 60초여서 30초 쿨타임을 TTL만으로 표현할 수 없었습니다.
+              v1의 만료는 1분 주기로 도는 백그라운드 정리 스레드와 요청 시 정리 함수가 함께 담당했습니다. Worker는 요청이 있을 때만 실행되므로 주기 스레드를 둘 수 없고, 쿨타임처럼 수명이 짧은 상태를 위해 KV의 TTL을 쓰려 해도 최소값이 60초여서 30초 쿨타임을 TTL만으로 표현할 수 없었습니다.
             </p>
           </div>
           <div class="ts-step solution">
             <span class="ts-tag">SOLUTION &amp; VERIFICATION</span>
             <h3>읽기 시점 지연 만료와 타임스탬프 판정</h3>
             <p>
-              게시물은 읽을 때마다 만료 시각이 지난 항목을 걸러 내고, 게시·삭제로 저장할 때 걸러진 목록을 기록하는 지연 만료(lazy expiration) 방식으로 바꿨습니다. 정리 주기가 없어도 응답에는 만료된 게시물이 나타나지 않습니다.
+              게시물은 읽을 때마다 만료 시각이 지난 항목을 제외하고, 게시·삭제로 저장할 때 필터링된 목록을 기록하는 지연 만료(lazy expiration) 방식으로 전환했습니다. 정리 주기가 없어도 응답에는 만료된 게시물이 나타나지 않습니다.
               쿨타임은 마지막 열람 시각을 값으로 저장하고 30초 판정은 그 값과 비교해 수행하며, 60초 TTL은 쓰이지 않는 키를 회수하는 용도로만 사용합니다. 유명 섬은 저장소에서 제외하고 응답마다 상수에서 생성해 저장 데이터를 유저 게시물로만 한정했습니다.
             </p>
           </div>
@@ -866,7 +866,7 @@ return new Response(assetRes.body, { status: assetRes.status, statusText: assetR
             모든 게시물을 하나의 KV 키에 JSON 배열로 저장하고, 게시·삭제 때마다 전체를 읽어 수정한 뒤 다시 씁니다. KV는 최종 일관성 저장소이고 원자적 비교-교환을 제공하지 않으므로, 거의 동시에 들어온 두 쓰기 중 하나가 유실되거나 다른 지역에서 잠시 이전 목록이 보일 수 있습니다. IP당 게시 한도와 쿨타임도 같은 이유로 엄밀한 보장이 아닌 완화 장치입니다.
           </p>
           <div class="limit-fix">
-            <strong>개선안</strong>: 단일 작성자 모델인 Durable Objects로 게시물 상태를 옮기거나, 게시물별 키와 TTL로 쓰기 단위를 쪼개 경합 범위를 줄입니다.
+            <strong>개선안</strong>: 단일 작성자 모델인 Durable Objects로 게시물 상태를 옮기거나, 게시물별 키와 TTL로 쓰기 단위를 세분화해 경합 범위를 줄입니다.
           </div>
         </article>
 

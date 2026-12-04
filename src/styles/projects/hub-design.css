@@ -94,6 +94,11 @@
   border: 1px solid var(--border-subtle);
   color: var(--d-accent);
 }
+.design-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
 .design-btn.ghost {
   display: inline-flex;
   align-items: center;
@@ -169,7 +174,7 @@
 }
 .post-card h3 {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: 1.25rem;
   color: var(--text-1);
 }
 .post-card p {
@@ -206,12 +211,19 @@
 a.post-card {
   text-decoration: none;
   color: inherit;
-  transition: transform var(--dur-fast), border-color var(--dur-fast);
+  transition: transform var(--dur-fast), border-color var(--dur-fast), box-shadow var(--dur-fast);
 }
 a.post-card:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
   border-color: var(--d-accent);
+  box-shadow: 0 10px 28px -12px color-mix(in srgb, var(--d-accent) 35%, transparent);
 }
 .post-arrow {
+  color: var(--text-3);
+  font-size: 1.05rem;
+  transition: transform var(--dur-fast), color var(--dur-fast);
+}
+a.post-card:hover .post-arrow {
   color: var(--d-accent);
+  transform: translateX(4px);
 }

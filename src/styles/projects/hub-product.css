@@ -277,7 +277,8 @@
   border-radius: var(--radius-sm);
 }
 @media (max-width: 900px) {
-  .proj-hero {
+  .proj-hero,
+  .post-cards {
     grid-template-columns: 1fr;
   }
 }

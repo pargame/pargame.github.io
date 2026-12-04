@@ -1,4 +1,4 @@
-/* 공용 스타일: pocopia/index.astro, metal-cube/index.astro. 페이지 고유 장식은 각 페이지의 <style>에만 둔다. */
+/* 공용 스타일: pocopia/index.astro. 페이지 고유 장식은 각 페이지의 <style>에만 둔다. */
 .proj-hub {
   --p-accent: var(--theme-dark-p-accent);
   --p-accent-2: var(--theme-dark-p-accent-2);

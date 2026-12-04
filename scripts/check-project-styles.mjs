@@ -104,6 +104,32 @@ for (const [sig, files] of seen) {
   }
 }
 
+// MDX 포스팅 마크다운 파싱 안전성 검사 (STYLE_SPEC.md §7)
+const postsDir = join(root, 'src/pages/posts');
+for (const name of readdirSync(postsDir).filter((n) => n.endsWith('.mdx'))) {
+  const file = join(postsDir, name);
+  const rel = relative(root, file);
+  const lines = readFileSync(file, 'utf8').split('\n');
+  let inFence = false;
+  let inFrontmatter = false;
+  lines.forEach((raw, idx) => {
+    const lineNo = idx + 1;
+    if (idx === 0 && raw.trim() === '---') { inFrontmatter = true; return; }
+    if (inFrontmatter) { if (raw.trim() === '---') inFrontmatter = false; return; }
+    if (/^```/.test(raw.trim())) { inFence = !inFence; return; }
+    if (inFence) return;
+    // 인라인 코드·JSX 속성 문자열을 제거한 산문 기준 검사
+    const prose = raw.replace(/`[^`]*`/g, '').replace(/<[^>]+>/g, '');
+    if (/["'“”)\]]\*+[가-힣]/.test(prose)) {
+      errors.push(`${rel}:${lineNo}: CommonMark 강조 기호(*) + 따옴표/괄호 + 한국어 조사 충돌 — <em>/<strong> 사용 또는 따옴표 분리 필요`);
+    }
+    const tildes = prose.match(/(?<!~)~(?!~)/g);
+    if (tildes && tildes.length >= 2) {
+      errors.push(`${rel}:${lineNo}: GFM 단일 물결표(~) 2개 이상으로 취소선 오파싱 위험 — en-dash(–) 사용 필요`);
+    }
+  });
+}
+
 if (errors.length) {
   console.error(`프로젝트 스타일 검사 실패 (${errors.length}건)\n` + errors.map((e) => `  - ${e}`).join('\n'));
   process.exit(1);

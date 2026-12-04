@@ -538,14 +538,14 @@ void endFrameAndPresent() override {
       <figure class="media-card case-shot">
         <img
           src="/images/projects/semantic-rhi-cube/stage0-live-default.png"
-          alt="Semantic RHI Cube 기본 상태 실행 화면. 왼쪽 Stage 0 패널에 Backend: Metal 3 (macOS Native), GPU: Apple M4, Memory: Unified Memory (Zero-Copy Shared), Barriers: Driver Auto Hazard Tracking, PSO Cache: 8 entries | Hit: 92226 | Miss: 8, Last PSO Compile: 0.147 ms, Resize Renegotiations: 2 (2940x1782)가 표시되고, 오른쪽에 PBR로 셰이딩된 큐브가 회전하고 있다."
+          alt="Semantic RHI Cube 실행 화면에서 Stage 0 패널의 Frame Barrier Log를 펼친 상태. Backend: Metal 3 (macOS Native), GPU: Apple M4, Memory: Unified Memory (Zero-Copy Shared), Barriers: Driver Auto Hazard Tracking (Metal 3), PSO Cache: 14 entries | Hit: 238275 | Miss: 14, Last PSO Compile: 0.051 ms, Resize Renegotiations: 2 (2940x1782)가 표시되고, 그 아래 Frame Barrier Log에 [Metal 3 Auto] 접두어가 붙은 SceneColor RenderTarget → RenderTarget, SceneDepth DepthWrite → DepthWrite, SceneResolve RenderTarget → ShaderRead, SwapchainBackbuffer Present → RenderTarget, SwapchainBackbuffer RenderTarget → Present 전이 5건이 나열되어 있다. 오른쪽에는 PBR로 셰이딩된 큐브가 회전하고 있다."
           width="1920"
           height="1200"
           class="zoomable-img"
           loading="lazy"
         />
         <figcaption>
-          <strong>Stage 0 실행 환경 패널 (Metal 3 · Apple M4)</strong> — PSO 캐시는 8개 항목에서 미스 8회 이후 9만 회 이상 적중해, 불변 PSO가 최초 1회만 컴파일된다는 계약을 계측값으로 보여 줍니다. Metal 백엔드는 드라이버 자동 해저드 추적 모델로 표시됩니다.
+          <strong>Stage 0 실행 환경 패널과 Frame Barrier Log (Metal 3 · Apple M4)</strong> — PSO 캐시는 14개 항목에서 미스 14회 이후 23만 회 이상 적중해, 불변 PSO가 상태 조합별로 최초 1회만 컴파일된다는 계약을 계측값으로 보여 줍니다. 배리어 로그에는 장면 컬러 · 깊이 · 리졸브 타깃과 스왑체인 백버퍼의 표시 ↔ 렌더 타깃 전이 5건이 프레임 순서대로 기록되며, <code>[Metal 3 Auto]</code> 접두어는 실제 동기화를 드라이버의 자동 해저드 추적에 위임하고 선언된 전이 로그만 기록한다는 의미입니다.
         </figcaption>
       </figure>
 
@@ -645,18 +645,32 @@ void endFrameAndPresent() override {
         </table>
       </div>
 
+      <figure class="media-card case-shot">
+        <img
+          src="/images/projects/semantic-rhi-cube/stage4-wireframe.png"
+          alt="Stage 4에서 Perspective 투영과 Back 컬링 상태로 Wireframe (PSO)를 켠 실행 화면. 큐브가 면 없이 삼각형 모서리 선으로만 그려지고, 후면 컬링으로 카메라를 향한 면의 선만 남아 있다."
+          width="1920"
+          height="1200"
+          class="zoomable-img"
+          loading="lazy"
+        />
+        <figcaption>
+          <strong>4단계 · 와이어프레임 PSO</strong> — 채우기 모드를 변경한 별도 PSO로 교체해, 후면 컬링이 적용된 상태의 삼각형 메시 구성을 직접 확인할 수 있습니다.
+        </figcaption>
+      </figure>
+
       <div class="wp-split-2">
         <figure class="media-card">
           <img
-            src="/images/projects/semantic-rhi-cube/stage4-wireframe.png"
-            alt="Stage 4에서 Perspective 투영과 Back 컬링 상태로 Wireframe (PSO)를 켠 실행 화면. 큐브가 면 없이 삼각형 모서리 선으로만 그려지고, 후면 컬링으로 카메라를 향한 면의 선만 남아 있다."
+            src="/images/projects/semantic-rhi-cube/stage5-aliasing-1x-zoom8x.png"
+            alt="Stage 5에서 5. Aliasing 프리셋으로 MSAA 1x (Off)와 Pixel Zoom 8을 적용한 실행 화면. 장면을 1/8 해상도로 렌더링한 뒤 확대해 큐브 외곽이 큰 계단 형태로 보이고, 경계 픽셀은 배경색 또는 면 색 중 하나로만 채워져 중간색이 없다."
             width="1920"
             height="1200"
             class="zoomable-img"
             loading="lazy"
           />
           <figcaption>
-            <strong>4단계 · 와이어프레임 PSO</strong> — 채우기 모드를 변경한 별도 PSO로 교체해, 후면 컬링이 적용된 상태의 삼각형 메시 구성을 직접 확인할 수 있습니다.
+            <strong>5단계 · MSAA 1x(Off) + 픽셀 확대 8배</strong> — 픽셀당 샘플이 하나뿐이라 경계 픽셀은 면 색 또는 배경색 중 하나로만 결정되며, 큐브 외곽에 중간색 없는 계단 현상(Aliasing)이 그대로 드러납니다.
           </figcaption>
         </figure>
         <figure class="media-card">
@@ -735,19 +749,34 @@ void endFrameAndPresent() override {
         </article>
       </div>
 
-      <figure class="media-card case-shot">
-        <img
-          src="/images/projects/semantic-rhi-cube/stage6-glass-linear.png"
-          alt="Stage 6에서 Show Translucent Glass (2 Panes)와 Depth-Sort Glass (Back-to-Front)를 켜고 Gamma-Space Blending은 끈 실행 화면. 큐브 뒤쪽 앰버 유리판과 앞쪽 시안 유리판이 겹쳐 보이며, 겹친 영역에서 큐브 면 색과 두 유리판 색이 순서대로 혼합되어 있다."
-          width="1920"
-          height="1200"
-          class="zoomable-img"
-          loading="lazy"
-        />
-        <figcaption>
-          <strong>6단계 · 반투명 유리판 2장, 뒤→앞 정렬 · 선형 RGBA16F 블렌딩</strong> — 카메라에서 먼 앰버 유리판부터 앞쪽 시안 유리판 순서로 합성되며, 블렌딩은 감마 RGBA8이 아닌 선형 HDR 타깃에서 수행됩니다.
-        </figcaption>
-      </figure>
+      <div class="wp-split-2">
+        <figure class="media-card">
+          <img
+            src="/images/projects/semantic-rhi-cube/stage6-glass-unsorted.png"
+            alt="Stage 6에서 6. Glass Unsorted 프리셋으로 반투명 유리판 2장을 깊이 정렬 없이 의도적 역순으로 그린 실행 화면. 왼쪽 앰버 유리판과 오른쪽 시안 유리판이 큐브와 겹쳐 있으며, 겹친 영역에서 큐브 면이 초록색과 분홍색으로 비쳐 보이는 등 정렬된 경우와 다른 색으로 혼합되어 있다."
+            width="1920"
+            height="1200"
+            class="zoomable-img"
+            loading="lazy"
+          />
+          <figcaption>
+            <strong>6단계 · 반투명 유리판 2장, 비정렬(의도적 역순)</strong> — 깊이 쓰기를 끈 반투명 표면을 앞→뒤 순서로 합성하면 알파 블렌딩의 순서 의존성 때문에 겹친 영역의 색상 혼합이 왜곡됩니다.
+          </figcaption>
+        </figure>
+        <figure class="media-card">
+          <img
+            src="/images/projects/semantic-rhi-cube/stage6-glass-linear.png"
+            alt="Stage 6에서 Show Translucent Glass (2 Panes)와 Depth-Sort Glass (Back-to-Front)를 켜고 Gamma-Space Blending은 끈 실행 화면. 큐브 뒤쪽 앰버 유리판과 앞쪽 시안 유리판이 겹쳐 보이며, 겹친 영역에서 큐브 면 색과 두 유리판 색이 순서대로 혼합되어 있다."
+            width="1920"
+            height="1200"
+            class="zoomable-img"
+            loading="lazy"
+          />
+          <figcaption>
+            <strong>6단계 · 반투명 유리판 2장, 뒤→앞 정렬 · 선형 RGBA16F 블렌딩</strong> — 카메라에서 먼 앰버 유리판부터 앞쪽 시안 유리판 순서로 합성되며, 블렌딩은 감마 RGBA8이 아닌 선형 HDR 타깃에서 수행됩니다.
+          </figcaption>
+        </figure>
+      </div>
 
       <details class="wp-code-details">
         <summary>구현 디테일 보기 — 타깃 설정 · 프리셋 · 후처리/PBR 셰이더</summary>

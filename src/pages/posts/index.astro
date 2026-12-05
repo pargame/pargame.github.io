@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { posts } from '../../lib/posts';
 ---
 
 <BaseLayout title="Posts" description="pargame - 소프트웨어 엔지니어링 기술 블로그">
@@ -10,69 +11,18 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
   </div>
 
   <div class="posts-list">
-    <article class="post-item">
-      <div class="post-date">2026. 12. 04</div>
-      <div class="post-content">
-        <h2><a href="/posts/externalizing-tuning-da-to-json-ssot">튜닝 수치를 코드 밖으로 빼내기: UE 5.9 DataAsset부터 C++ JSON 규칙 SSOT까지</a></h2>
-        <p class="post-excerpt">
-          언리얼 프로토타입의 하드코딩 수치를 DataAsset으로 전면 이관한 과정과, 같은 데이터 분리 원칙을 에디터 없는 자체 C++ 엔진에 JSON 로더·cfgHash로 직접 구축한 기록.
-        </p>
-        <div class="post-tags">
-          <span class="tag">#UE5_9</span>
-          <span class="tag">#DataAsset</span>
-          <span class="tag">#DataDriven</span>
-          <span class="tag">#NungEngine</span>
-          <span class="tag">#SSOT</span>
+    {posts.map((post) => (
+      <article class="post-item">
+        <div class="post-date">{post.date}</div>
+        <div class="post-content">
+          <h2><a href={post.url}>{post.title}</a></h2>
+          <p class="post-excerpt">{post.description}</p>
+          <div class="post-tags">
+            {post.tags.map((tag) => <span class="tag">#{tag}</span>)}
+          </div>
         </div>
-      </div>
-    </article>
-    <article class="post-item">
-      <div class="post-date">2026. 11. 25</div>
-      <div class="post-content">
-        <h2><a href="/posts/claude-gemini-collab-108-sessions">Claude와 Gemini를 붙여 놓은 6일, 협업 세션 108건 기록</a></h2>
-        <p class="post-excerpt">
-          두 코딩 에이전트가 공용 스킬로 교차 검증한 6일간의 협업 세션 108건 기록 — 스킬을 다듬은 과정, 실제로 잡아낸 오류, 조기 합의의 한계.
-        </p>
-        <div class="post-tags">
-          <span class="tag">#AgenticWorkflow</span>
-          <span class="tag">#Claude</span>
-          <span class="tag">#Gemini</span>
-          <span class="tag">#CrossReview</span>
-        </div>
-      </div>
-    </article>
-    <article class="post-item">
-      <div class="post-date">2026. 11. 20</div>
-      <div class="post-content">
-        <h2><a href="/posts/gemini-4-agent-log-observation">Gemini 3.8 Flash → 4, 내 로그 6,300턴에서 달라진 작업 리듬</a></h2>
-        <p class="post-excerpt">
-          로컬 에이전트 로그 6,300여 턴으로 본 Gemini 3.8 Flash와 Gemini 4(Argon · Hydrogen · Neon)의 차이 — 병렬 도구 호출 1% → 40%, 그리고 꼬리 지연.
-        </p>
-        <div class="post-tags">
-          <span class="tag">#Gemini4</span>
-          <span class="tag">#AgenticWorkflow</span>
-          <span class="tag">#LogAnalysis</span>
-          <span class="tag">#UE5_9</span>
-        </div>
-      </div>
-    </article>
-
-    <!-- Sample Welcome / Migration Post -->
-    <article class="post-item">
-      <div class="post-date">2026. 10. 22</div>
-      <div class="post-content">
-        <h2><a href="/posts/hello-midnight-terminal">블로그 리뉴얼: Astro 스캐폴딩 설계와 모던 정적 아키텍처 구현기</a></h2>
-        <p class="post-excerpt">
-          0KB JS 정적 코어, Zero-FOIT 동기 인라인 테마 인젝션, Shiki 듀얼 빌드 렌더링, GitHub Actions OIDC 배포까지의 구체적 기술 결정과 템플릿 코드 구현 내역.
-        </p>
-        <div class="post-tags">
-          <span class="tag">#Astro</span>
-          <span class="tag">#Architecture</span>
-          <span class="tag">#WebPerformance</span>
-          <span class="tag">#CI_CD</span>
-        </div>
-      </div>
-    </article>
+      </article>
+    ))}
   </div>
 </BaseLayout>
 

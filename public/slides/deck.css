@@ -1,0 +1,18 @@
+.slide {
+  zoom: var(--deck-zoom, 1);
+}
+@media (max-height: 940px) { :root { --deck-zoom: 0.9; } }
+@media (max-height: 820px) { :root { --deck-zoom: 0.82; } }
+@media (max-height: 720px) { :root { --deck-zoom: 0.74; } }
+@media (max-width: 1100px) { :root { --deck-zoom: 0.82; } }
+
+.deck-header-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.deck-back {
+  text-decoration: none;
+  padding: 6px 14px;
+  font-size: 0.8rem;
+}

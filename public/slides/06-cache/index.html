@@ -275,37 +275,39 @@
             font-weight: 700;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
             transition: transform 0.2s ease;
+            gap: 10px;
+            white-space: nowrap;
         }
         .pyramid-level:hover {
             transform: scale(1.02);
         }
 
         .p-reg {
-            width: 44%;
+            width: 66%;
             background: rgba(244, 63, 94, 0.2);
             border: 1.5px solid var(--accent-rose);
             color: var(--accent-rose);
         }
         .p-l1 {
-            width: 56%;
+            width: 73%;
             background: rgba(61, 220, 247, 0.2);
             border: 1.5px solid var(--accent-blue);
             color: var(--accent-blue);
         }
         .p-l2 {
-            width: 68%;
+            width: 80%;
             background: rgba(74, 222, 128, 0.18);
             border: 1.5px solid var(--accent-green);
             color: var(--accent-green);
         }
         .p-l3 {
-            width: 80%;
+            width: 87%;
             background: rgba(169, 139, 250, 0.18);
             border: 1.5px solid var(--accent-purple);
             color: var(--accent-purple);
         }
         .p-dram {
-            width: 92%;
+            width: 94%;
             background: rgba(245, 158, 11, 0.18);
             border: 1.5px solid var(--accent-amber);
             color: var(--accent-amber);
@@ -790,6 +792,7 @@
             font-family: monospace;
         }
     </style>
+    <link rel="stylesheet" href="/slides/deck.css">
 </head>
 <body>
     <header>
@@ -798,7 +801,10 @@
             <span>pargame / Core CS</span>
             <span class="badge">PART 06 // CACHE & LOCALITY</span>
         </div>
-        <div class="slide-progress" id="slideIndicator">Slide 1 / 4</div>
+        <div class="deck-header-right">
+            <a href="/learn/foundations/cs" class="nav-btn deck-back">◀ CS 스터디 노트</a>
+            <div class="slide-progress" id="slideIndicator">Slide 1 / 4</div>
+        </div>
     </header>
 
     <div class="presentation-container">

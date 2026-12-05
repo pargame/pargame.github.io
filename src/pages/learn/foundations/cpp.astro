@@ -7811,10 +7811,6 @@ mutable 조회 횟수 카운터: 2 회
   }
 
   /* Lesson Article Section */
-  .lesson-article {
-    max-width: 900px;
-    margin: 0 auto;
-  }
   .lesson-nav-bar {
     display: flex;
     justify-content: space-between;
@@ -8211,6 +8207,7 @@ mutable 조회 횟수 카운터: 2 회
   }
   .term-content {
     flex: 1;
+    min-width: 0;
   }
   .term-content h4 {
     margin: 0 0 0.4rem;
@@ -8232,6 +8229,7 @@ mutable 조회 횟수 카운터: 2 회
     align-items: center;
     gap: 0.8rem;
     margin-bottom: 0.6rem;
+    overflow-x: auto;
   }
   .cmd-desc {
     color: var(--text-3);
@@ -8614,6 +8612,11 @@ mutable 조회 횟수 카운터: 2 회
   @media (max-width: 1180px) {
     .study-layout {
       flex-direction: column;
+      align-items: stretch;
+    }
+    .lesson-article {
+      margin: 0 auto;
+      width: 100%;
     }
     .floating-nav {
       position: fixed;
@@ -8641,6 +8644,11 @@ mutable 조회 횟수 카운터: 2 회
   @media (max-width: 768px) {
     .stream-diagram {
       flex-direction: column;
+    }
+    .term-step {
+      flex-direction: column;
+      gap: 0.8rem;
+      padding: 1.1rem;
     }
     .floating-nav {
       bottom: 1.5rem;

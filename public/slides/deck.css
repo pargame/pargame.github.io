@@ -16,3 +16,45 @@
   padding: 6px 14px;
   font-size: 0.8rem;
 }
+
+.deck-fit .presentation-container {
+  padding: 8px;
+  overflow: hidden;
+}
+.deck-fit .slide {
+  width: 1100px;
+  max-width: none;
+  flex-shrink: 0;
+  max-height: calc(100% / var(--deck-zoom));
+}
+.deck-fit header {
+  padding: 10px 12px;
+  gap: 8px;
+}
+.deck-fit header .logo {
+  min-width: 0;
+  font-size: 0.85rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.deck-fit header .badge {
+  display: none;
+}
+.deck-fit .deck-header-right {
+  gap: 8px;
+  flex-shrink: 0;
+}
+.deck-fit .slide-progress {
+  font-size: 0.75rem;
+}
+.deck-fit footer {
+  padding: 8px 12px;
+}
+.deck-fit .shortcut-hint {
+  display: none;
+}
+.deck-fit footer .nav-btn {
+  padding: 8px 12px;
+  font-size: 0.8rem;
+}

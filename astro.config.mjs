@@ -9,6 +9,9 @@ export default defineConfig({
   redirects: {
     '/learn/projects/metal-cube': '/learn/projects/rotating-cube-3d',
     '/learn/projects/metal-cube/architecture': '/learn/projects/rotating-cube-3d/portfolio',
+    '/learn/labs/project': '/learn/projects',
+    '/learn/labs/project/fungal-space-conquest': '/learn/projects/fungal-space-conquest',
+    '/learn/labs/project/waxppu-dungeon': '/learn/projects/waxppu-dungeon',
   },
   integrations: [
     react(),

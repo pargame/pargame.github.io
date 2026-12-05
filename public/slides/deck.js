@@ -1,16 +1,19 @@
 const DESIGN_WIDTH = 1100;
-const FIT_BELOW = 900;
+const FIT_BELOW_WIDTH = 900;
+const FIT_BELOW_HEIGHT = 600;
 const GUTTER = 16;
 const SAFETY = 0.97;
 
 function fitDeck() {
   const root = document.documentElement;
-  if (window.innerWidth >= FIT_BELOW) {
-    root.classList.remove('deck-fit');
+  const isCompact = window.innerWidth < FIT_BELOW_WIDTH || window.innerHeight < FIT_BELOW_HEIGHT;
+  if (!isCompact) {
+    root.classList.remove('deck-fit', 'deck-landscape');
     root.style.removeProperty('--deck-zoom');
     return;
   }
   root.classList.add('deck-fit');
+  root.classList.toggle('deck-landscape', window.innerWidth > window.innerHeight);
   const slide = document.querySelector('.slide.active');
   const container = document.querySelector('.presentation-container');
   if (!slide || !container) return;

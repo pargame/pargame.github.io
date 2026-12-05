@@ -1,0 +1,24 @@
+---
+import SlideDeckLayout from '../../layouts/SlideDeckLayout.astro';
+import { decks, type Deck } from '../../data/decks';
+
+export function getStaticPaths() {
+  return decks.map((deck) => ({ params: { deck: deck.slug }, props: { deck } }));
+}
+
+const raw = import.meta.glob<string>('../../slides/*/*.{html,css,js}', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+const { deck } = Astro.props as { deck: Deck };
+const file = (name: string) => raw[`../../slides/${deck.slug}/${name}`];
+---
+
+<SlideDeckLayout
+  deck={deck}
+  slidesHtml={file('slides.html')}
+  deckCss={file('style.css')}
+  deckJs={file('script.js')}
+/>

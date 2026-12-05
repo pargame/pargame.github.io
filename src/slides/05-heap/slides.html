@@ -1,0 +1,336 @@
+<!-- SLIDE 1: Stack vs Heap Memory Architecture -->
+<div class="slide active" id="slide-1">
+    <div class="slide-header-wrap">
+        <h1 class="slide-title">
+            <span>01. 스택(Stack) vs 힙(Heap) 메모리 구조 비교</span>
+        </h1>
+        <p class="slide-subtitle">
+            컴파일 타임에 크기가 확정되는 정적 스택과, 런타임에 동적으로 크기를 늘려 쓰는 힙의 구조적 차이
+        </p>
+    </div>
+
+    <div class="theory-grid">
+        <div class="diagram-card">
+            <div class="mem-tower">
+                <div class="tower-section tower-stack">
+                    <span>🔻 스택 영역 (Stack) - 아래로 성장 (↓)</span>
+                    <span class="addr-chip addr-stack">@8000 (Top of Memory)</span>
+                </div>
+                <div class="tower-section tower-free">
+                    <span>자유 공간 (Free Gap) - 스택과 힙이 마주보며 메모리 공간 공유</span>
+                </div>
+                <div class="tower-section tower-heap">
+                    <span>🔺 힙 영역 (Heap) - 위로 성장 (↑)</span>
+                    <span class="addr-chip addr-heap">@3000 (동적 할당 풀)</span>
+                </div>
+                <div class="tower-section tower-data">
+                    <span>데이터 영역 (BSS / Data)</span>
+                    <span class="val-card">전역·정적 변수</span>
+                </div>
+                <div class="tower-section tower-code">
+                    <span>코드 영역 (Text/Code)</span>
+                    <span class="addr-chip addr-code">@1000 (기계어 코드)</span>
+                </div>
+            </div>
+
+            <!-- 5대 핵심 대비표 -->
+            <table class="compare-table">
+                <thead>
+                    <tr>
+                        <th>비교 항목</th>
+                        <th>스택 (Stack)</th>
+                        <th>힙 (Heap)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>할당 시점</td>
+                        <td>컴파일 시 결정 (정적)</td>
+                        <td>런타임 동적 할당 (가변)</td>
+                    </tr>
+                    <tr>
+                        <td>관리 방식</td>
+                        <td>CPU 자동 관리 (SP 레지스터)</td>
+                        <td>수동 관리 (malloc / free)</td>
+                    </tr>
+                    <tr>
+                        <td>생명 주기</td>
+                        <td>함수 반환 시 즉시 소멸 (LIFO)</td>
+                        <td>free() 전까지 영구 유지</td>
+                    </tr>
+                    <tr>
+                        <td>공간 한계</td>
+                        <td>수 MB 한정 (Stack Overflow 위험)</td>
+                        <td>가상 메모리 허용치까지 확장</td>
+                    </tr>
+                    <tr>
+                        <td>접근 속도</td>
+                        <td>초고속 (CPU 캐시 친화적)</td>
+                        <td>포인터 역참조 오버헤드 존재</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="content-card">
+            <div class="concept-box">
+                <div class="tech-badge">스택 메모리 (Stack Memory)</div>
+                <div class="concept-body">
+                    컴파일 시점에 변수 크기가 확정되며, 함수 호출과 반환에 따라 <b>LIFO(Last-In, First-Out)</b> 순서로 CPU 레지스터(SP)를 단순히 증감시켜 초고속으로 자동 할당 및 해제됩니다. 하지만 함수 스코프를 벗어나면 즉시 소멸하며, 크기 제한(수 MB)이 있습니다.
+                </div>
+            </div>
+
+            <div class="concept-box">
+                <div class="concept-title">📦 힙 메모리 (Heap Memory)의 필요성</div>
+                <div class="concept-body">
+                    런타임에 사용자 입력이나 네트워크 패킷처럼 크기를 미리 알 수 없는 대용량 데이터를 처리할 때 사용합니다.
+                    <ul class="concept-list" style="margin-top: 6px;">
+                        <li><b>생명주기 독립성</b>: 함수가 반환되어도 명시적으로 해제할 때까지 데이터가 유지됨</li>
+                        <li><b>가변 크기</b>: <code>malloc</code>, <code>realloc</code>을 통해 런타임에 크기 조정 가능</li>
+                        <li><b>포인터 간접 참조</b>: 스택에 힙 블록의 시작 주소를 담아 참조</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="concept-box">
+                <div class="concept-title">📈 주소 성장 방향과 충돌 방지</div>
+                <div class="concept-body">
+                    스택과 힙이 서로 마주보며 자라나도록 배치하여, 프로세스는 사전 영역 분할 없이 중앙의 미할당 자유 공간을 유연하게 공유합니다.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SLIDE 2: Lifecycle of Dynamic Allocation & Pointer Mapping -->
+<div class="slide" id="slide-2">
+    <div class="slide-header-wrap">
+        <h1 class="slide-title">
+            <span>02. 동적 할당의 생애주기와 포인터 매핑</span>
+        </h1>
+        <p class="slide-subtitle">
+            malloc으로 힙 공간을 할당받아 주소를 포인터 변수에 담고, free로 반납하는 라이프사이클
+        </p>
+    </div>
+
+    <div class="theory-grid">
+        <div class="diagram-card">
+            <div class="pointer-mapping-box">
+                <div class="map-col">
+                    <span style="font-size: 0.72rem; color: var(--accent-blue); font-weight: 800;">스택 프레임 (Stack @8000)</span>
+                    <div style="background: rgba(61, 220, 247, 0.1); border: 1.5px solid var(--accent-blue); border-radius: 6px; padding: 10px; text-align: center;">
+                        <div style="font-size: 0.76rem; color: var(--text-sub);">포인터 변수 ptr</div>
+                        <div class="addr-chip addr-heap" style="margin-top: 4px;">값: @3040</div>
+                    </div>
+                </div>
+
+                <div style="color: var(--accent-green); font-size: 1.4rem; font-weight: 800;">➔ ➔</div>
+
+                <div class="map-col">
+                    <span style="font-size: 0.72rem; color: var(--accent-green); font-weight: 800;">힙 영역 (Heap @3000)</span>
+                    <div style="background: rgba(74, 222, 128, 0.1); border: 1.5px solid var(--accent-green); border-radius: 6px; padding: 10px; text-align: center;">
+                        <div style="font-size: 0.76rem; color: var(--text-sub);">할당 블록 (@3040)</div>
+                        <div class="val-card" style="margin-top: 4px;">16 Bytes (데이터)</div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="width: 100%; max-width: 440px; background: #0d111d; border: 1px solid var(--card-border); border-radius: 8px; padding: 10px; font-size: 0.78rem;">
+                <div style="font-weight: 700; color: var(--accent-green); margin-bottom: 4px;">동적 할당 4단계 라이프사이클</div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--text-sub);">
+                    <span>1. malloc(16) 요청</span>
+                    <span>2. 주소(@3040) 반환</span>
+                    <span>3. *ptr 역참조 사용</span>
+                    <span>4. free(ptr) 반납</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <div class="concept-box">
+                <div class="tech-badge">힙 관리자 (Memory Allocator)의 역할</div>
+                <div class="concept-body">
+                    <code>malloc</code> 호출 시 매번 커널 시스템 콜(<code>brk</code>, <code>mmap</code>)을 호출하면 심각한 성능 저하가 발생합니다. C 런타임의 힙 관리자(ptmalloc, jemalloc 등)는 미리 커널로부터 넉넉한 힙 풀을 받아두고, 유저 요청 크기에 맞는 블록을 잘라 시작 주소를 반환합니다.
+                </div>
+            </div>
+
+            <div class="concept-box">
+                <div class="concept-title">⚡ free()와 프리 리스트(Free List)</div>
+                <div class="concept-body">
+                    사용이 끝난 메모리는 <code>free(ptr)</code>를 통해 힙 관리자의 <b>프리 리스트(Free List)</b>로 반납됩니다. 반납된 블록은 즉시 운영체제에 반환되는 것이 아니라, 향후 다른 <code>malloc</code> 요청 시 재사용될 수 있도록 관리자가 보관합니다.
+                </div>
+            </div>
+
+            <div class="concept-box">
+                <div class="concept-title">⚠️ 자원 반납의 의무와 ptr = NULL 필수 원리</div>
+                <div class="concept-body">
+                    스택과 달리 힙은 함수 종료 후에도 자동 해제되지 않으므로 <code>free()</code>가 필수입니다.<br>
+                    특히 <code>free(ptr)</code> 실행 후에도 포인터 변수 <code>ptr</code> 내부에는 <b>기존 힙 주소값이 그대로 남아있습니다</b>. 따라서 명시적으로 <code>ptr = NULL</code>을 대입해 연결을 끊지 않으면, 이미 반납된 주소를 가리키는 <b>댕글링 포인터(Dangling Pointer)</b>가 되어 심각한 메모리 오염(Use-After-Free) 버그를 유발합니다.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SLIDE 3: Memory Leak & External Fragmentation -->
+<div class="slide" id="slide-3">
+    <div class="slide-header-wrap">
+        <h1 class="slide-title">
+            <span>03. 메모리 누수와 단편화의 하드웨어 원리</span>
+        </h1>
+        <p class="slide-subtitle">
+            free를 잊어 주소를 잃어버리는 메모리 누수와, 쪼개진 빈 공간 때문에 할당이 실패하는 단편화
+        </p>
+    </div>
+
+    <div class="theory-grid">
+        <div class="diagram-card">
+            <div style="display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 440px;">
+                <!-- 1. 메모리 누수 포인터 단선 인포그래픽 -->
+                <div style="background: rgba(244, 63, 94, 0.08); border: 1.5px solid var(--accent-rose); border-radius: 8px; padding: 10px;">
+                    <div style="font-size: 0.76rem; font-weight: 800; color: var(--accent-rose); margin-bottom: 6px;">1. 메모리 누수: 포인터 단선(✕ ✕) ➔ 고립 힙 블록</div>
+                    <div style="display: flex; align-items: center; justify-content: space-between; background: #090c14; border: 1px solid rgba(244, 63, 94, 0.3); border-radius: 6px; padding: 8px 10px; margin-bottom: 6px;">
+                        <div style="text-align: center;">
+                            <div style="font-size: 0.68rem; color: var(--accent-blue); font-weight: 700;">스택 포인터 (ptr)</div>
+                            <div class="val-card" style="margin-top: 2px; color: var(--text-sub); text-decoration: line-through;">@3040 분실</div>
+                        </div>
+                        <div style="display: flex; flex-direction: column; align-items: center; gap: 2px;">
+                            <span style="color: var(--accent-rose); font-weight: 900; font-size: 1.1rem; letter-spacing: 2px;">✕ ✕</span>
+                            <span style="font-size: 0.62rem; color: var(--accent-rose); font-weight: 700;">링크 단선</span>
+                        </div>
+                        <div style="text-align: center;">
+                            <div style="font-size: 0.68rem; color: var(--accent-rose); font-weight: 700;">고립된 힙 블록</div>
+                            <div class="addr-chip addr-heap" style="margin-top: 2px; border-color: var(--accent-rose); color: var(--accent-rose); background: rgba(244,63,94,0.15);">@3040 (32B 고립)</div>
+                        </div>
+                    </div>
+                    <div style="font-size: 0.72rem; color: var(--text-sub); line-height: 1.4;">
+                        포인터 변수가 새 주소로 덮어써지거나 스코프를 벗어나면 주소를 잃어버려, 해제 불가능한 <b>유령 메모리</b>로 고립됩니다.
+                    </div>
+                </div>
+
+                <!-- 2. 외부 단편화 인포그래픽 -->
+                <div style="background: rgba(245, 158, 11, 0.1); border: 1.5px solid var(--accent-amber); border-radius: 8px; padding: 10px;">
+                    <div style="font-size: 0.76rem; font-weight: 800; color: var(--accent-amber);">2. 외부 단편화 (External Fragmentation)</div>
+                    <div style="display: flex; gap: 4px; margin-top: 6px;">
+                        <div style="flex: 1; background: rgba(74,222,128,0.2); border: 1px dashed var(--accent-green); text-align: center; font-size: 0.68rem; padding: 4px;">빈 공간 64B</div>
+                        <div style="flex: 1; background: rgba(255,255,255,0.1); border: 1px solid var(--card-border); text-align: center; font-size: 0.68rem; padding: 4px;">점유 64B</div>
+                        <div style="flex: 1; background: rgba(74,222,128,0.2); border: 1px dashed var(--accent-green); text-align: center; font-size: 0.68rem; padding: 4px;">빈 공간 64B</div>
+                    </div>
+                    <div style="font-size: 0.72rem; color: var(--accent-amber); margin-top: 4px;">
+                        총 빈 공간은 128B이나, 연속 100B 블록 요청 시 적재 불가 (OOM 발생!)
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <div class="concept-box">
+                <div class="tech-badge">메모리 누수 (Memory Leak)의 위험성</div>
+                <div class="concept-body">
+                    <code>malloc</code>한 힙 블록의 주소를 덮어쓰거나 포인터 변수가 스코프를 벗어나면, 프로그램은 해당 메모리를 해제할 방법이 영원히 사라집니다. 장시간 실행되는 서버 프로그램에서 누수가 누적되면 힙이 고갈되어 OS 커널의 <b>OOM Killer(Out Of Memory)</b>에 의해 프로세스가 강제 종료됩니다.
+                </div>
+            </div>
+
+            <div class="concept-box">
+                <div class="concept-title">🧩 외부 단편화 (External Fragmentation)</div>
+                <div class="concept-body">
+                    블록들이 임의의 순서로 할당되고 해제되면서 힙 메모리 사이에 자잘한 빈 구멍들이 생기는 현상입니다. 메모리 총 여유 공간의 합은 충분하더라도, <b>연속된 물리 가상 주소 공간</b>이 부족하면 새로운 할당 요청이 실패합니다.
+                </div>
+            </div>
+
+            <div class="concept-box">
+                <div class="concept-title">🛡️ 모던 할당자의 단편화 방어 기법</div>
+                <div class="concept-body">
+                    인접한 빈 블록을 하나로 묶는 <b>병합(Coalescing)</b>과, 동일한 고정 크기 블록들을 미리 풀로 구성해 재사용하는 <b>슬랩 할당자(Slab Allocator)</b>를 통해 외부 단편화를 최소화합니다.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SLIDE 4: Interactive Studio (Heap Block Manager) -->
+<div class="slide" id="slide-4">
+    <div class="slide-header-wrap" style="margin-bottom: 8px;">
+        <h1 class="slide-title">
+            <span>04. 종합 인터랙티브 스튜디오: 힙 블록 매니저</span>
+        </h1>
+        <p class="slide-subtitle">
+            동적 메모리 할당, 해제, 누수, 단편화 발생 과정을 단계별로 직접 관찰하고 제어하세요.
+        </p>
+    </div>
+
+    <!-- Scenario Selection -->
+    <div class="scenario-selector">
+        <button class="btn-scenario active" onclick="simSetScenario(0)">1. 표준 new / delete 정상 반납 파이프라인</button>
+        <button class="btn-scenario" onclick="simSetScenario(1)">2. delete 누락 메모리 누수 (Memory Leak)</button>
+        <button class="btn-scenario" onclick="simSetScenario(2)">3. 외부 단편화 할당 실패 (std::bad_alloc)</button>
+    </div>
+
+    <!-- Contextual Anchor Bar -->
+    <div class="anchor-bar" id="sim-anchor-bar">
+        <span class="anchor-tag">[ANCHOR]</span>
+        <span id="sim-anchor">대기 중: [다음 단계]를 눌러 시뮬레이션을 시작하세요</span>
+        <span class="badge" id="sim-badge" style="margin-left: auto;">READY</span>
+    </div>
+
+    <div class="sim-grid" style="margin-top: 10px;">
+        <!-- Left: Code & Controls -->
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div class="code-view-container">
+                <div class="code-view-header">
+                    <div class="code-dots">
+                        <span class="dot red"></span>
+                        <span class="dot yellow"></span>
+                        <span class="dot green"></span>
+                        <span class="code-filename">main.cpp</span>
+                    </div>
+                    <span class="code-lang-tag">C++20 / Dynamic Object View</span>
+                </div>
+                <div class="code-view" id="sim-code-view">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- Hardware HUD -->
+            <div style="background: #0d111d; border: 1px solid var(--card-border); border-radius: 8px; padding: 8px 10px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 0.74rem;">
+                <div>PC: <span class="addr-chip addr-code" id="hud-pc">@1300</span></div>
+                <div>SP: <span class="addr-chip addr-stack" id="hud-sp">@8000</span></div>
+                <div>ptr: <span class="addr-chip addr-heap" id="hud-ptr">nullptr</span></div>
+                <div>힙 점유: <span id="hud-usage" style="color:var(--accent-green); font-weight:700;">0 B</span></div>
+            </div>
+
+            <!-- Description -->
+            <div style="background: rgba(18, 20, 30, 0.85); border: 1px solid var(--card-border); border-radius: 8px; padding: 10px; font-size: 0.82rem; line-height: 1.5; min-height: 54px;">
+                <p id="sim-desc">
+                    [다음 단계] 또는 [Enter]를 눌러 디버거 실행 순서대로 힙 메모리의 상태 변화를 관찰하세요.
+                </p>
+            </div>
+
+            <!-- Nav Controls -->
+            <div style="display: flex; gap: 6px;">
+                <button class="nav-btn" onclick="simPrev()" id="sim-prev-btn">◀ 이전</button>
+                <button class="nav-btn" style="flex: 1; justify-content: center; background: #059669;" onclick="simNext()" id="sim-next-btn">▶ 다음 단계 (Next)</button>
+                <button class="nav-btn" style="background: #0284c7; color: white;" onclick="simToggleAuto()" id="sim-auto-btn">▶▶ 자동</button>
+                <button class="nav-btn" onclick="simReset()">초기화</button>
+            </div>
+        </div>
+
+        <!-- Right: Heap Rack Visualizer -->
+        <div class="heap-rack-container" id="heap-rack-wrap">
+            <div style="display: flex; justify-content: space-between; font-size: 0.72rem; font-family: monospace; color: var(--text-sub);">
+                <span>HEAP MEMORY POOL (@3000 ~ @3256)</span>
+                <span id="heap-status-tag">STATUS: 0 B ALLOCATED</span>
+            </div>
+
+            <div class="heap-gauge-wrap">
+                <div class="heap-gauge-track">
+                    <div class="heap-gauge-fill" id="heap-gauge-fill"></div>
+                </div>
+            </div>
+
+            <div class="heap-rack" id="heap-rack">
+                <!-- Dynamic Blocks -->
+            </div>
+        </div>
+    </div>
+</div>

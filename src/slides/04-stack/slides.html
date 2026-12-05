@@ -1,0 +1,333 @@
+<!-- SLIDE 1: Concept of Stack Memory & LIFO -->
+<div class="slide active" id="slide-1">
+    <div class="slide-header-wrap">
+        <h1 class="slide-title">
+            <span>01. 스택 메모리의 개념과 LIFO 원리</span>
+        </h1>
+        <p class="slide-subtitle">
+            왜 컴퓨터는 함수를 실행할 때 메모리를 '접시 쌓기'처럼 관리할까요? 높은 주소에서 낮은 주소로 자라나는 원리
+        </p>
+    </div>
+
+    <div class="theory-grid">
+        <!-- Left: Diagram -->
+        <div class="diagram-card">
+            <div class="mem-tower">
+                <div class="tower-section tower-stack">
+                    <span>🔻 스택 영역 (Stack) - 아래로 자람 (↓)</span>
+                    <span class="addr-chip addr-stack">@8000 (Top of Memory)</span>
+                </div>
+                <div class="tower-section tower-free">
+                    <span>자유 공간 (Free Memory Gap) - 스택과 힙이 서로 마주보며 성장</span>
+                </div>
+                <div class="tower-section tower-heap">
+                    <span>🔺 힙 영역 (Heap) - 위로 자람 (↑)</span>
+                    <span class="addr-chip addr-heap">@3000 (동적 할당)</span>
+                </div>
+                <div class="tower-section tower-data">
+                    <span>데이터 영역 (BSS / Data)</span>
+                    <span class="val-card">전역·정적 변수</span>
+                </div>
+                <div class="tower-section tower-code">
+                    <span>코드 영역 (Text/Code)</span>
+                    <span class="addr-chip addr-code">@1000 (기계어 명령어)</span>
+                </div>
+            </div>
+
+            <div style="font-size: 0.78rem; color: var(--text-sub); text-align: center; line-height: 1.4;">
+                스택은 메모리의 가장 높은 번지(<span class="addr-chip addr-stack">@8000</span>)에서 시작해 데이터가 쌓일 때마다 <span class="addr-chip addr-stack">@7984</span>, <span class="addr-chip addr-stack">@7968</span>처럼 <b>아래로 감소</b>합니다.
+            </div>
+        </div>
+
+        <!-- Right: Content -->
+        <div class="content-card">
+            <div class="concept-box">
+                <div class="analogy-badge">🍽️ 일상 비유: 뷔페의 접시 쌓기 (LIFO)</div>
+                <div class="concept-body">
+                    뷔페에서 접시를 채울 때 맨 위에 얹고(Push), 손님도 맨 위 접시부터 집어가듯(Pop), <b>가장 나중에 호출된 함수가 가장 먼저 실행을 마치고 나가는 원리(Last-In, First-Out)</b>와 완벽히 같습니다.
+                    <div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(255, 255, 255, 0.1); font-size: 0.8rem; color: var(--accent-amber); line-height: 1.45;">
+                        💡 <b>천장 스프링 디스펜서 멘탈 모델</b>: 단, 컴퓨터 메모리는 바닥에서 위로 쌓는 것이 아니라 <b>천장(@8000)에 고정된 스프링 디스펜서에 접시를 아래로 눌러 끼워 넣는 것</b>과 같아서, 함수 호출 시마다 번지가 거꾸로 줄어듭니다(<code>SP - 프레임 크기</code>).
+                    </div>
+                </div>
+            </div>
+
+            <div class="concept-box">
+                <div class="concept-title">💡 왜 스택은 높은 주소에서 낮은 주소로 자랄까요?</div>
+                <div class="concept-body">
+                    프로세스 메모리를 가장 알뜰하게 쓰기 위해서입니다. 자유롭게 크기가 늘어나는 <b>힙(Heap)</b>은 아래에서 위로 자라고, <b>스택(Stack)</b>은 맨 위에서 아래로 자라납니다. 서로 마주보고 자라기 때문에 사전 경계 없이 빈 메모리를 유연하게 나눠 쓸 수 있습니다.
+                </div>
+            </div>
+
+            <div class="concept-box">
+                <div class="concept-title">⚙️ CPU 레지스터: Stack Pointer (SP)</div>
+                <div class="concept-body">
+                    CPU의 <code>SP</code>(스택 포인터) 레지스터는 항상 <b>현재 스택의 맨 꼭대기(가장 낮은 주소)</b>를 실시간으로 가리킵니다.
+                    <ul class="concept-list" style="margin-top: 6px;">
+                        <li><b>함수 호출 시 (Push)</b>: <code>SP = SP - 프레임 크기</code> (주소 감소)</li>
+                        <li><b>함수 반환 시 (Pop)</b>: <code>SP = SP + 프레임 크기</code> (주소 복원)</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SLIDE 2: Stack Frame Anatomy & Registers -->
+<div class="slide" id="slide-2">
+    <div class="slide-header-wrap">
+        <h1 class="slide-title">
+            <span>02. 스택 프레임의 해부도와 FP, SP 레지스터</span>
+        </h1>
+        <p class="slide-subtitle">
+            함수 하나가 실행될 때 메모리에는 어떤 정보들이 블록처럼 포장될까요? 기준점(FP)과 꼭대기(SP)의 협력
+        </p>
+    </div>
+
+    <div class="theory-grid">
+        <!-- Left: Diagram -->
+        <div class="diagram-card">
+            <div class="frame-anatomy">
+                <div class="frame-header-tag">
+                    <span>📦 스택 프레임 단면도 (Stack Frame)</span>
+                    <span>높은 주소 (위) ➔ 낮은 주소 (아래)</span>
+                </div>
+                <div class="frame-row">
+                    <span>매개변수 (Arguments)</span>
+                    <span class="val-card">a = 10, b = 20</span>
+                </div>
+                <div class="frame-row highlight-ret">
+                    <span>Return Address (ARM64 LR / x30)</span>
+                    <span class="addr-chip addr-code">PC @1020 (돌아갈 코드)</span>
+                </div>
+                <div class="frame-row highlight-fp">
+                    <span>Saved FP (ARM64 FP / x29) ⚓</span>
+                    <span class="addr-chip addr-stack">@8000 (부모의 FP)</span>
+                </div>
+                <div class="frame-row highlight-local">
+                    <span>지역 변수 (Local Variables)</span>
+                    <span class="val-card">int sum = 30</span>
+                </div>
+                <div class="frame-row" style="background: rgba(61, 220, 247, 0.2); font-weight: 700;">
+                    <span>Top of Stack (ARM64 SP)</span>
+                    <span class="addr-chip addr-stack">SP ➔ @7936</span>
+                </div>
+            </div>
+
+            <div style="font-size: 0.78rem; color: var(--text-sub); text-align: center; line-height: 1.4;">
+                함수 내에서 값이 계속 바뀌어도 <b>FP(Frame Pointer)</b>라는 고정 닻을 기준으로 <code>FP - 8</code>, <code>FP - 16</code>처럼 안정적으로 지역 변수를 찾아냅니다.
+            </div>
+        </div>
+
+        <!-- Right: Content -->
+        <div class="content-card">
+            <div class="concept-box">
+                <div class="concept-title">🧩 스택 프레임의 3대 핵심 구성 요소</div>
+                <ul class="concept-list">
+                    <li><b>복귀 주소 (Return Address)</b>: 함수가 끝났을 때 CPU가 어느 코드 번지(PC)로 되돌아가 실행을 이어갈지 적어둔 메모리 표식입니다.</li>
+                    <li><b>이전 프레임 포인터 (Saved FP)</b>: 나를 부른 부모 함수의 기준점 위치를 기록해 두어, 함수 반환 시 부모의 프레임을 단번에 복원합니다.</li>
+                    <li><b>지역 변수 및 임시 값 (Locals)</b>: 함수 안에서 선언된 변수들이 자리 잡으며, 함수가 반환되면 1초 만에 일괄 해제됩니다.</li>
+                </ul>
+            </div>
+
+            <div class="concept-box">
+                <div class="concept-title">⚓ FP(Frame Pointer) vs SP(Stack Pointer)의 차이</div>
+                <div class="concept-body">
+                    <code>SP</code>는 수식 계산이나 추가 push에 따라 시시각각 위아래로 움직입니다. 만약 기준점 없이 SP로만 변수를 찾으려면 오프셋 계산이 복잡해집니다. 컴파일러는 함수 진입 시점의 위치를 <b>FP(x29 레지스터)</b>에 고정시켜 흔들림 없는 닻으로 사용합니다.
+                </div>
+            </div>
+
+            <div class="concept-box">
+                <div class="concept-title">⚡ 초고속 메모리 할당의 비결</div>
+                <div class="concept-body">
+                    스택에서의 메모리 할당은 힙(malloc)처럼 복잡한 빈 공간 탐색이 전혀 없습니다. 단지 <b>CPU 레지스터 값을 한 번 빼거나 더하는 것(<code>sub sp, sp, #32</code>)</b>만으로 0.001나노초 만에 할당과 해제가 끝납니다.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SLIDE 3: Stack Overflow & Protection -->
+<div class="slide" id="slide-3">
+    <div class="slide-header-wrap">
+        <h1 class="slide-title">
+            <span>03. 스택 오버플로우(Stack Overflow)와 방어 기법</span>
+        </h1>
+        <p class="slide-subtitle">
+            함수가 끝나지 않고 계속 스택을 쌓으면 어떤 일이 벌어질까요? 한계선(Limit) 돌파와 운영체제의 보호막
+        </p>
+    </div>
+
+    <div class="theory-grid">
+        <!-- Left: Diagram -->
+        <div class="diagram-card">
+            <div class="mem-tower" style="max-width: 420px;">
+                <div class="tower-section tower-stack">
+                    <span>정상 스택 영역 (Normal Stack)</span>
+                    <span class="addr-chip addr-stack">@8000 ~ @7400</span>
+                </div>
+                <div class="tower-section" style="background: rgba(244, 63, 94, 0.15); border-left: 4px solid var(--accent-rose); color: var(--accent-rose); font-weight: 700;">
+                    <span>⚠️ 스택 한계선 (Stack Limit 경계)</span>
+                    <span class="addr-chip addr-code">@7200</span>
+                </div>
+                <div class="tower-section" style="background: rgba(244, 63, 94, 0.25); border: 1.5px dashed var(--accent-rose); color: var(--accent-rose); font-weight: 800; justify-content: center; padding: 14px 10px;">
+                    <span>💥 GUARD PAGE (접근 금지 보호벽)</span>
+                </div>
+                <div class="tower-section tower-free">
+                    <span>침범 방지 격리 구역 (보호선)</span>
+                </div>
+                <div class="tower-section tower-heap">
+                    <span>힙 메모리 영역 (Heap)</span>
+                    <span class="addr-chip addr-heap">@3000 ~ @4500</span>
+                </div>
+            </div>
+
+            <div style="font-size: 0.78rem; color: var(--text-sub); text-align: center; line-height: 1.4;">
+                재귀 호출이 무한 반복되어 스택이 <span class="addr-chip addr-code">@7200</span> 가드 페이지를 밟는 순간, MMU 하드웨어 트랩이 터지며 OS가 프로세스를 강제 종료합니다.
+            </div>
+        </div>
+
+        <!-- Right: Content -->
+        <div class="content-card">
+            <div class="concept-box">
+                <div class="concept-title">🚨 왜 스택 오버플로우가 발생할까요?</div>
+                <ul class="concept-list">
+                    <li><b>탈출 조건 없는 무한 재귀 (Infinite Recursion)</b>: <code>if (n == 0) return;</code> 같은 종료 조건이 빠져 함수가 자신을 끝없이 호출할 때.</li>
+                    <li><b>과도하게 큰 지역 변수 선언</b>: 스택 크기는 보통 수 MB(macOS 약 8MB)로 제한적인데, <code>int big[2000000];</code>처럼 거대한 배열을 스택에 할당할 때.</li>
+                </ul>
+            </div>
+
+            <div class="concept-box">
+                <div class="concept-title">🛡️ 운영체제의 안전장치: 가드 페이지 (Guard Page)</div>
+                <div class="concept-body">
+                    스택이 무한정 커져서 힙(Heap)이나 중요한 시스템 메모리를 덮어쓰지 못하도록, OS는 스택 끝자락에 <b>읽기·쓰기가 전면 차단된 빈 페이지(Guard Page)</b>를 심어둡니다. CPU가 이 주소를 건드리면 즉각 하드웨어 Fault가 발생하여 <b>Segmentation Fault (SIGSEGV)</b>로 안전하게 종료됩니다.
+                </div>
+            </div>
+
+            <div class="concept-box">
+                <div class="concept-title">🐤 컴파일러의 보초병: 스택 카나리 (Stack Canary)</div>
+                <div class="concept-body">
+                    과거 해커들이 버퍼 오버플로우로 복귀 주소(Return Address)를 조작해 악성 코드로 점프시키는 해킹을 막기 위해, 컴파일러는 복귀 주소 바로 앞에 무작위 비밀값(카나리)을 심어둡니다. 함수 종료 직전 이 값이 1비트라도 바뀌었다면 공격으로 간주하고 프로세스를 자폭시킵니다.
+                    <div style="margin-top: 6px; font-size: 0.78rem; color: var(--accent-amber); line-height: 1.4;">
+                        ⛏️ <b>유래</b>: 19세기 광부들이 일산화탄소 등 무색·무취의 유독가스를 조기 감지하기 위해 가스에 극도로 민감한 카나리아 새를 새장에 넣어 탄광 깊숙이 데리고 들어갔던 역사적 사실에서 이름 붙여졌습니다.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SLIDE 4: Interactive Studio (Call Stack Simulator) -->
+<div class="slide" id="slide-4">
+    <div class="slide-header-wrap" style="margin-bottom: 10px;">
+        <h1 class="slide-title">
+            <span>04. 종합 인터랙티브 스튜디오: 콜 스택 시뮬레이터</span>
+        </h1>
+        <p class="slide-subtitle">
+            코드 실행에 따라 스택 프레임이 생기고 사라지는 물리적 과정을 직접 단계별로 조작하며 관찰하세요.
+        </p>
+    </div>
+
+    <!-- Scenario Selection -->
+    <div class="scenario-selector">
+        <button class="btn-scenario active" onclick="simSetScenario(0)">1. 표준 함수 호출 (main ➔ calc ➔ add)</button>
+        <button class="btn-scenario" onclick="simSetScenario(1)">2. 무한 재귀 & 스택 오버플로우</button>
+        <button class="btn-scenario" onclick="simSetScenario(2)">3. 지역 변수의 수명과 댕글링 포인터</button>
+    </div>
+
+    <!-- Anchor Bar -->
+    <div class="anchor-bar" id="sim-anchor-bar">
+        <span class="anchor-tag">[ANCHOR]</span>
+        <span id="sim-anchor">대기 중: [다음 단계]를 눌러 시뮬레이션을 시작하세요</span>
+        <span class="badge" id="sim-badge" style="margin-left: auto;">READY</span>
+    </div>
+
+    <div class="sim-grid" style="margin-top: 10px;">
+        <!-- Left: Code & Registers -->
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+            <!-- Code View Container -->
+            <div class="code-view-container">
+                <div class="code-view-header">
+                    <div class="code-dots">
+                        <span class="dot red"></span>
+                        <span class="dot yellow"></span>
+                        <span class="dot green"></span>
+                        <span class="code-filename">main.c</span>
+                    </div>
+                    <span class="code-lang-tag">C99 / Stack Frame View</span>
+                </div>
+                <div class="code-view" id="sim-code-view">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- CPU Register Status -->
+            <div class="state-panel">
+                <div class="state-panel-title">
+                    <span>CPU CORE REGISTERS (ARM64)</span>
+                    <span id="reg-ret-tag" style="display: none; color: var(--accent-green); background: rgba(74, 222, 128, 0.15); border: 1.5px solid var(--accent-green); padding: 1px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.3px;">[반환 레지스터 X0 = 30 적재 완료]</span>
+                    <span id="reg-sub-title" style="color: var(--accent-blue);">10진수 물리 주소 맵</span>
+                </div>
+                <div class="reg-cluster">
+                    <div class="reg-item">
+                        <span class="reg-name">PC (명령어)</span>
+                        <span class="reg-val" id="reg-pc"><span class="addr-chip addr-code">@1000</span></span>
+                    </div>
+                    <div class="reg-item">
+                        <span class="reg-name">SP (스택 꼭대기)</span>
+                        <span class="reg-val" id="reg-sp"><span class="addr-chip addr-stack">@8000</span></span>
+                    </div>
+                    <div class="reg-item">
+                        <span class="reg-name">FP (프레임 닻)</span>
+                        <span class="reg-val" id="reg-fp"><span class="addr-chip addr-stack">@8000</span></span>
+                    </div>
+                    <div class="reg-item">
+                        <span class="reg-name">LR (복귀 주소)</span>
+                        <span class="reg-val" id="reg-lr"><span class="addr-chip addr-code">-</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Description -->
+            <div class="desc-panel">
+                <p id="sim-desc">
+                    [다음 단계] 또는 [Enter]를 눌러 함수 호출(Call)과 반환(Return)에 따른 스택 프레임의 변화를 관찰하세요.
+                </p>
+            </div>
+
+            <!-- Sim Navigation -->
+            <div style="display: flex; gap: 6px;">
+                <button class="nav-btn" onclick="simPrev()" id="sim-prev-btn">◀ 이전</button>
+                <button class="nav-btn" style="flex: 1; justify-content: center; background: #0284c7;" onclick="simNext()" id="sim-next-btn">▶ 다음 단계 (Next)</button>
+                <button class="nav-btn" style="background: #059669; color: white;" onclick="simToggleAuto()" id="sim-auto-btn">▶▶ 자동</button>
+                <button class="nav-btn" onclick="simReset()">초기화</button>
+            </div>
+        </div>
+
+        <!-- Right: Stack Memory Rack Visualizer -->
+        <div class="stack-rack-container" id="stack-rack-wrap">
+            <div class="stack-rack-header">
+                <span>STACK MEMORY RACK (TOP: 높은 주소 @8000 ➔ BOTTOM: 낮은 주소 @7200)</span>
+                <span id="stack-usage-badge">USAGE: 1 FRAME</span>
+            </div>
+
+            <div class="stack-rack" id="stack-rack">
+                <!-- Dynamic Frames Rendered Here -->
+            </div>
+
+            <div class="guard-line">
+                <span>🛡️ GUARD PAGE LIMIT (@7200)</span>
+                <span>[접근 금지 하드웨어 보호선]</span>
+            </div>
+
+            <!-- Overflow Alert Overlay -->
+            <div class="overflow-overlay" id="overflow-overlay">
+                <span style="font-size: 2rem;">💥</span>
+                <h2 style="color: var(--accent-rose); font-size: 1.25rem;">STACK OVERFLOW DETECTED</h2>
+                <p style="font-size: 0.82rem; text-align: center; max-width: 320px; line-height: 1.5; color: var(--text-main);">
+                    스택이 한계선(@7200)을 돌파하여 <b>Guard Page</b>를 침범했습니다!<br>
+                    CPU MMU가 <b>Data Abort 동기 예외</b>를 발생시켜 OS가 프로세스를 <b>SIGSEGV</b>로 강제 종료했습니다.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>

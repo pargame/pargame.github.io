@@ -1,0 +1,50 @@
+---
+import '../styles/slides/deck.css';
+import deckRuntime from '../scripts/deck-runtime.js?raw';
+import type { Deck } from '../data/decks';
+
+interface Props {
+  deck: Deck;
+  slidesHtml: string;
+  deckCss: string;
+  deckJs: string;
+}
+
+const { deck, slidesHtml, deckCss, deckJs } = Astro.props;
+const badge = `CORE CS PART ${String(deck.part).padStart(2, '0')}`;
+const slideCount = (slidesHtml.match(/class="slide[\s"]/g) ?? []).length;
+---
+
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{deck.pageTitle}</title>
+    <style is:inline set:html={deckCss}></style>
+    <script is:inline set:html={deckRuntime}></script>
+  </head>
+  <body>
+    <header>
+      <div class="logo">
+        <span class="badge">{badge}</span>
+        <span>{deck.title}</span>
+      </div>
+      <div class="deck-header-right">
+        <a href="/learn/foundations/cs" class="nav-btn deck-back">◀ CS 스터디 노트</a>
+        <div class="slide-progress" id="slideIndicator">Slide 1 / {slideCount}</div>
+      </div>
+    </header>
+
+    <div class="presentation-container" set:html={slidesHtml}></div>
+
+    <footer>
+      <button class="nav-btn" id="prevSlideBtn" onclick="prevSlide()" disabled>◀ 이전 슬라이드</button>
+      <div class="shortcut-hint" set:html={deck.hint}></div>
+      <button class="nav-btn" id="nextSlideBtn" onclick="nextSlide()">다음 슬라이드 ▶</button>
+    </footer>
+
+    <script is:inline set:html={deckJs}></script>
+  </body>
+</html>

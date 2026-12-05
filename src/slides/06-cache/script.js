@@ -220,6 +220,7 @@ function simRender() {
             anchor.innerText = "[Step 0] 프로그램 시작: 진입점 main() 실행 (L1 캐시 초기 상태)";
             badge.innerText = "INIT";
             badge.style.background = "#059669";
+            badge.style.color = "#ffffff";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1000</span>';
             hudTarget.innerText = "-";
             hudAddr.innerText = "-";
@@ -234,6 +235,7 @@ function simRender() {
             anchor.innerText = "[Step 1] arr[0][0] (@4000) 접근 ➔ L1 캐시 MISS! 메인 메모리에서 64B Line #0 일괄 로드 (+100 cyc)";
             badge.innerText = "CACHE MISS";
             badge.style.background = "var(--accent-amber)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1004</span>';
             hudTarget.innerText = "arr[0][0]";
             hudAddr.innerHTML = '<span class="addr-chip addr-dram">@4000</span>';
@@ -249,6 +251,7 @@ function simRender() {
             anchor.innerText = "[Step 2] arr[0][1] (@4004) 접근 ➔ L1 캐시 HIT! (방금 함께 적재된 64B 라인에 상주, +1 cyc)";
             badge.innerText = "CACHE HIT";
             badge.style.background = "var(--accent-blue)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1008</span>';
             hudTarget.innerText = "arr[0][1]";
             hudAddr.innerHTML = '<span class="addr-chip addr-cache">@4004</span>';
@@ -264,6 +267,7 @@ function simRender() {
             anchor.innerText = "[Step 3] arr[0][2] (@4008) 접근 ➔ L1 캐시 HIT! (2회 연속 적중 달성)";
             badge.innerText = "CACHE HIT";
             badge.style.background = "var(--accent-blue)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1012</span>';
             hudTarget.innerText = "arr[0][2]";
             hudAddr.innerHTML = '<span class="addr-chip addr-cache">@4008</span>';
@@ -279,6 +283,7 @@ function simRender() {
             anchor.innerText = "[Step 4] arr[0][3] (@4012) 접근 ➔ L1 캐시 HIT! (0번 행 순회 3회 연속 적중 완료)";
             badge.innerText = "CACHE HIT";
             badge.style.background = "var(--accent-blue)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1016</span>';
             hudTarget.innerText = "arr[0][3]";
             hudAddr.innerHTML = '<span class="addr-chip addr-cache">@4012</span>';
@@ -294,6 +299,7 @@ function simRender() {
             anchor.innerText = "[Step 5] arr[1][0] (@4064) 접근 ➔ 1번 행 진입으로 L1 캐시 MISS! 새 64B Line #1 적재 (+100 cyc)";
             badge.innerText = "CACHE MISS";
             badge.style.background = "var(--accent-amber)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1020</span>';
             hudTarget.innerText = "arr[1][0]";
             hudAddr.innerHTML = '<span class="addr-chip addr-dram">@4064</span>';
@@ -312,6 +318,7 @@ function simRender() {
             anchor.innerText = "[Step 6] arr[1][1] (@4068) 접근 ➔ L1 캐시 HIT! (Slot 1 적중, 공간 지역성 재발휘)";
             badge.innerText = "CACHE HIT";
             badge.style.background = "var(--accent-blue)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1024</span>';
             hudTarget.innerText = "arr[1][1]";
             hudAddr.innerHTML = '<span class="addr-chip addr-cache">@4068</span>';
@@ -330,6 +337,7 @@ function simRender() {
             anchor.innerText = "[Step 7] 나머지 원소 순회 완주 ➔ 연속 10회 HIT 발생 (총 16접근 중 Miss 4회, Hit 12회)";
             badge.innerText = "LOOP COMPLETE";
             badge.style.background = "var(--accent-green)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1028</span>';
             hudTarget.innerText = "arr[3][3]";
             hudAddr.innerHTML = '<span class="addr-chip addr-cache">@4204</span>';
@@ -350,6 +358,7 @@ function simRender() {
             anchor.innerText = "[Step 8] main() 정상 종료 ➔ Hit Rate ~93.8% 수준 달성! DRAM 접근 80% 이상 차단 성공";
             badge.innerText = "OPTIMAL SPEED";
             badge.style.background = "var(--accent-green)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1032</span>';
             hudTarget.innerText = "-";
             hudAddr.innerText = "-";
@@ -372,6 +381,7 @@ function simRender() {
             anchor.innerText = "[Step 0] 프로그램 시작: 진입점 main() 실행 (열 우선 순회 준비)";
             badge.innerText = "INIT";
             badge.style.background = "#059669";
+            badge.style.color = "#ffffff";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1000</span>';
             hudTarget.innerText = "-";
             hudAddr.innerText = "-";
@@ -386,6 +396,7 @@ function simRender() {
             anchor.innerText = "[Step 1] arr[0][0] (@4000) 접근 ➔ L1 캐시 MISS! 메인 메모리에서 Line #0 적재 (+100 cyc)";
             badge.innerText = "CACHE MISS";
             badge.style.background = "var(--accent-amber)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1004</span>';
             hudTarget.innerText = "arr[0][0]";
             hudAddr.innerHTML = '<span class="addr-chip addr-dram">@4000</span>';
@@ -401,6 +412,7 @@ function simRender() {
             anchor.innerText = "[Step 2] arr[1][0] (@4064) 접근 ➔ 64B 스트라이드 점프! Line #0 데이터 버리고 또 MISS (+100 cyc)";
             badge.innerText = "CACHE MISS";
             badge.style.background = "var(--accent-rose)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1008</span>';
             hudTarget.innerText = "arr[1][0]";
             hudAddr.innerHTML = '<span class="addr-chip addr-dram">@4064</span>';
@@ -419,6 +431,7 @@ function simRender() {
             anchor.innerText = "[Step 3] arr[2][0] (@4128) 접근 ➔ 또 64B 점프! 공간 지역성 완전 상실로 연속 MISS (+100 cyc)";
             badge.innerText = "CACHE MISS";
             badge.style.background = "var(--accent-rose)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1012</span>';
             hudTarget.innerText = "arr[2][0]";
             hudAddr.innerHTML = '<span class="addr-chip addr-dram">@4128</span>';
@@ -438,6 +451,7 @@ function simRender() {
             anchor.innerText = "[Step 4] arr[3][0] (@4192) 접근 ➔ 4회 연속 MISS 발생! 캐시 라인 내 15개 원소 완전 방치 (+100 cyc)";
             badge.innerText = "4x MISS";
             badge.style.background = "var(--accent-rose)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1016</span>';
             hudTarget.innerText = "arr[3][0]";
             hudAddr.innerHTML = '<span class="addr-chip addr-dram">@4192</span>';
@@ -458,6 +472,7 @@ function simRender() {
             anchor.innerText = "[Step 5] 1열 순회 시작 arr[0][1] (@4004) ➔ 대규모 행렬이었다면 이전 라인 방출로 또 MISS!";
             badge.innerText = "THRASHING MISS";
             badge.style.background = "var(--accent-rose)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1020</span>';
             hudTarget.innerText = "arr[0][1]";
             hudAddr.innerHTML = '<span class="addr-chip addr-dram">@4004</span>';
@@ -478,6 +493,7 @@ function simRender() {
             anchor.innerText = "[Step 6] 열 우선 순회 완료 ➔ 메모리 버스 대역폭 포화 및 1400+ 사이클 지연시간 폭증!";
             badge.innerText = "BUS STALL";
             badge.style.background = "var(--accent-rose)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1024</span>';
             hudTarget.innerText = "arr[3][3]";
             hudAddr.innerHTML = '<span class="addr-chip addr-dram">@4204</span>';
@@ -498,6 +514,7 @@ function simRender() {
             anchor.innerText = "[Step 7] main() 종료 ➔ Hit Rate ~12.5% 추락! 동일 알고리즘 대비 치명적인 성능 저하 확인";
             badge.innerText = "PERF DEGRADED";
             badge.style.background = "var(--accent-rose)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1028</span>';
             hudTarget.innerText = "-";
             hudAddr.innerText = "-";
@@ -520,6 +537,7 @@ function simRender() {
             anchor.innerText = "[Step 0] 프로그램 시작: 진입점 main() 실행 (SP: @8000)";
             badge.innerText = "INIT";
             badge.style.background = "#059669";
+            badge.style.color = "#ffffff";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1000</span>';
             hudTarget.innerText = "-";
             hudAddr.innerText = "-";
@@ -533,6 +551,7 @@ function simRender() {
             anchor.innerText = "[Step 1] 지역 변수 sum 할당 (스택 번지 @8000, ptr = &sum)";
             badge.innerText = "ALLOC STACK";
             badge.style.background = "var(--accent-purple)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1004</span>';
             hudTarget.innerText = "sum";
             hudAddr.innerHTML = '<span class="addr-chip addr-stack">@8000</span>';
@@ -547,6 +566,7 @@ function simRender() {
             anchor.innerText = "[Step 2] *ptr (@8000) 최초 읽기/쓰기 ➔ L1 캐시 MISS! 메인 메모리에서 스택 라인 적재 (+100 cyc)";
             badge.innerText = "CACHE MISS";
             badge.style.background = "var(--accent-amber)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1008</span>';
             hudTarget.innerText = "*ptr";
             hudAddr.innerHTML = '<span class="addr-chip addr-stack">@8000</span>';
@@ -562,6 +582,7 @@ function simRender() {
             anchor.innerText = "[Step 3] *ptr (@8000) 2회차 재참조 ➔ 시간적 지역성 100% 발휘! L1 캐시 HIT (+1 cyc)";
             badge.innerText = "CACHE HIT";
             badge.style.background = "var(--accent-blue)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1012</span>';
             hudTarget.innerText = "*ptr";
             hudAddr.innerHTML = '<span class="addr-chip addr-cache">@8000</span>';
@@ -577,6 +598,7 @@ function simRender() {
             anchor.innerText = "[Step 4] *ptr (@8000) 3회차 재참조 ➔ L1 캐시 최상위 상주로 1 사이클 유지";
             badge.innerText = "CACHE HIT";
             badge.style.background = "var(--accent-blue)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1012</span>';
             hudTarget.innerText = "*ptr";
             hudAddr.innerHTML = '<span class="addr-chip addr-cache">@8000</span>';
@@ -592,6 +614,7 @@ function simRender() {
             anchor.innerText = "[Step 5] *ptr (@8000) 4회차 재참조 ➔ 3회 연속 적중 달성 (Hit Rate 75% 상승)";
             badge.innerText = "CACHE HIT";
             badge.style.background = "var(--accent-blue)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1012</span>';
             hudTarget.innerText = "*ptr";
             hudAddr.innerHTML = '<span class="addr-chip addr-cache">@8000</span>';
@@ -607,6 +630,7 @@ function simRender() {
             anchor.innerText = "[Step 6] 1,000회 루프 완주 ➔ 누적 999회 HIT (적중률 99.9%, 레지스터급 초고속 연산 달성)";
             badge.innerText = "99.9% HIT";
             badge.style.background = "var(--accent-green)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1016</span>';
             hudTarget.innerText = "*ptr";
             hudAddr.innerHTML = '<span class="addr-chip addr-cache">@8000</span>';
@@ -622,6 +646,7 @@ function simRender() {
             anchor.innerText = "[Step 7] main() 정상 종료 ➔ 시간적 지역성의 강력한 캐시 가속 효과 검증 완료";
             badge.innerText = "SIM COMPLETED";
             badge.style.background = "var(--accent-green)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1020</span>';
             hudTarget.innerText = "-";
             hudAddr.innerText = "-";
@@ -649,10 +674,12 @@ function simRender() {
         nextBtn.disabled = false;
         nextBtn.innerHTML = "🔄 처음부터 다시 (Step 0)";
         nextBtn.style.background = "#4f46e5";
+        nextBtn.style.color = "#ffffff";
     } else {
         nextBtn.disabled = false;
         nextBtn.innerHTML = "▶ 다음 단계 (Next)";
         nextBtn.style.background = "#059669";
+        nextBtn.style.color = "#ffffff";
     }
 }
 

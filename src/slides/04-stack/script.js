@@ -186,6 +186,7 @@ function simRender() {
             anchor.innerText = "[Step 0] 프로그램 시작: 진입점 main() 실행 및 스택 프레임 생성 (SP: @8000)";
             badge.innerText = "MAIN INIT";
             badge.style.background = "#0284c7";
+            badge.style.color = "#ffffff";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1000</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\">@8000</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@8000</span>";
@@ -211,6 +212,7 @@ function simRender() {
             anchor.innerText = "[Step 1] main() 지역 변수 x=10, y=20 스택 프레임에 초기화";
             badge.innerText = "LOCAL INIT";
             badge.style.background = "#0284c7";
+            badge.style.color = "#ffffff";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1008</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\">@8000</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@8000</span>";
@@ -236,6 +238,7 @@ function simRender() {
             anchor.innerText = "[Step 2] calculate(x, y) 호출문 도달 ➔ CALL 실행 준비 (PC: @1016)";
             badge.innerText = "CALL PREPARE";
             badge.style.background = "#0284c7";
+            badge.style.color = "#ffffff";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1016</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\">@8000</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@8000</span>";
@@ -260,6 +263,7 @@ function simRender() {
             anchor.innerText = "[Step 3] calculate() 진입 ➔ 새 스택 프레임 생성 (SP: @8000 ➔ @7936)";
             badge.innerText = "ENTER CALC";
             badge.style.background = "var(--accent-blue)";
+            badge.style.color = "var(--d-on-accent)";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1028</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\">@7936</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@7968</span>";
@@ -274,7 +278,7 @@ function simRender() {
                         <div class="frame-mini-card"><span class="frame-mini-label">Status</span><span style="color:var(--text-sub);">함수 호출 대기</span></div>
                     </div>
                 </div>
-                <div class="stack-frame-box" style="border-color: var(--accent-amber); background: rgba(245, 158, 11, 0.08);">
+                <div class="stack-frame-box" style="border-color: var(--accent-amber); background: color-mix(in srgb, var(--d-amber) 8%, transparent);">
                     <div class="frame-bar" style="color: var(--accent-amber);">
                         <span>📦 FRAME: calculate(a=10, b=20) ⚡</span>
                         <span class="addr-chip addr-stack">FP: @7968 | SP: @7936</span>
@@ -292,6 +296,7 @@ function simRender() {
             anchor.innerText = "[Step 4] calculate() 내부에서 add(a, b) 호출문 도달 (PC: @1040)";
             badge.innerText = "CALL PREPARE";
             badge.style.background = "var(--accent-blue)";
+            badge.style.color = "var(--d-on-accent)";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1040</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\">@7936</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@7968</span>";
@@ -300,7 +305,7 @@ function simRender() {
             usage.innerText = "USAGE: 2 FRAMES (SP: @7936 - CALL 직전)";
             rack.innerHTML = `
                 <div class="stack-frame-box" style="opacity: 0.6;"><div class="frame-bar"><span>📦 main()</span><span class="addr-chip addr-stack">@8000</span></div></div>
-                <div class="stack-frame-box" style="border-color: var(--accent-amber); background: rgba(245, 158, 11, 0.08);">
+                <div class="stack-frame-box" style="border-color: var(--accent-amber); background: color-mix(in srgb, var(--d-amber) 8%, transparent);">
                     <div class="frame-bar" style="color: var(--accent-amber);">
                         <span>📦 FRAME: calculate() [CALL add 직전]</span>
                         <span class="addr-chip addr-stack">FP: @7968 | SP: @7936</span>
@@ -317,6 +322,7 @@ function simRender() {
             anchor.innerText = "[Step 5] add() 진입 ➔ 3번째 스택 프레임 중첩 생성 (SP: @7872)";
             badge.innerText = "ENTER ADD";
             badge.style.background = "var(--accent-green)";
+            badge.style.color = "var(--d-on-accent)";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1052</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\">@7872</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@7904</span>";
@@ -326,7 +332,7 @@ function simRender() {
             rack.innerHTML = `
                 <div class="stack-frame-box" style="opacity: 0.5;"><div class="frame-bar"><span>📦 main()</span><span class="addr-chip addr-stack">@8000</span></div></div>
                 <div class="stack-frame-box" style="opacity: 0.7;"><div class="frame-bar"><span>📦 calculate()</span><span class="addr-chip addr-stack">@7968</span></div></div>
-                <div class="stack-frame-box" style="border-color: var(--accent-green); background: rgba(74, 222, 128, 0.08);">
+                <div class="stack-frame-box" style="border-color: var(--accent-green); background: color-mix(in srgb, var(--d-green) 8%, transparent);">
                     <div class="frame-bar" style="color: var(--accent-green);">
                         <span>📦 FRAME: add(p=10, q=20) ⚡ (최상위)</span>
                         <span class="addr-chip addr-stack">FP: @7904 | SP: @7872</span>
@@ -346,6 +352,7 @@ function simRender() {
             anchor.innerText = "[Step 6] add() 계산 완료: 10 + 20 = 30 ➔ 반환 레지스터(X0)에 적재 및 RET 준비";
             badge.innerText = "RETURN STMT";
             badge.style.background = "var(--accent-amber)";
+            badge.style.color = "var(--d-on-accent)";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1056</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\">@7872</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@7904</span>";
@@ -355,7 +362,7 @@ function simRender() {
             rack.innerHTML = `
                 <div class="stack-frame-box" style="opacity: 0.5;"><div class="frame-bar"><span>📦 main()</span><span class="addr-chip addr-stack">@8000</span></div></div>
                 <div class="stack-frame-box" style="opacity: 0.7;"><div class="frame-bar"><span>📦 calculate()</span><span class="addr-chip addr-stack">@7968</span></div></div>
-                <div class="stack-frame-box" style="border-color: var(--accent-amber); background: rgba(245, 158, 11, 0.08);">
+                <div class="stack-frame-box" style="border-color: var(--accent-amber); background: color-mix(in srgb, var(--d-amber) 8%, transparent);">
                     <div class="frame-bar" style="color: var(--accent-amber);">
                         <span>📦 FRAME: add() [return 30 준비]</span>
                         <span class="addr-chip addr-stack">FP: @7904 | SP: @7872</span>
@@ -373,6 +380,7 @@ function simRender() {
             anchor.innerText = "[Step 7] add() 반환(RET) 실행 ➔ add 프레임 팝, calculate() @1044 복귀!";
             badge.innerText = "RET ADD (POP)";
             badge.style.background = "var(--accent-amber)";
+            badge.style.color = "var(--d-on-accent)";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1044</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\">@7936</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@7968</span>";
@@ -381,7 +389,7 @@ function simRender() {
             usage.innerText = "USAGE: 2 FRAMES (SP: @7936)";
             rack.innerHTML = `
                 <div class="stack-frame-box" style="opacity: 0.8;"><div class="frame-bar"><span>📦 main()</span><span class="addr-chip addr-stack">@8000</span></div></div>
-                <div class="stack-frame-box" style="border-color: var(--accent-amber); background: rgba(245, 158, 11, 0.08);">
+                <div class="stack-frame-box" style="border-color: var(--accent-amber); background: color-mix(in srgb, var(--d-amber) 8%, transparent);">
                     <div class="frame-bar" style="color: var(--accent-amber);">
                         <span>📦 FRAME: calculate() [sum = 30 수신, 반환 대기]</span>
                         <span class="addr-chip addr-stack">FP: @7968 | SP: @7936</span>
@@ -401,6 +409,7 @@ function simRender() {
             anchor.innerText = "[Step 8] calculate()의 return sum; 실행 ➔ 결과값 30을 X0에 담고 main 복귀 준비";
             badge.innerText = "RETURN STMT";
             badge.style.background = "var(--accent-amber)";
+            badge.style.color = "var(--d-on-accent)";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1048</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\">@7936</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@7968</span>";
@@ -409,7 +418,7 @@ function simRender() {
             usage.innerText = "USAGE: 2 FRAMES (SP: @7936 - return 실행)";
             rack.innerHTML = `
                 <div class="stack-frame-box" style="opacity: 0.8;"><div class="frame-bar"><span>📦 main()</span><span class="addr-chip addr-stack">@8000</span></div></div>
-                <div class="stack-frame-box" style="border-color: var(--accent-amber); background: rgba(245, 158, 11, 0.08);">
+                <div class="stack-frame-box" style="border-color: var(--accent-amber); background: color-mix(in srgb, var(--d-amber) 8%, transparent);">
                     <div class="frame-bar" style="color: var(--accent-amber);">
                         <span>📦 FRAME: calculate() [return 30 준비]</span>
                         <span class="addr-chip addr-stack">FP: @7968 | SP: @7936</span>
@@ -426,6 +435,7 @@ function simRender() {
             anchor.innerText = "[Step 9] calculate() 반환 ➔ calculate 프레임 팝, main() @1020 복귀 완료!";
             badge.innerText = "RET CALC (POP)";
             badge.style.background = "var(--accent-green)";
+            badge.style.color = "var(--d-on-accent)";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1020</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\">@8000</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@8000</span>";
@@ -433,7 +443,7 @@ function simRender() {
             desc.innerText = "calculate 함수도 반환되어 calculate 프레임이 정리되었습니다. main()의 복귀 주소(@1020)로 돌아왔으며 SP와 FP가 원래의 @8000으로 완전 복구되었습니다.";
             usage.innerText = "USAGE: 1 FRAME (SP: @8000)";
             rack.innerHTML = `
-                <div class="stack-frame-box" style="border-color: var(--accent-green); background: rgba(74, 222, 128, 0.08);">
+                <div class="stack-frame-box" style="border-color: var(--accent-green); background: color-mix(in srgb, var(--d-green) 8%, transparent);">
                     <div class="frame-bar" style="color: var(--accent-green);">
                         <span>📦 FRAME: main() [계산 완료: res = 30]</span>
                         <span class="addr-chip addr-stack">FP: @8000 | SP: @8000</span>
@@ -451,6 +461,7 @@ function simRender() {
             anchor.innerText = "[Step 10] main() return 0; 종료: 콜 스택 라이프사이클 완료";
             badge.innerText = "ALL COMPLETED";
             badge.style.background = "var(--accent-green)";
+            badge.style.color = "var(--d-on-accent)";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1024</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\">@8000</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@8000</span>";
@@ -458,7 +469,7 @@ function simRender() {
             desc.innerText = "main()이 최종 0을 반환하며 전체 실행 사이클을 완수했습니다. [처음부터 다시] 버튼을 누르면 Step 0으로 자동 리셋되어 처음부터 다시 관찰할 수 있습니다.";
             usage.innerText = "USAGE: 1 FRAME (SUCCESS)";
             rack.innerHTML = `
-                <div class="stack-frame-box" style="border-color: var(--accent-green); background: rgba(74, 222, 128, 0.12);">
+                <div class="stack-frame-box" style="border-color: var(--accent-green); background: color-mix(in srgb, var(--d-green) 12%, transparent);">
                     <div class="frame-bar" style="color: var(--accent-green);">
                         <span>📦 FRAME: main() [성공적으로 완료]</span>
                         <span class="addr-chip addr-stack">FP: @8000 | SP: @8000</span>
@@ -479,6 +490,7 @@ function simRender() {
             anchor.innerText = "[Step 0] 프로그램 시작: 진입점 main() 실행 및 스택 프레임 생성 (SP: @8000)";
             badge.innerText = "MAIN INIT";
             badge.style.background = "#0284c7";
+            badge.style.color = "#ffffff";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1116</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\">@8000</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@8000</span>";
@@ -501,6 +513,7 @@ function simRender() {
             anchor.innerText = "[Step 1] main()에서 recurse(1) 최초 호출문 도달 (PC: @1120)";
             badge.innerText = "CALL PREPARE";
             badge.style.background = "#0284c7";
+            badge.style.color = "#ffffff";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1120</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\">@8000</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@8000</span>";
@@ -521,6 +534,7 @@ function simRender() {
             anchor.innerText = "[Step 2] recurse(1) 함수 진입 ➔ 첫 번째 재귀 스택 프레임 생성 (SP: @7750)";
             badge.innerText = "RECURSE DEPTH 1";
             badge.style.background = "var(--accent-blue)";
+            badge.style.color = "var(--d-on-accent)";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1100</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\">@7750</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@7782</span>";
@@ -539,6 +553,7 @@ function simRender() {
             anchor.innerText = "[Step 3] 탈출 조건(Base Case) 누락 확인 ➔ 무조건 recurse(2) 재귀 호출로 직진";
             badge.innerText = "NO BASE CASE";
             badge.style.background = "var(--accent-amber)";
+            badge.style.color = "var(--d-on-accent)";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1104</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\">@7750</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@7782</span>";
@@ -547,7 +562,7 @@ function simRender() {
             usage.innerText = "USAGE: 2 FRAMES (탈출 불가)";
             rack.innerHTML = `
                 <div class="stack-frame-box" style="opacity:0.7;"><div class="frame-bar"><span>📦 main()</span><span class="addr-chip addr-stack">@8000</span></div></div>
-                <div class="stack-frame-box" style="border-color: var(--accent-amber); background: rgba(245, 158, 11, 0.08);">
+                <div class="stack-frame-box" style="border-color: var(--accent-amber); background: color-mix(in srgb, var(--d-amber) 8%, transparent);">
                     <div class="frame-bar" style="color: var(--accent-amber);"><span>📦 recurse(count = 1) ⚠️ [탈출 조건 누락]</span><span class="addr-chip addr-stack">@7750</span></div>
                 </div>
             `;
@@ -557,6 +572,7 @@ function simRender() {
             anchor.innerText = "[Step 4] recurse(2), recurse(3) 연속 호출 ➔ 스택 프레임 계속 누적 (SP: @7500)";
             badge.innerText = "DEPTH ACCUM";
             badge.style.background = "var(--accent-amber)";
+            badge.style.color = "var(--d-on-accent)";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1108</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\">@7500</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@7532</span>";
@@ -575,6 +591,7 @@ function simRender() {
             anchor.innerText = "[Step 5] 재귀 호출 계속 ➔ 스택 한계선 Guard Page(@7200) 직전 위험 도달 (SP: @7250)";
             badge.innerText = "LIMIT DANGER";
             badge.style.background = "var(--accent-rose)";
+            badge.style.color = "var(--d-on-accent)";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1108</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\">@7250</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@7282</span>";
@@ -593,6 +610,7 @@ function simRender() {
             anchor.innerText = "[Step 6] recurse(N) 호출 ➔ GUARD PAGE 침범! MMU 하드웨어 트랩 ➔ SIGSEGV 강제 종료";
             badge.innerText = "CRASH: SIGSEGV";
             badge.style.background = "var(--accent-rose)";
+            badge.style.color = "var(--d-on-accent)";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1108</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\" style=\"border-color:var(--accent-rose); color:var(--accent-rose);\">@7180 (LIMIT 돌파)</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@7212</span>";
@@ -602,7 +620,7 @@ function simRender() {
                 <div class="stack-frame-box" style="opacity:0.2;"><div class="frame-bar"><span>📦 main()</span><span class="addr-chip addr-stack">@8000</span></div></div>
                 <div class="stack-frame-box" style="opacity:0.4;"><div class="frame-bar"><span>📦 recurse(1 ~ 4)</span><span class="addr-chip addr-stack">@7370</span></div></div>
                 <div class="stack-frame-box" style="opacity:0.6;"><div class="frame-bar"><span>📦 recurse(count = 5)</span><span class="addr-chip addr-stack">@7250</span></div></div>
-                <div class="stack-frame-box" style="border: 2px dashed var(--accent-rose); background: rgba(244, 63, 94, 0.3);">
+                <div class="stack-frame-box" style="border: 2px dashed var(--accent-rose); background: color-mix(in srgb, var(--d-rose) 30%, transparent);">
                     <div class="frame-bar" style="color:var(--accent-rose);"><span>💥 recurse(6) - GUARD PAGE 돌파!</span><span class="addr-chip addr-code">SP: @7180</span></div>
                 </div>
             `;
@@ -617,6 +635,7 @@ function simRender() {
             anchor.innerText = "[Step 0] 프로그램 시작: 진입점 main() 실행 및 스택 프레임 생성 (SP: @8000)";
             badge.innerText = "MAIN INIT";
             badge.style.background = "#0284c7";
+            badge.style.color = "#ffffff";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1208</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\">@8000</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@8000</span>";
@@ -639,6 +658,7 @@ function simRender() {
             anchor.innerText = "[Step 1] get_dangling() 함수 호출문 도달 ➔ 함수 진입(CALL) 준비";
             badge.innerText = "CALL PREPARE";
             badge.style.background = "#0284c7";
+            badge.style.color = "#ffffff";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1208</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\">@8000</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@8000</span>";
@@ -660,6 +680,7 @@ function simRender() {
             anchor.innerText = "[Step 2] get_dangling() 함수 진입 ➔ 새 스택 프레임 생성 (SP: @7950)";
             badge.innerText = "ENTER DANGLING";
             badge.style.background = "var(--accent-blue)";
+            badge.style.color = "var(--d-on-accent)";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1200</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\">@7950</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@7970</span>";
@@ -689,6 +710,7 @@ function simRender() {
             anchor.innerText = "[Step 3] local_val = 42 스택 메모리(@7950)에 할당 완료";
             badge.innerText = "ALLOC LOCAL";
             badge.style.background = "#0284c7";
+            badge.style.color = "#ffffff";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1202</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\">@7950</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@7970</span>";
@@ -716,6 +738,7 @@ function simRender() {
             anchor.innerText = "[Step 4] return &local_val; 실행 ➔ 스택 주소(@7950)를 반환 레지스터(X0)에 적재!";
             badge.innerText = "RETURN STMT";
             badge.style.background = "var(--accent-amber)";
+            badge.style.color = "var(--d-on-accent)";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1204</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\">@7950</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@7970</span>";
@@ -726,7 +749,7 @@ function simRender() {
                 <div class="stack-frame-box" style="opacity: 0.7;">
                     <div class="frame-bar"><span>📦 FRAME: main()</span><span class="addr-chip addr-stack">FP: @8000</span></div>
                 </div>
-                <div class="stack-frame-box" style="border-color: var(--accent-amber); background: rgba(245, 158, 11, 0.08);">
+                <div class="stack-frame-box" style="border-color: var(--accent-amber); background: color-mix(in srgb, var(--d-amber) 8%, transparent);">
                     <div class="frame-bar" style="color: var(--accent-amber);"><span>📦 FRAME: get_dangling() ⚠️ [return &local_val; 실행 중]</span><span class="addr-chip addr-stack">FP: @7970 | SP: @7950</span></div>
                     <div class="frame-items-grid">
                         <div class="frame-mini-card"><span class="frame-mini-label">local_val (@7950)</span><span class="val-card">42</span></div>
@@ -741,6 +764,7 @@ function simRender() {
             anchor.innerText = "[Step 5] main() 복귀 완료 ➔ 프레임 팝(SP: @8000), ptr에 @7950 유령 주소 저장 (댕글링 포인터 발생!)";
             badge.innerText = "DANGLING POINTER";
             badge.style.background = "var(--accent-rose)";
+            badge.style.color = "var(--d-on-accent)";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1212</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\">@8000</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@8000</span>";
@@ -755,7 +779,7 @@ function simRender() {
                         <div class="frame-mini-card"><span class="frame-mini-label">Status</span><span style="color:var(--accent-rose);">위험: 소멸된 주소 가리킴</span></div>
                     </div>
                 </div>
-                <div class="stack-frame-box" style="border: 1px dashed var(--text-sub); background: rgba(255,255,255,0.02); opacity: 0.55;">
+                <div class="stack-frame-box" style="border: 1px dashed var(--text-sub); background: color-mix(in srgb, var(--d-ink) 2%, transparent); opacity: 0.55;">
                     <div class="frame-bar" style="color: var(--text-sub);">
                         <span>👻 해제된 스택 잔상 (@7950) [SP 회수 완료]</span>
                         <span>[임의 재사용 대기]</span>
@@ -772,6 +796,7 @@ function simRender() {
             anchor.innerText = "[Step 6] other_function() 호출 ➔ 방금 해제된 스택 자리(@7950)를 새 프레임이 덮어씀!";
             badge.innerText = "STACK OVERWRITTEN";
             badge.style.background = "var(--accent-rose)";
+            badge.style.color = "var(--d-on-accent)";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1216</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\">@7940</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@7960</span>";
@@ -785,7 +810,7 @@ function simRender() {
                         <div class="frame-mini-card"><span class="frame-mini-label">ptr</span><span style="color:var(--accent-rose);">@7950 (오염 예정)</span></div>
                     </div>
                 </div>
-                <div class="stack-frame-box" style="border-color: var(--accent-rose); background: rgba(244, 63, 94, 0.1);">
+                <div class="stack-frame-box" style="border-color: var(--accent-rose); background: color-mix(in srgb, var(--d-rose) 10%, transparent);">
                     <div class="frame-bar" style="color: var(--accent-rose);"><span>📦 FRAME: other_function() 💥 [스택 덮어쓰기]</span><span class="addr-chip addr-stack">FP: @7960 | SP: @7940</span></div>
                     <div class="frame-items-grid">
                         <div class="frame-mini-card"><span class="frame-mini-label">덮어써진 @7950 자리</span><span class="val-card" style="color:var(--accent-rose); font-weight:800;">dummy = 9999 (변질됨!)</span></div>
@@ -799,6 +824,7 @@ function simRender() {
             anchor.innerText = "[Step 7] main()에서 *ptr 역참조 ➔ 42가 아닌 변질된 9999 출력! (치명적 메모리 오염)";
             badge.innerText = "CORRUPTED DEREF";
             badge.style.background = "var(--accent-rose)";
+            badge.style.color = "var(--d-on-accent)";
             regPc.innerHTML = "<span class=\"addr-chip addr-code\">@1220</span>";
             regSp.innerHTML = "<span class=\"addr-chip addr-stack\">@8000</span>";
             regFp.innerHTML = "<span class=\"addr-chip addr-stack\">@8000</span>";
@@ -806,7 +832,7 @@ function simRender() {
             desc.innerText = "ptr이 가리키는 @7950을 읽었더니 42가 아니라 덮어써진 쓰레기값(9999)이 출력됩니다! 함수가 종료되면 사라지는 스택 메모리의 주소를 반환하면 안 되는 이유입니다.";
             usage.innerText = "USAGE: 1 FRAME (BUG REPRODUCED)";
             rack.innerHTML = `
-                <div class="stack-frame-box" style="border-color: var(--accent-rose); background: rgba(244, 63, 94, 0.15);">
+                <div class="stack-frame-box" style="border-color: var(--accent-rose); background: color-mix(in srgb, var(--d-rose) 15%, transparent);">
                     <div class="frame-bar" style="color: var(--accent-rose);"><span>📦 FRAME: main() [*ptr 역참조 실행 결과]</span><span class="addr-chip addr-stack">FP: @8000 | SP: @8000</span></div>
                     <div class="frame-items-grid">
                         <div class="frame-mini-card"><span class="frame-mini-label">ptr</span><span>@7950 (Dangling)</span></div>
@@ -827,10 +853,12 @@ function simRender() {
         nextBtn.disabled = false;
         nextBtn.innerHTML = "🔄 처음부터 다시 (Step 0)";
         nextBtn.style.background = "#4f46e5";
+        nextBtn.style.color = "#ffffff";
     } else {
         nextBtn.disabled = false;
         nextBtn.innerHTML = "▶ 다음 단계 (Next)";
         nextBtn.style.background = "#0284c7";
+        nextBtn.style.color = "#ffffff";
     }
 }
 

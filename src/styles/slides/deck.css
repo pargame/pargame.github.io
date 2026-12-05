@@ -118,3 +118,13 @@ body {
   padding: 10px 6px;
   line-height: 1.3;
 }
+
+.deck-theme-btn {
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+[data-theme="light"] .deck-theme-dark,
+[data-theme="dark"] .deck-theme-light {
+  display: none;
+}

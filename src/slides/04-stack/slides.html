@@ -45,7 +45,7 @@
                 <div class="analogy-badge">🍽️ 일상 비유: 뷔페의 접시 쌓기 (LIFO)</div>
                 <div class="concept-body">
                     뷔페에서 접시를 채울 때 맨 위에 얹고(Push), 손님도 맨 위 접시부터 집어가듯(Pop), <b>가장 나중에 호출된 함수가 가장 먼저 실행을 마치고 나가는 원리(Last-In, First-Out)</b>와 완벽히 같습니다.
-                    <div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(255, 255, 255, 0.1); font-size: 0.8rem; color: var(--accent-amber); line-height: 1.45;">
+                    <div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed color-mix(in srgb, var(--d-ink) 10%, transparent); font-size: 0.8rem; color: var(--accent-amber); line-height: 1.45;">
                         💡 <b>천장 스프링 디스펜서 멘탈 모델</b>: 단, 컴퓨터 메모리는 바닥에서 위로 쌓는 것이 아니라 <b>천장(@8000)에 고정된 스프링 디스펜서에 접시를 아래로 눌러 끼워 넣는 것</b>과 같아서, 함수 호출 시마다 번지가 거꾸로 줄어듭니다(<code>SP - 프레임 크기</code>).
                     </div>
                 </div>
@@ -107,7 +107,7 @@
                     <span>지역 변수 (Local Variables)</span>
                     <span class="val-card">int sum = 30</span>
                 </div>
-                <div class="frame-row" style="background: rgba(61, 220, 247, 0.2); font-weight: 700;">
+                <div class="frame-row" style="background: color-mix(in srgb, var(--d-blue) 20%, transparent); font-weight: 700;">
                     <span>Top of Stack (ARM64 SP)</span>
                     <span class="addr-chip addr-stack">SP ➔ @7936</span>
                 </div>
@@ -165,11 +165,11 @@
                     <span>정상 스택 영역 (Normal Stack)</span>
                     <span class="addr-chip addr-stack">@8000 ~ @7400</span>
                 </div>
-                <div class="tower-section" style="background: rgba(244, 63, 94, 0.15); border-left: 4px solid var(--accent-rose); color: var(--accent-rose); font-weight: 700;">
+                <div class="tower-section" style="background: color-mix(in srgb, var(--d-rose) 15%, transparent); border-left: 4px solid var(--accent-rose); color: var(--accent-rose); font-weight: 700;">
                     <span>⚠️ 스택 한계선 (Stack Limit 경계)</span>
                     <span class="addr-chip addr-code">@7200</span>
                 </div>
-                <div class="tower-section" style="background: rgba(244, 63, 94, 0.25); border: 1.5px dashed var(--accent-rose); color: var(--accent-rose); font-weight: 800; justify-content: center; padding: 14px 10px;">
+                <div class="tower-section" style="background: color-mix(in srgb, var(--d-rose) 25%, transparent); border: 1.5px dashed var(--accent-rose); color: var(--accent-rose); font-weight: 800; justify-content: center; padding: 14px 10px;">
                     <span>💥 GUARD PAGE (접근 금지 보호벽)</span>
                 </div>
                 <div class="tower-section tower-free">
@@ -264,7 +264,7 @@
             <div class="state-panel">
                 <div class="state-panel-title">
                     <span>CPU CORE REGISTERS (ARM64)</span>
-                    <span id="reg-ret-tag" style="display: none; color: var(--accent-green); background: rgba(74, 222, 128, 0.15); border: 1.5px solid var(--accent-green); padding: 1px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.3px;">[반환 레지스터 X0 = 30 적재 완료]</span>
+                    <span id="reg-ret-tag" style="display: none; color: var(--accent-green); background: color-mix(in srgb, var(--d-green) 15%, transparent); border: 1.5px solid var(--accent-green); padding: 1px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.3px;">[반환 레지스터 X0 = 30 적재 완료]</span>
                     <span id="reg-sub-title" style="color: var(--accent-blue);">10진수 물리 주소 맵</span>
                 </div>
                 <div class="reg-cluster">

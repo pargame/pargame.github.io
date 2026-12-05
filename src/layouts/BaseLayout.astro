@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import { SITE_NAME, SITE_DESCRIPTION, NAV_ITEMS, GITHUB_URL } from '../consts';
+import ThemeInit from '../components/ThemeInit.astro';
 
 interface Props {
   title: string;
@@ -28,23 +29,7 @@ const activeHref = NAV_ITEMS.map((item) => item.href)
     <title>{`${title} | ${SITE_NAME}`}</title>
     <meta name="description" content={description} />
     
-    <!-- Zero-Flicker Theme Script -->
-    <script is:inline>
-      const theme = (() => {
-        if (typeof localStorage !== 'undefined' && localStorage.getItem('theme')) {
-          return localStorage.getItem('theme');
-        }
-        if (window.matchMedia('(prefers-color-scheme: light)').matches) {
-          return 'light';
-        }
-        return 'dark';
-      })();
-      if (theme === 'light') {
-        document.documentElement.setAttribute('data-theme', 'light');
-      } else {
-        document.documentElement.setAttribute('data-theme', 'dark');
-      }
-    </script>
+    <ThemeInit />
   </head>
   <body>
     <!-- Top Global Header -->
@@ -79,16 +64,8 @@ const activeHref = NAV_ITEMS.map((item) => item.href)
       </div>
     </footer>
 
-    <!-- Theme Toggle Handler -->
     <script>
-      const btn = document.getElementById('theme-toggle');
-      btn?.addEventListener('click', () => {
-        const root = document.documentElement;
-        const current = root.getAttribute('data-theme') || 'dark';
-        const next = current === 'dark' ? 'light' : 'dark';
-        root.setAttribute('data-theme', next);
-        localStorage.setItem('theme', next);
-      });
+      document.getElementById('theme-toggle')?.addEventListener('click', () => window.toggleTheme());
     </script>
   </body>
 </html>

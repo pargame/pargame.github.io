@@ -164,6 +164,7 @@ function simRender() {
             anchor.innerText = "[Step 0] 프로그램 시작: 진입점 main() 실행 및 스택 프레임 생성 (SP: @8000)";
             badge.innerText = "MAIN INIT";
             badge.style.background = "#059669";
+            badge.style.color = "#ffffff";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1300</span>';
             hudSp.innerHTML = '<span class="addr-chip addr-stack">@8000</span>';
             hudPtr.innerHTML = '<span class="val-card">미선언</span>';
@@ -177,6 +178,7 @@ function simRender() {
             anchor.innerText = "[Step 1] 포인터 변수 ptr 선언 및 nullptr로 안전하게 초기화 (스택 @7992)";
             badge.innerText = "PTR INIT";
             badge.style.background = "#059669";
+            badge.style.color = "#ffffff";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1304</span>';
             hudPtr.innerHTML = '<span class="val-card">nullptr</span>';
             desc.innerText = "스택 프레임에 int* 타입의 포인터 변수 ptr이 생성되고 nullptr로 초기화되었습니다. 아직 어떤 힙 주소도 가리키지 않습니다.";
@@ -186,6 +188,7 @@ function simRender() {
             anchor.innerText = "[Step 2] ptr = new int(42) 실행 ➔ 힙 @3040에 메모리 할당 + 값 42 생성자 초기화 완료 (ptr = @3040)";
             badge.innerText = "NEW INT(42)";
             badge.style.background = "var(--accent-green)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1308</span>';
             hudPtr.innerHTML = '<span class="addr-chip addr-heap">@3040</span>';
             hudUsage.innerText = "16 B";
@@ -208,6 +211,7 @@ function simRender() {
             anchor.innerText = "[Step 3] delete ptr 실행 ➔ 힙 객체 소멸 및 메모리 @3040 정상 반납 (Free List 보관)";
             badge.innerText = "DELETE OK";
             badge.style.background = "var(--accent-amber)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1312</span>';
             hudUsage.innerText = "0 B (회수됨)";
             gauge.style.width = "0%";
@@ -227,6 +231,7 @@ function simRender() {
             anchor.innerText = "[Step 4] ptr = nullptr 설정 ➔ 반납된 해제 번지를 가리키는 댕글링 포인터(Dangling Pointer) 원천 차단";
             badge.innerText = "NULLPTR RESET";
             badge.style.background = "#059669";
+            badge.style.color = "#ffffff";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1316</span>';
             hudPtr.innerHTML = '<span class="val-card">nullptr</span>';
             desc.innerText = "이미 해제된 메모리를 ptr이 계속 가리키지 않도록 ptr을 nullptr로 설정하여 댕글링 포인터 버그를 원천 차단했습니다.";
@@ -241,6 +246,7 @@ function simRender() {
             anchor.innerText = "[Step 5] main() 정상 종료: 힙 메모리 누수 0 B로 완벽한 자원 회수 완료";
             badge.innerText = "ALL COMPLETED";
             badge.style.background = "var(--accent-green)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1320</span>';
             hudPtr.innerHTML = '<span class="val-card">소멸됨</span>';
             desc.innerText = "C++ 동적 메모리의 할당(new), 초기화, 해제(delete), 안전 초기화(nullptr) 라이프사이클이 누수 없이 완벽하게 종료되었습니다.";
@@ -257,6 +263,7 @@ function simRender() {
             anchor.innerText = "[Step 0] 프로그램 시작: 진입점 main() 실행 (SP: @8000)";
             badge.innerText = "MAIN INIT";
             badge.style.background = "#059669";
+            badge.style.color = "#ffffff";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1400</span>';
             hudSp.innerHTML = '<span class="addr-chip addr-stack">@8000</span>';
             hudPtr.innerHTML = '<span class="val-card">nullptr</span>';
@@ -270,6 +277,7 @@ function simRender() {
             anchor.innerText = "[Step 1] ptr = new int(100) 호출 ➔ 힙 번지 @3040에 객체 A 할당 (ptr = @3040)";
             badge.innerText = "NEW OBJECT A";
             badge.style.background = "var(--accent-green)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1404</span>';
             hudPtr.innerHTML = '<span class="addr-chip addr-heap">@3040</span>';
             hudUsage.innerText = "32 B";
@@ -287,6 +295,7 @@ function simRender() {
             anchor.innerText = "[Step 2] *ptr += 50 연산 수행 (*ptr: 100 ➔ 150) 및 작업 완료";
             badge.innerText = "WORK DONE";
             badge.style.background = "var(--accent-green)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1408</span>';
             hudPtr.innerHTML = '<span class="addr-chip addr-heap">@3040</span>';
             hudUsage.innerText = "32 B";
@@ -304,6 +313,7 @@ function simRender() {
             anchor.innerText = "[Step 3] delete 없이 새 new int(200) 호출 ➔ ptr에 새 주소(@3072) 덮어씀 (이전 @3040 블록 고립 누수!)";
             badge.innerText = "LEAK OCCURRED";
             badge.style.background = "var(--accent-rose)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1412</span>';
             hudPtr.innerHTML = '<span class="addr-chip addr-heap">@3072</span>';
             hudUsage.innerText = "64 B (32B 누수)";
@@ -326,6 +336,7 @@ function simRender() {
             anchor.innerText = "[Step 4] main() 종료: 해제되지 못한 힙 메모리 영구 고립 (총 64B 누수 확정)";
             badge.innerText = "MEMORY LEAK";
             badge.style.background = "var(--accent-rose)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1416</span>';
             hudPtr.innerHTML = '<span class="val-card">소멸됨</span>';
             hudUsage.innerText = "64 B (누수)";
@@ -346,6 +357,7 @@ function simRender() {
             anchor.innerText = "[Step 0] 프로그램 시작: 진입점 main() 실행 (SP: @8000)";
             badge.innerText = "MAIN INIT";
             badge.style.background = "#059669";
+            badge.style.color = "#ffffff";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1500</span>';
             hudSp.innerHTML = '<span class="addr-chip addr-stack">@8000</span>';
             hudPtr.innerHTML = '<span class="val-card">-</span>';
@@ -359,6 +371,7 @@ function simRender() {
             anchor.innerText = "[Step 1] b1 = new char[64] ➔ @3000 번지에 64B 동적 배열 할당";
             badge.innerText = "ALLOC B1";
             badge.style.background = "var(--accent-green)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1504</span>';
             hudPtr.innerHTML = '<span class="addr-chip addr-heap">b1: @3000</span>';
             hudUsage.innerText = "64 B";
@@ -373,6 +386,7 @@ function simRender() {
             anchor.innerText = "[Step 2] b2 = new char[64] ➔ @3064 번지에 연속으로 64B 동적 배열 할당";
             badge.innerText = "ALLOC B2";
             badge.style.background = "var(--accent-green)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1508</span>';
             hudPtr.innerHTML = '<span class="addr-chip addr-heap">b2: @3064</span>';
             hudUsage.innerText = "128 B";
@@ -388,6 +402,7 @@ function simRender() {
             anchor.innerText = "[Step 3] b3 = new char[64] ➔ @3128 번지에 64B 추가 할당 (총 192B 점유)";
             badge.innerText = "ALLOC B3";
             badge.style.background = "var(--accent-green)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1512</span>';
             hudPtr.innerHTML = '<span class="addr-chip addr-heap">b3: @3128</span>';
             hudUsage.innerText = "192 B";
@@ -404,6 +419,7 @@ function simRender() {
             anchor.innerText = "[Step 4] delete[] b1, delete[] b3 실행 ➔ 양 끝 해제로 총 128B 빈 공간 형성 (가운데 b2로 단편화!)";
             badge.innerText = "FRAGMENTED";
             badge.style.background = "var(--accent-amber)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1516</span>';
             hudPtr.innerHTML = '<span class="addr-chip addr-heap">b2: @3064</span>';
             hudUsage.innerText = "64 B (b2만 점유)";
@@ -420,6 +436,7 @@ function simRender() {
             anchor.innerText = "[Step 5] new char[100] 요청 ➔ 빈 공간 총합은 128B이나 연속 100B가 없어 std::bad_alloc 예외 발생 (할당 실패)!";
             badge.innerText = "BAD_ALLOC FAIL";
             badge.style.background = "var(--accent-rose)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1520</span>';
             hudPtr.innerHTML = '<span class="val-card" style="color:var(--accent-rose); font-weight:700;">std::bad_alloc 예외</span>';
             hudUsage.innerText = "64 B";
@@ -440,6 +457,7 @@ function simRender() {
             anchor.innerText = "[Step 6] 외부 단편화(External Fragmentation) 및 std::bad_alloc 원리 시뮬레이션 완료";
             badge.innerText = "SIM COMPLETED";
             badge.style.background = "var(--accent-green)";
+            badge.style.color = "var(--d-on-accent)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1524</span>';
             hudPtr.innerHTML = '<span class="val-card">-</span>';
             hudUsage.innerText = "64 B";
@@ -461,10 +479,12 @@ function simRender() {
         nextBtn.disabled = false;
         nextBtn.innerHTML = "🔄 처음부터 다시 (Step 0)";
         nextBtn.style.background = "#4f46e5";
+        nextBtn.style.color = "#ffffff";
     } else {
         nextBtn.disabled = false;
         nextBtn.innerHTML = "▶ 다음 단계 (Next)";
         nextBtn.style.background = "#059669";
+        nextBtn.style.color = "#ffffff";
     }
 }
 

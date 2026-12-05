@@ -118,7 +118,7 @@
             <div class="pointer-mapping-box">
                 <div class="map-col">
                     <span style="font-size: 0.72rem; color: var(--accent-blue); font-weight: 800;">스택 프레임 (Stack @8000)</span>
-                    <div style="background: rgba(61, 220, 247, 0.1); border: 1.5px solid var(--accent-blue); border-radius: 6px; padding: 10px; text-align: center;">
+                    <div style="background: color-mix(in srgb, var(--d-blue) 10%, transparent); border: 1.5px solid var(--accent-blue); border-radius: 6px; padding: 10px; text-align: center;">
                         <div style="font-size: 0.76rem; color: var(--text-sub);">포인터 변수 ptr</div>
                         <div class="addr-chip addr-heap" style="margin-top: 4px;">값: @3040</div>
                     </div>
@@ -128,14 +128,14 @@
 
                 <div class="map-col">
                     <span style="font-size: 0.72rem; color: var(--accent-green); font-weight: 800;">힙 영역 (Heap @3000)</span>
-                    <div style="background: rgba(74, 222, 128, 0.1); border: 1.5px solid var(--accent-green); border-radius: 6px; padding: 10px; text-align: center;">
+                    <div style="background: color-mix(in srgb, var(--d-green) 10%, transparent); border: 1.5px solid var(--accent-green); border-radius: 6px; padding: 10px; text-align: center;">
                         <div style="font-size: 0.76rem; color: var(--text-sub);">할당 블록 (@3040)</div>
                         <div class="val-card" style="margin-top: 4px;">16 Bytes (데이터)</div>
                     </div>
                 </div>
             </div>
 
-            <div style="width: 100%; max-width: 440px; background: #0d111d; border: 1px solid var(--card-border); border-radius: 8px; padding: 10px; font-size: 0.78rem;">
+            <div style="width: 100%; max-width: 440px; background: var(--d-sunken); border: 1px solid var(--card-border); border-radius: 8px; padding: 10px; font-size: 0.78rem;">
                 <div style="font-weight: 700; color: var(--accent-green); margin-bottom: 4px;">동적 할당 4단계 라이프사이클</div>
                 <div style="display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--text-sub);">
                     <span>1. malloc(16) 요청</span>
@@ -187,9 +187,9 @@
         <div class="diagram-card">
             <div style="display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 440px;">
                 <!-- 1. 메모리 누수 포인터 단선 인포그래픽 -->
-                <div style="background: rgba(244, 63, 94, 0.08); border: 1.5px solid var(--accent-rose); border-radius: 8px; padding: 10px;">
+                <div style="background: color-mix(in srgb, var(--d-rose) 8%, transparent); border: 1.5px solid var(--accent-rose); border-radius: 8px; padding: 10px;">
                     <div style="font-size: 0.76rem; font-weight: 800; color: var(--accent-rose); margin-bottom: 6px;">1. 메모리 누수: 포인터 단선(✕ ✕) ➔ 고립 힙 블록</div>
-                    <div style="display: flex; align-items: center; justify-content: space-between; background: #090c14; border: 1px solid rgba(244, 63, 94, 0.3); border-radius: 6px; padding: 8px 10px; margin-bottom: 6px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; background: var(--d-sunken); border: 1px solid color-mix(in srgb, var(--d-rose) 30%, transparent); border-radius: 6px; padding: 8px 10px; margin-bottom: 6px;">
                         <div style="text-align: center;">
                             <div style="font-size: 0.68rem; color: var(--accent-blue); font-weight: 700;">스택 포인터 (ptr)</div>
                             <div class="val-card" style="margin-top: 2px; color: var(--text-sub); text-decoration: line-through;">@3040 분실</div>
@@ -200,7 +200,7 @@
                         </div>
                         <div style="text-align: center;">
                             <div style="font-size: 0.68rem; color: var(--accent-rose); font-weight: 700;">고립된 힙 블록</div>
-                            <div class="addr-chip addr-heap" style="margin-top: 2px; border-color: var(--accent-rose); color: var(--accent-rose); background: rgba(244,63,94,0.15);">@3040 (32B 고립)</div>
+                            <div class="addr-chip addr-heap" style="margin-top: 2px; border-color: var(--accent-rose); color: var(--accent-rose); background: color-mix(in srgb, var(--d-rose) 15%, transparent);">@3040 (32B 고립)</div>
                         </div>
                     </div>
                     <div style="font-size: 0.72rem; color: var(--text-sub); line-height: 1.4;">
@@ -209,12 +209,12 @@
                 </div>
 
                 <!-- 2. 외부 단편화 인포그래픽 -->
-                <div style="background: rgba(245, 158, 11, 0.1); border: 1.5px solid var(--accent-amber); border-radius: 8px; padding: 10px;">
+                <div style="background: color-mix(in srgb, var(--d-amber) 10%, transparent); border: 1.5px solid var(--accent-amber); border-radius: 8px; padding: 10px;">
                     <div style="font-size: 0.76rem; font-weight: 800; color: var(--accent-amber);">2. 외부 단편화 (External Fragmentation)</div>
                     <div style="display: flex; gap: 4px; margin-top: 6px;">
-                        <div style="flex: 1; background: rgba(74,222,128,0.2); border: 1px dashed var(--accent-green); text-align: center; font-size: 0.68rem; padding: 4px;">빈 공간 64B</div>
-                        <div style="flex: 1; background: rgba(255,255,255,0.1); border: 1px solid var(--card-border); text-align: center; font-size: 0.68rem; padding: 4px;">점유 64B</div>
-                        <div style="flex: 1; background: rgba(74,222,128,0.2); border: 1px dashed var(--accent-green); text-align: center; font-size: 0.68rem; padding: 4px;">빈 공간 64B</div>
+                        <div style="flex: 1; background: color-mix(in srgb, var(--d-green) 20%, transparent); border: 1px dashed var(--accent-green); text-align: center; font-size: 0.68rem; padding: 4px;">빈 공간 64B</div>
+                        <div style="flex: 1; background: color-mix(in srgb, var(--d-ink) 10%, transparent); border: 1px solid var(--card-border); text-align: center; font-size: 0.68rem; padding: 4px;">점유 64B</div>
+                        <div style="flex: 1; background: color-mix(in srgb, var(--d-green) 20%, transparent); border: 1px dashed var(--accent-green); text-align: center; font-size: 0.68rem; padding: 4px;">빈 공간 64B</div>
                     </div>
                     <div style="font-size: 0.72rem; color: var(--accent-amber); margin-top: 4px;">
                         총 빈 공간은 128B이나, 연속 100B 블록 요청 시 적재 불가 (OOM 발생!)
@@ -292,7 +292,7 @@
             </div>
 
             <!-- Hardware HUD -->
-            <div style="background: #0d111d; border: 1px solid var(--card-border); border-radius: 8px; padding: 8px 10px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 0.74rem;">
+            <div style="background: var(--d-sunken); border: 1px solid var(--card-border); border-radius: 8px; padding: 8px 10px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 0.74rem;">
                 <div>PC: <span class="addr-chip addr-code" id="hud-pc">@1300</span></div>
                 <div>SP: <span class="addr-chip addr-stack" id="hud-sp">@8000</span></div>
                 <div>ptr: <span class="addr-chip addr-heap" id="hud-ptr">nullptr</span></div>
@@ -300,7 +300,7 @@
             </div>
 
             <!-- Description -->
-            <div style="background: rgba(18, 20, 30, 0.85); border: 1px solid var(--card-border); border-radius: 8px; padding: 10px; font-size: 0.82rem; line-height: 1.5; min-height: 54px;">
+            <div style="background: color-mix(in srgb, var(--d-surface) 85%, transparent); border: 1px solid var(--card-border); border-radius: 8px; padding: 10px; font-size: 0.82rem; line-height: 1.5; min-height: 54px;">
                 <p id="sim-desc">
                     [다음 단계] 또는 [Enter]를 눌러 디버거 실행 순서대로 힙 메모리의 상태 변화를 관찰하세요.
                 </p>

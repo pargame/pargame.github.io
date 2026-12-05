@@ -606,12 +606,16 @@ function simRender() {
 
     if (stepData.status === "FORWARD") {
         badge.style.background = "var(--accent-cyan)";
+        badge.style.color = "var(--d-on-accent)";
     } else if (stepData.status === "FLUSH" || stepData.status === "MISPREDICT") {
         badge.style.background = "var(--accent-rose)";
+        badge.style.color = "var(--d-on-accent)";
     } else if (stepData.status === "STEADY" || stepData.status === "DONE") {
         badge.style.background = "var(--accent-green)";
+        badge.style.color = "var(--d-on-accent)";
     } else {
         badge.style.background = "var(--accent-primary)";
+        badge.style.color = "var(--d-on-accent)";
     }
 
     // 2. Code View

@@ -129,12 +129,12 @@
                     <div class="cl-cell bundled">arr[15]<br>동반</div>
                 </div>
 
-                <div style="font-size: 0.72rem; color: var(--text-sub); line-height: 1.4; background: rgba(0,0,0,0.3); padding: 8px; border-radius: 4px;">
+                <div style="font-size: 0.72rem; color: var(--text-sub); line-height: 1.4; background: color-mix(in srgb, var(--d-shade) 30%, transparent); padding: 8px; border-radius: 4px;">
                     CPU가 단 4바이트 <span class="val-card">arr[0]</span>을 요청하더라도, 하드웨어는 메모리 버스를 통해 <b>64바이트 블록 전체(16개 int)</b>를 통째로 L1 캐시 슬롯에 적재합니다.
                 </div>
             </div>
 
-            <div style="width: 100%; max-width: 450px; background: rgba(255,255,255,0.02); border: 1px solid var(--card-border); border-radius: 6px; padding: 8px 12px; display: flex; justify-content: space-between; font-size: 0.72rem; font-family: monospace;">
+            <div style="width: 100%; max-width: 450px; background: color-mix(in srgb, var(--d-ink) 2%, transparent); border: 1px solid var(--card-border); border-radius: 6px; padding: 8px 12px; display: flex; justify-content: space-between; font-size: 0.72rem; font-family: monospace;">
                 <span>주소 비트 분할:</span>
                 <span style="color: var(--accent-rose);">Tag (상위 비트)</span>
                 <span>|</span>
@@ -198,7 +198,7 @@
                     가로 방향 순차 전진: <code>arr[0][0] → arr[0][1] → arr[0][2] → arr[0][3]</code>
                     <br>➔ <b>첫 1회 Miss로 64B(16개) 적재 후, 다음 15회 연속 Hit! (적중률 93.75%)</b>
                 </div>
-                <div style="background: rgba(74, 222, 128, 0.1); border: 1px solid rgba(74, 222, 128, 0.3); border-radius: 4px; padding: 4px 8px; font-family: monospace; font-size: 0.72rem; color: var(--accent-green);">
+                <div style="background: color-mix(in srgb, var(--d-green) 10%, transparent); border: 1px solid color-mix(in srgb, var(--d-green) 30%, transparent); border-radius: 4px; padding: 4px 8px; font-family: monospace; font-size: 0.72rem; color: var(--accent-green);">
                     [MISS] ➔ [HIT] ➔ [HIT] ➔ [HIT] ➔ [HIT] ➔ [HIT] ...
                 </div>
             </div>
@@ -211,7 +211,7 @@
                     세로 방향 스트라이드 점프: <code>arr[0][0] → arr[1][0] → arr[2][0] → arr[3][0]</code>
                     <br>➔ <b>매 스텝마다 64B 라인 경계를 벗어나 매번 Miss 발생! (적중률 0~10%)</b>
                 </div>
-                <div style="background: rgba(244, 63, 94, 0.1); border: 1px solid rgba(244, 63, 94, 0.3); border-radius: 4px; padding: 4px 8px; font-family: monospace; font-size: 0.72rem; color: var(--accent-rose);">
+                <div style="background: color-mix(in srgb, var(--d-rose) 10%, transparent); border: 1px solid color-mix(in srgb, var(--d-rose) 30%, transparent); border-radius: 4px; padding: 4px 8px; font-family: monospace; font-size: 0.72rem; color: var(--accent-rose);">
                     [MISS] ➔ [MISS] ➔ [MISS] ➔ [MISS] ➔ [MISS] ...
                 </div>
             </div>
@@ -292,7 +292,7 @@
             </div>
 
             <!-- Hardware HUD -->
-            <div style="background: #0d111d; border: 1px solid var(--card-border); border-radius: 8px; padding: 8px 10px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 0.74rem;">
+            <div style="background: var(--d-sunken); border: 1px solid var(--card-border); border-radius: 8px; padding: 8px 10px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 0.74rem;">
                 <div>PC: <span class="addr-chip addr-code" id="hud-pc">@1000</span></div>
                 <div>접근: <span class="val-card" id="hud-target">-</span></div>
                 <div>주소: <span class="addr-chip addr-dram" id="hud-addr">-</span></div>
@@ -300,7 +300,7 @@
             </div>
 
             <!-- Description -->
-            <div style="background: rgba(18, 20, 30, 0.85); border: 1px solid var(--card-border); border-radius: 8px; padding: 10px; font-size: 0.82rem; line-height: 1.5; min-height: 54px;">
+            <div style="background: color-mix(in srgb, var(--d-surface) 85%, transparent); border: 1px solid var(--card-border); border-radius: 8px; padding: 10px; font-size: 0.82rem; line-height: 1.5; min-height: 54px;">
                 <p id="sim-desc">
                     [다음 단계] 또는 [Enter]를 눌러 디버거 실행 순서대로 캐시 라인 적재와 지역성 원리를 관찰하세요.
                 </p>

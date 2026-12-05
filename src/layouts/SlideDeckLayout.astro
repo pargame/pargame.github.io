@@ -1,5 +1,8 @@
 ---
+import '../styles/tokens.css';
+import '../styles/slides/deck-theme.css';
 import '../styles/slides/deck.css';
+import ThemeInit from '../components/ThemeInit.astro';
 import deckRuntime from '../scripts/deck-runtime.js?raw';
 import type { Deck } from '../data/decks';
 
@@ -22,6 +25,7 @@ const slideCount = (slidesHtml.match(/class="slide[\s"]/g) ?? []).length;
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>{deck.pageTitle}</title>
+    <ThemeInit />
     <style is:inline set:html={deckCss}></style>
     <script is:inline set:html={deckRuntime}></script>
   </head>
@@ -32,6 +36,9 @@ const slideCount = (slidesHtml.match(/class="slide[\s"]/g) ?? []).length;
         <span>{deck.title}</span>
       </div>
       <div class="deck-header-right">
+        <button type="button" class="nav-btn deck-theme-btn" onclick="toggleTheme()" aria-label="테마 전환">
+          <span class="deck-theme-dark">🌙</span><span class="deck-theme-light">☀️</span>
+        </button>
         <a href="/learn/foundations/cs" class="nav-btn deck-back">◀ CS 스터디 노트</a>
         <div class="slide-progress" id="slideIndicator">Slide 1 / {slideCount}</div>
       </div>

@@ -12,20 +12,20 @@
     <div class="theory-grid">
         <div class="diagram-card">
             <!-- Part 02 연계 브릿지: 물리 메모리 직접 접근의 3대 위험 -->
-            <div style="width: 100%; max-width: 440px; background: rgba(244, 63, 94, 0.08); border: 1px solid rgba(244, 63, 94, 0.35); border-radius: 8px; padding: 8px 12px;">
+            <div style="width: 100%; max-width: 440px; background: color-mix(in srgb, var(--d-rose) 8%, transparent); border: 1px solid color-mix(in srgb, var(--d-rose) 35%, transparent); border-radius: 8px; padding: 8px 12px;">
                 <div style="font-size: 0.78rem; font-weight: 800; color: var(--accent-rose); margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
                     <span>⚠️ [Part 02 연계] 물리 메모리 직접 접근 시 3대 위험</span>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; font-size: 0.72rem; text-align: center;">
-                    <div style="background: rgba(0,0,0,0.35); padding: 5px; border-radius: 4px; border: 1px solid rgba(244, 63, 94, 0.2);">
+                    <div style="background: color-mix(in srgb, var(--d-shade) 35%, transparent); padding: 5px; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--d-rose) 20%, transparent);">
                         <b style="color: var(--accent-rose);">1. 주소 충돌</b><br>
                         <span style="color: var(--text-sub); font-size: 0.68rem;">동일 주소 경합 불가</span>
                     </div>
-                    <div style="background: rgba(0,0,0,0.35); padding: 5px; border-radius: 4px; border: 1px solid rgba(244, 63, 94, 0.2);">
+                    <div style="background: color-mix(in srgb, var(--d-shade) 35%, transparent); padding: 5px; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--d-rose) 20%, transparent);">
                         <b style="color: var(--accent-rose);">2. 메모리 침범</b><br>
                         <span style="color: var(--text-sub); font-size: 0.68rem;">타 프로세스/커널 오염</span>
                     </div>
-                    <div style="background: rgba(0,0,0,0.35); padding: 5px; border-radius: 4px; border: 1px solid rgba(244, 63, 94, 0.2);">
+                    <div style="background: color-mix(in srgb, var(--d-shade) 35%, transparent); padding: 5px; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--d-rose) 20%, transparent);">
                         <b style="color: var(--accent-rose);">3. 용량 한계</b><br>
                         <span style="color: var(--text-sub); font-size: 0.68rem;">물리 RAM 크기 종속</span>
                     </div>
@@ -49,7 +49,7 @@
                 </div>
             </div>
 
-            <div style="width: 100%; max-width: 440px; background: rgba(74, 222, 128, 0.08); border: 1.5px solid var(--accent-green); border-radius: 8px; padding: 8px 12px; text-align: center;">
+            <div style="width: 100%; max-width: 440px; background: color-mix(in srgb, var(--d-green) 8%, transparent); border: 1.5px solid var(--accent-green); border-radius: 8px; padding: 8px 12px; text-align: center;">
                 <span style="font-size: 0.78rem; font-weight: 800; color: var(--accent-green);">물리 메모리 (Physical RAM) 프레임 분리</span>
                 <div style="display: flex; justify-content: space-around; margin-top: 6px; font-size: 0.76rem;">
                     <span>A의 물리 주소: <span class="val-card">Frame 2</span> <span class="addr-chip addr-pa">@2120</span></span>
@@ -106,7 +106,7 @@
                     <span class="addr-chip addr-va">@5120</span>
                     <span>➔ [Page 5] + [Offset 120]</span>
                 </div>
-                <div class="mapping-flow-row" style="background: rgba(245, 158, 11, 0.08); border-left: 3px solid var(--accent-amber);">
+                <div class="mapping-flow-row" style="background: color-mix(in srgb, var(--d-amber) 8%, transparent); border-left: 3px solid var(--accent-amber);">
                     <span>페이지 테이블 (Page Table)</span>
                     <span class="val-card">VPN 5 ➔ PFN 2</span>
                     <span style="color: var(--accent-amber); font-weight: 700;">물리 Frame 2 매핑</span>
@@ -118,7 +118,7 @@
                 </div>
             </div>
 
-            <div style="width: 100%; max-width: 440px; background: rgba(61, 220, 247, 0.08); border: 1px solid var(--accent-blue); border-radius: 8px; padding: 10px; font-size: 0.8rem; text-align: center; line-height: 1.5;">
+            <div style="width: 100%; max-width: 440px; background: color-mix(in srgb, var(--d-blue) 8%, transparent); border: 1px solid var(--accent-blue); border-radius: 8px; padding: 10px; font-size: 0.8rem; text-align: center; line-height: 1.5;">
                 <span style="color: var(--accent-blue); font-weight: 800;">10진수 주소 변환 공식 (Page Size = 1,000B)</span><br>
                 <code>VA = (VPN × 1,000) + Offset</code> ➔ <code>PA = (PFN × 1,000) + Offset</code><br>
                 <span style="color: var(--accent-blue); font-weight: 700;">★ 오프셋(Offset) 불변 원리:</span><br>
@@ -172,7 +172,7 @@
     <div class="theory-grid">
         <div class="diagram-card">
             <!-- 2중 메모리 접근 병목 카드 -->
-            <div style="width: 100%; max-width: 440px; background: rgba(245, 158, 11, 0.08); border: 1.5px solid rgba(245, 158, 11, 0.4); border-radius: 8px; padding: 8px 12px;">
+            <div style="width: 100%; max-width: 440px; background: color-mix(in srgb, var(--d-amber) 8%, transparent); border: 1.5px solid color-mix(in srgb, var(--d-amber) 40%, transparent); border-radius: 8px; padding: 8px 12px;">
                 <div style="font-size: 0.78rem; font-weight: 800; color: var(--accent-amber); margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
                     <span>⚠️ 2중 메모리 접근 병목 (Double Memory Access Problem)</span>
                 </div>
@@ -183,15 +183,15 @@
 
             <!-- 주소 변환 경로 순위 -->
             <div style="display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 440px;">
-                <div style="background: rgba(74, 222, 128, 0.1); border: 1.5px solid var(--accent-green); border-radius: 8px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem;">
+                <div style="background: color-mix(in srgb, var(--d-green) 10%, transparent); border: 1.5px solid var(--accent-green); border-radius: 8px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem;">
                     <span>1순위: MMU 내부 TLB 캐시 조회</span>
                     <span style="color: var(--accent-green); font-weight: 800;">0.5ns (TLB Hit, SRAM 고속)</span>
                 </div>
-                <div style="background: rgba(245, 158, 11, 0.1); border: 1.5px solid var(--accent-amber); border-radius: 8px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem;">
+                <div style="background: color-mix(in srgb, var(--d-amber) 10%, transparent); border: 1.5px solid var(--accent-amber); border-radius: 8px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem;">
                     <span>2순위: RAM 페이지 테이블 순회 (Table Walk)</span>
                     <span style="color: var(--accent-amber); font-weight: 800;">~100ns (DRAM 참조)</span>
                 </div>
-                <div style="background: rgba(244, 63, 94, 0.1); border: 1.5px solid var(--accent-rose); border-radius: 8px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem;">
+                <div style="background: color-mix(in srgb, var(--d-rose) 10%, transparent); border: 1.5px solid var(--accent-rose); border-radius: 8px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem;">
                     <span>3순위: 물리 메모리 미할당 감지 (Valid=0)</span>
                     <span style="color: var(--accent-rose); font-weight: 800;">Page Fault 예외 발동</span>
                 </div>
@@ -262,14 +262,14 @@
                 </div>
             </div>
 
-            <div style="background: #0d111d; border: 1px solid var(--card-border); border-radius: 8px; padding: 8px 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 0.78rem;">
+            <div style="background: var(--d-sunken); border: 1px solid var(--card-border); border-radius: 8px; padding: 8px 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 0.78rem;">
                 <div>가상 주소: <span class="addr-chip addr-va" id="hud-va">@5120</span></div>
                 <div>TLB 캐시: <span id="hud-tlb" style="color:var(--accent-amber); font-weight:700;">조회 대기</span></div>
                 <div>페이지 번호: <span class="val-card" id="hud-vpn">Page 5</span></div>
                 <div>물리 주소: <span class="addr-chip addr-pa" id="hud-pa">대기 중...</span></div>
             </div>
 
-            <div style="background: rgba(18, 20, 30, 0.85); border: 1px solid var(--card-border); border-radius: 8px; padding: 10px; font-size: 0.82rem; line-height: 1.5; min-height: 54px;">
+            <div style="background: color-mix(in srgb, var(--d-surface) 85%, transparent); border: 1px solid var(--card-border); border-radius: 8px; padding: 10px; font-size: 0.82rem; line-height: 1.5; min-height: 54px;">
                 <p id="sim-desc">
                     [다음 단계] 또는 [Enter]를 눌러 주소 변환 과정을 관찰하세요.
                 </p>
@@ -285,22 +285,22 @@
 
         <!-- 4단 하드웨어 데이터패스 스테이지 -->
         <div class="paging-stage" id="paging-stage">
-            <div style="display: flex; justify-content: space-between; align-items: center; background: #0d111d; border: 1px solid rgba(169, 139, 250, 0.35); border-radius: 6px; padding: 6px 12px;" id="box-va">
+            <div style="display: flex; justify-content: space-between; align-items: center; background: var(--d-sunken); border: 1px solid color-mix(in srgb, var(--d-purple) 35%, transparent); border-radius: 6px; padding: 6px 12px;" id="box-va">
                 <span style="font-size: 0.76rem; font-weight: 700; color: var(--accent-purple);">1. CPU 가상 주소 요청 (VA)</span>
                 <span id="stage-va-val"><span class="addr-chip addr-va">@5120</span></span>
             </div>
 
-            <div style="display: flex; justify-content: space-between; align-items: center; background: #0d111d; border: 1px solid rgba(61, 220, 247, 0.35); border-radius: 6px; padding: 6px 12px;" id="box-tlb">
+            <div style="display: flex; justify-content: space-between; align-items: center; background: var(--d-sunken); border: 1px solid color-mix(in srgb, var(--d-blue) 35%, transparent); border-radius: 6px; padding: 6px 12px;" id="box-tlb">
                 <span style="font-size: 0.76rem; font-weight: 700; color: var(--accent-blue);">2. MMU TLB 고속 캐시 (0.5ns SRAM)</span>
                 <span class="val-card" id="stage-tlb-val">조회 대기 (비어있음)</span>
             </div>
 
-            <div style="display: flex; justify-content: space-between; align-items: center; background: #0d111d; border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 6px; padding: 6px 12px;" id="box-table">
+            <div style="display: flex; justify-content: space-between; align-items: center; background: var(--d-sunken); border: 1px solid color-mix(in srgb, var(--d-amber) 35%, transparent); border-radius: 6px; padding: 6px 12px;" id="box-table">
                 <span style="font-size: 0.76rem; font-weight: 700; color: var(--accent-amber);">3. RAM 페이지 테이블 순회 (Table Walk ~100ns)</span>
                 <span class="val-card" id="stage-table-val">Page 5 ➔ Frame 2</span>
             </div>
 
-            <div style="display: flex; justify-content: space-between; align-items: center; background: #0d111d; border: 1px solid rgba(74, 222, 128, 0.35); border-radius: 6px; padding: 6px 12px;" id="box-pa">
+            <div style="display: flex; justify-content: space-between; align-items: center; background: var(--d-sunken); border: 1px solid color-mix(in srgb, var(--d-green) 35%, transparent); border-radius: 6px; padding: 6px 12px;" id="box-pa">
                 <span style="font-size: 0.76rem; font-weight: 700; color: var(--accent-green);">4. 물리 메모리 RAM 프레임 (PA)</span>
                 <span id="stage-pa-val"><span class="addr-chip addr-pa">대기 중</span></span>
             </div>

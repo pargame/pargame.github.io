@@ -1,0 +1,58 @@
+:root,
+[data-theme="dark"] {
+  --d-bg: var(--bg);
+  --d-surface: var(--surface-1);
+  --d-sunken: hsl(232, 32%, 4.5%);
+  --d-border: var(--surface-3);
+  --d-text-1: var(--text-1);
+  --d-text-2: var(--text-2);
+  --d-text-3: var(--text-3);
+  --d-muted: hsl(226, 10%, 50%);
+  --d-ink: #ffffff;
+  --d-shade: #000000;
+  --d-on-accent: #000000;
+
+  --d-blue: #3ddcf7;
+  --d-indigo: #3b82f6;
+  --d-green: #4ade80;
+  --d-emerald: #10b981;
+  --d-amber: #f59e0b;
+  --d-rose: #f43f5e;
+  --d-purple: #a98bfa;
+  --d-violet: #8b5cf6;
+  --d-pink: #ec4899;
+
+  --syn-keyword: #ff7b72;
+  --syn-const: #79c0ff;
+  --syn-func: #d2a8ff;
+  --syn-comment: #8b949e;
+}
+
+[data-theme="light"] {
+  --d-bg: var(--bg);
+  --d-surface: var(--surface-1);
+  --d-sunken: hsl(220, 22%, 95%);
+  --d-border: hsl(220, 16%, 86%);
+  --d-text-1: var(--text-1);
+  --d-text-2: var(--text-2);
+  --d-text-3: var(--text-3);
+  --d-muted: hsl(228, 9%, 45%);
+  --d-ink: hsl(228, 30%, 12%);
+  --d-shade: hsl(225, 30%, 72%);
+  --d-on-accent: #ffffff;
+
+  --d-blue: hsl(197, 95%, 29%);
+  --d-indigo: hsl(221, 75%, 48%);
+  --d-green: hsl(145, 63%, 30%);
+  --d-emerald: hsl(160, 84%, 27%);
+  --d-amber: hsl(30, 95%, 31%);
+  --d-rose: hsl(350, 78%, 41%);
+  --d-purple: hsl(258, 60%, 52%);
+  --d-violet: hsl(262, 70%, 50%);
+  --d-pink: hsl(330, 75%, 45%);
+
+  --syn-keyword: #cf222e;
+  --syn-const: #0550ae;
+  --syn-func: #8250df;
+  --syn-comment: #6e7781;
+}

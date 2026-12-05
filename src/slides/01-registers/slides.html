@@ -2,7 +2,7 @@
 <div class="slide active" id="slide-1">
     <h1 class="slide-title">1. 프로세스와 CPU 하드웨어의 관계</h1>
     <p class="slide-subtitle" style="margin-bottom: 8px;">운영체제가 부여한 거대한 가상 메모리(128TB)와 CPU 코어가 독점하는 초고속 레지스터 세트(256B)</p>
-    <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 6px; padding: 4px 12px; margin-bottom: 12px; font-size: 0.82rem; color: var(--accent-blue); width: fit-content;">
+    <div style="display: inline-flex; align-items: center; gap: 6px; background: color-mix(in srgb, var(--d-blue) 10%, transparent); border: 1px solid color-mix(in srgb, var(--d-blue) 30%, transparent); border-radius: 6px; padding: 4px 12px; margin-bottom: 12px; font-size: 0.82rem; color: var(--accent-blue); width: fit-content;">
         <span>💡 <b>10진수 교육용 주소 모델:</b> 64비트 16진수 대신 원리 이해를 위해 @1000, @8000 등 10진수 주소를 적용했습니다</span>
     </div>
     
@@ -50,7 +50,7 @@
                 <p style="margin-bottom: 12px; line-height: 1.6;">
                     CPU 코어 내부에 물리적으로 내장된 <b>단 32개의 64비트 메모지</b>입니다. 스레드가 코어에서 실행되는 동안 오직 그 스레드만 독점합니다.
                 </p>
-                <div class="reg-box" style="border-left: 4px solid var(--accent-blue); padding: 12px; margin-bottom: 12px; background: rgba(15, 23, 42, 0.7);">
+                <div class="reg-box" style="border-left: 4px solid var(--accent-blue); padding: 12px; margin-bottom: 12px; background: color-mix(in srgb, var(--d-bg) 70%, transparent);">
                     <div style="font-size: 0.88rem; font-weight: 700; color: var(--accent-blue); margin-bottom: 6px;">
                         코어 활성 레지스터 뱅크 (총 256 바이트 남짓)
                     </div>
@@ -82,11 +82,11 @@
         </div>
         <div class="card-content" style="font-size: 0.88rem; line-height: 1.6; padding: 0;">
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
-                <div style="background: rgba(15, 23, 42, 0.6); padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border-subtle);">
+                <div style="background: color-mix(in srgb, var(--d-bg) 60%, transparent); padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border-subtle);">
                     <b style="color: var(--accent-rose);">1. 기존 스레드 일시 중단 (Save):</b><br>
                     CPU 코어의 32개 물리 레지스터 값을 해당 스레드의 RAM 스택/TCB 메모리로 그대로 복사해 백업합니다.
                 </div>
-                <div style="background: rgba(15, 23, 42, 0.6); padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border-subtle);">
+                <div style="background: color-mix(in srgb, var(--d-bg) 60%, transparent); padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border-subtle);">
                     <b style="color: var(--accent-green);">2. 새 스레드 코어 안착 (Restore):</b><br>
                     새 스레드가 과거에 백업해 두었던 레지스터 값들을 코어로 로드하고, PC가 가리키는 지점부터 즉시 실행을 재개합니다.
                 </div>
@@ -203,7 +203,7 @@
     </div>
 
     <!-- Hardware Bit Slicer Diagram (Static & Clear) -->
-    <div class="card" style="margin-top: 18px; border: 1px solid rgba(56, 189, 248, 0.3);">
+    <div class="card" style="margin-top: 18px; border: 1px solid color-mix(in srgb, var(--d-blue) 30%, transparent);">
         <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
             <div style="display: flex; align-items: center; gap: 8px;">
                 <span style="font-size: 1.1rem;">🔬</span>
@@ -217,7 +217,7 @@
         </div>
         <div class="card-content" style="padding-top: 10px;">
             <!-- Visual Bit Register Diagram -->
-            <div style="background: #020617; border: 1px solid var(--card-border); border-radius: 8px; padding: 14px; margin-bottom: 12px;">
+            <div style="background: var(--d-sunken); border: 1px solid var(--card-border); border-radius: 8px; padding: 14px; margin-bottom: 12px;">
                 <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-sub); font-family: monospace; margin-bottom: 6px;">
                     <span>Bit 63</span>
                     <span>Bit 32</span>
@@ -226,7 +226,7 @@
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                     <!-- Upper 32-bits [63:32] -->
-                    <div style="background: rgba(56, 189, 248, 0.08); border: 2px dashed rgba(56, 189, 248, 0.35); border-radius: 6px; padding: 10px; text-align: center;">
+                    <div style="background: color-mix(in srgb, var(--d-blue) 8%, transparent); border: 2px dashed color-mix(in srgb, var(--d-blue) 35%, transparent); border-radius: 6px; padding: 10px; text-align: center;">
                         <div style="font-size: 0.8rem; font-weight: 700; color: var(--text-sub);">
                             상위 32비트 [63:32] (Upper 4B)
                         </div>
@@ -235,7 +235,7 @@
                         </div>
                     </div>
                     <!-- Lower 32-bits [31:0] -->
-                    <div style="background: rgba(74, 222, 128, 0.15); border: 2px solid var(--accent-green); border-radius: 6px; padding: 10px; text-align: center;">
+                    <div style="background: color-mix(in srgb, var(--d-green) 15%, transparent); border: 2px solid var(--accent-green); border-radius: 6px; padding: 10px; text-align: center;">
                         <div style="font-size: 0.8rem; font-weight: 700; color: var(--accent-green);">
                             하위 32비트 [31:0] (W0: 4B)
                         </div>
@@ -253,7 +253,7 @@
             </div>
 
             <!-- Explanatory text -->
-            <div style="background: rgba(30, 41, 59, 0.4); border-radius: 6px; padding: 10px 14px; font-size: 0.88rem; line-height: 1.6;">
+            <div style="background: color-mix(in srgb, var(--d-surface) 40%, transparent); border-radius: 6px; padding: 10px 14px; font-size: 0.88rem; line-height: 1.6;">
                 💡 <b>물리 하드웨어의 원리:</b> W0는 별개의 회로가 아니라 <b>X0 레지스터의 하위 32가닥 구리선</b>을 부르는 이름입니다.<br>
                 ARM64 하드웨어 규칙에 따라 `mov w0, #5`처럼 W 레지스터에 값을 쓰면, <b>상위 32비트는 자동으로 0으로 지워집니다(Zero-extension).</b>
             </div>
@@ -340,11 +340,11 @@
             <div class="state-panel" style="padding: 12px 14px;">
                 <div class="state-panel-title">스택 메모리 프레임 [SP 오프셋]</div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                    <div class="reg-box" id="stack-slot-sp8" style="background: rgba(30, 41, 59, 0.4);">
+                    <div class="reg-box" id="stack-slot-sp8" style="background: color-mix(in srgb, var(--d-surface) 40%, transparent);">
                         <div><span style="font-size: 0.78rem; color: var(--text-sub);">[SP, #8]</span> <b style="font-size: 0.85rem;">결과값 보관</b></div>
                         <span id="slot-sp8-val" class="addr-chip addr-stack" style="background:transparent; border-style:dashed; color:var(--text-sub);">(비어있음 @8008)</span>
                     </div>
-                    <div class="reg-box" id="stack-slot-sp0" style="background: rgba(30, 41, 59, 0.4);">
+                    <div class="reg-box" id="stack-slot-sp0" style="background: color-mix(in srgb, var(--d-surface) 40%, transparent);">
                         <div><span style="font-size: 0.78rem; color: var(--text-sub);">[SP, #0]</span> <b style="font-size: 0.85rem;">호출자 프레임</b></div>
                         <span id="slot-sp0-val" class="addr-chip addr-stack">⬇️ @8000</span>
                     </div>
@@ -379,7 +379,7 @@
         </div>
 
         <!-- Floating Packet for Slide 5 -->
-        <div class="floating-packet" id="sim-packet" style="background: var(--accent-green); color: #020617;">
+        <div class="floating-packet" id="sim-packet" style="background: var(--accent-green); color: var(--d-sunken);">
             5
         </div>
     </div>

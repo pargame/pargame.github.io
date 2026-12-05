@@ -1,19 +1,19 @@
 :root {
-    --bg-color: #0b0d14;
-    --card-bg: #12141e;
-    --card-border: #222636;
-    --accent-blue: #3ddcf7;
-    --accent-green: #4ade80;
-    --accent-amber: #f59e0b;
-    --accent-rose: #f43f5e;
-    --accent-purple: #a98bfa;
-    --text-main: #ebeef5;
-    --text-sub: #82889a;
-    --code-bg: #07090e;
-    --glow-blue: rgba(61, 220, 247, 0.35);
-    --glow-green: rgba(74, 222, 128, 0.35);
-    --glow-amber: rgba(245, 158, 11, 0.35);
-    --glow-purple: rgba(169, 139, 250, 0.35);
+    --bg-color: var(--d-bg);
+    --card-bg: var(--d-surface);
+    --card-border: var(--d-border);
+    --accent-blue: var(--d-blue);
+    --accent-green: var(--d-green);
+    --accent-amber: var(--d-amber);
+    --accent-rose: var(--d-rose);
+    --accent-purple: var(--d-purple);
+    --text-main: var(--d-text-1);
+    --text-sub: var(--d-text-3);
+    --code-bg: var(--d-sunken);
+    --glow-blue: color-mix(in srgb, var(--d-blue) 35%, transparent);
+    --glow-green: color-mix(in srgb, var(--d-green) 35%, transparent);
+    --glow-amber: color-mix(in srgb, var(--d-amber) 35%, transparent);
+    --glow-purple: color-mix(in srgb, var(--d-purple) 35%, transparent);
 }
 
 * {
@@ -39,7 +39,7 @@ header {
     justify-content: space-between;
     align-items: center;
     border-bottom: 1px solid var(--card-border);
-    background: rgba(11, 13, 20, 0.85);
+    background: color-mix(in srgb, var(--d-bg) 85%, transparent);
     backdrop-filter: blur(10px);
     z-index: 100;
 }
@@ -89,7 +89,7 @@ header {
     border: 1px solid var(--card-border);
     border-radius: 14px;
     padding: 18px 26px;
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 25px 50px -12px color-mix(in srgb, var(--d-shade) 60%, transparent);
     animation: fadeIn 0.25s ease-out;
     position: relative;
     overflow-y: auto;
@@ -158,7 +158,7 @@ header {
 }
 
 .concept-box {
-    background: rgba(18, 20, 30, 0.7);
+    background: color-mix(in srgb, var(--d-surface) 70%, transparent);
     border: 1px solid var(--card-border);
     border-radius: 8px;
     padding: 11px 15px;
@@ -176,8 +176,8 @@ header {
     gap: 6px;
     padding: 3px 8px;
     border-radius: 6px;
-    background: rgba(61, 220, 247, 0.12);
-    border: 1px solid rgba(61, 220, 247, 0.3);
+    background: color-mix(in srgb, var(--d-blue) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--d-blue) 30%, transparent);
     color: var(--accent-blue);
     font-weight: 700;
     font-size: 0.75rem;
@@ -223,16 +223,16 @@ header {
     letter-spacing: 0.4px;
 }
 .addr-code {
-    background: rgba(244, 63, 94, 0.15);
+    background: color-mix(in srgb, var(--d-rose) 15%, transparent);
     color: var(--accent-rose);
-    border: 1.5px solid rgba(244, 63, 94, 0.55);
+    border: 1.5px solid color-mix(in srgb, var(--d-rose) 55%, transparent);
 }
 
 .val-card {
     display: inline-flex;
     align-items: center;
     padding: 2px 7px;
-    background: rgba(255, 255, 255, 0.06);
+    background: color-mix(in srgb, var(--d-ink) 6%, transparent);
     border: 1px solid var(--card-border);
     border-radius: 4px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -249,7 +249,7 @@ header {
     gap: 8px;
     width: 100%;
     max-width: 460px;
-    background: #090c14;
+    background: var(--d-sunken);
     border: 1px solid var(--card-border);
     border-radius: 10px;
     padding: 12px 14px;
@@ -259,7 +259,7 @@ header {
 .slicer-box {
     width: 100%;
     max-width: 460px;
-    background: #0d111d;
+    background: var(--d-sunken);
     border: 1px solid var(--card-border);
     border-radius: 8px;
     padding: 10px 12px;
@@ -297,29 +297,29 @@ header {
     line-height: 1;
 }
 .bit-opcode {
-    background: rgba(244, 63, 94, 0.22);
+    background: color-mix(in srgb, var(--d-rose) 22%, transparent);
     color: var(--accent-rose);
-    border: 1px solid rgba(244, 63, 94, 0.45);
+    border: 1px solid color-mix(in srgb, var(--d-rose) 45%, transparent);
 }
 .bit-rm {
-    background: rgba(74, 222, 128, 0.22);
+    background: color-mix(in srgb, var(--d-green) 22%, transparent);
     color: var(--accent-green);
-    border: 1px solid rgba(74, 222, 128, 0.45);
+    border: 1px solid color-mix(in srgb, var(--d-green) 45%, transparent);
 }
 .bit-rn {
-    background: rgba(61, 220, 247, 0.22);
+    background: color-mix(in srgb, var(--d-blue) 22%, transparent);
     color: var(--accent-blue);
-    border: 1px solid rgba(61, 220, 247, 0.45);
+    border: 1px solid color-mix(in srgb, var(--d-blue) 45%, transparent);
 }
 .bit-rd {
-    background: rgba(169, 139, 250, 0.22);
+    background: color-mix(in srgb, var(--d-purple) 22%, transparent);
     color: var(--accent-purple);
-    border: 1px solid rgba(169, 139, 250, 0.45);
+    border: 1px solid color-mix(in srgb, var(--d-purple) 45%, transparent);
 }
 .bit-other {
-    background: rgba(255, 255, 255, 0.05);
+    background: color-mix(in srgb, var(--d-ink) 5%, transparent);
     color: var(--text-sub);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid color-mix(in srgb, var(--d-ink) 10%, transparent);
 }
 .slicer-fields {
     display: grid;
@@ -351,7 +351,7 @@ header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: #0d111d;
+    background: var(--d-sunken);
     border: 1px solid var(--card-border);
     border-left: 4px solid var(--accent-blue);
     border-radius: 8px;
@@ -379,7 +379,7 @@ header {
 }
 .latency-track {
     height: 8px;
-    background: rgba(255, 255, 255, 0.05);
+    background: color-mix(in srgb, var(--d-ink) 5%, transparent);
     border-radius: 4px;
     overflow: hidden;
 }
@@ -399,8 +399,8 @@ header {
 }
 
 .anchor-bar {
-    background: rgba(61, 220, 247, 0.08);
-    border: 1px solid rgba(61, 220, 247, 0.25);
+    background: color-mix(in srgb, var(--d-blue) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--d-blue) 25%, transparent);
     border-radius: 8px;
     padding: 6px 12px;
     font-size: 0.8rem;
@@ -440,7 +440,7 @@ header {
     border-color: var(--accent-blue);
 }
 .step-mini-card.current {
-    background: rgba(61, 220, 247, 0.12);
+    background: color-mix(in srgb, var(--d-blue) 12%, transparent);
     border-color: var(--accent-blue);
     font-weight: 700;
 }
@@ -459,7 +459,7 @@ header {
 }
 
 .hw-node {
-    background: #0d111d;
+    background: var(--d-sunken);
     border: 1px solid var(--card-border);
     border-radius: 8px;
     padding: 8px 10px;
@@ -471,7 +471,7 @@ header {
 .hw-node.active-node {
     border-color: var(--accent-blue);
     box-shadow: 0 0 16px var(--glow-blue);
-    background: rgba(61, 220, 247, 0.08);
+    background: color-mix(in srgb, var(--d-blue) 8%, transparent);
 }
 .hw-node-title {
     font-size: 0.7rem;
@@ -489,7 +489,7 @@ header {
     position: absolute;
     padding: 3px 10px;
     background: var(--accent-amber);
-    color: #000;
+    color: var(--d-on-accent);
     font-family: monospace;
     font-size: 0.75rem;
     font-weight: 800;
@@ -498,12 +498,12 @@ header {
     opacity: 0;
     z-index: 100;
     transform: translate(-50%, -50%);
-    box-shadow: 0 0 12px rgba(245, 158, 11, 0.6);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--d-amber) 60%, transparent);
     white-space: nowrap;
 }
 
 .nav-btn {
-    background: rgba(255, 255, 255, 0.08);
+    background: color-mix(in srgb, var(--d-ink) 8%, transparent);
     border: 1px solid var(--card-border);
     color: var(--text-main);
     padding: 6px 14px;
@@ -517,7 +517,7 @@ header {
     transition: all 0.15s;
 }
 .nav-btn:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.15);
+    background: color-mix(in srgb, var(--d-ink) 15%, transparent);
     border-color: var(--accent-blue);
 }
 .nav-btn:disabled {
@@ -531,7 +531,7 @@ footer {
     justify-content: space-between;
     align-items: center;
     border-top: 1px solid var(--card-border);
-    background: rgba(11, 13, 20, 0.85);
+    background: color-mix(in srgb, var(--d-bg) 85%, transparent);
     z-index: 100;
 }
 

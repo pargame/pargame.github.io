@@ -79,7 +79,7 @@
                 </div>
             </div>
 
-            <div style="width: 100%; max-width: 480px; background: rgba(255,255,255,0.02); border: 1px solid var(--card-border); border-radius: 6px; padding: 6px 10px; font-size: 0.72rem; color: var(--text-sub); display: flex; justify-content: space-between;">
+            <div style="width: 100%; max-width: 480px; background: color-mix(in srgb, var(--d-ink) 2%, transparent); border: 1px solid var(--card-border); border-radius: 6px; padding: 6px 10px; font-size: 0.72rem; color: var(--text-sub); display: flex; justify-content: space-between;">
                 <span>개별 지연시간 (Latency): 동일</span>
                 <b style="color: var(--accent-green);">단위시간 처리량 (Throughput): 최대 N배 폭증</b>
             </div>
@@ -164,7 +164,7 @@
                 </div>
 
                 <!-- Latch details -->
-                <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--card-border); border-radius: 6px; padding: 10px; font-size: 0.72rem; line-height: 1.45;">
+                <div style="background: color-mix(in srgb, var(--d-ink) 3%, transparent); border: 1px solid var(--card-border); border-radius: 6px; padding: 10px; font-size: 0.72rem; line-height: 1.45;">
                     <div style="color: var(--text-main); font-weight: 700; margin-bottom: 4px;">🛡️ 파이프라인 레지스터(Pipeline Registers)의 핵심 책무</div>
                     <div style="color: var(--text-sub);">
                         • 스테이지 사이에 배치된 <span class="val-card">IF/ID</span>, <span class="val-card">ID/EX</span>, <span class="val-card">EX/MEM</span>, <span class="val-card">MEM/WB</span> 레지스터<br>

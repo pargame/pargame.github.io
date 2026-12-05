@@ -1,19 +1,19 @@
 :root {
-    --bg-color: #0b0d14;
-    --card-bg: #12141e;
-    --card-border: #222636;
-    --accent-blue: #3ddcf7;
-    --accent-green: #4ade80;
-    --accent-amber: #f59e0b;
-    --accent-rose: #f43f5e;
-    --accent-purple: #a98bfa;
-    --text-main: #ebeef5;
-    --text-sub: #82889a;
-    --code-bg: #07090e;
-    --glow-blue: rgba(61, 220, 247, 0.35);
-    --glow-green: rgba(74, 222, 128, 0.35);
-    --glow-amber: rgba(245, 158, 11, 0.35);
-    --glow-purple: rgba(169, 139, 250, 0.35);
+    --bg-color: var(--d-bg);
+    --card-bg: var(--d-surface);
+    --card-border: var(--d-border);
+    --accent-blue: var(--d-blue);
+    --accent-green: var(--d-green);
+    --accent-amber: var(--d-amber);
+    --accent-rose: var(--d-rose);
+    --accent-purple: var(--d-purple);
+    --text-main: var(--d-text-1);
+    --text-sub: var(--d-text-3);
+    --code-bg: var(--d-sunken);
+    --glow-blue: color-mix(in srgb, var(--d-blue) 35%, transparent);
+    --glow-green: color-mix(in srgb, var(--d-green) 35%, transparent);
+    --glow-amber: color-mix(in srgb, var(--d-amber) 35%, transparent);
+    --glow-purple: color-mix(in srgb, var(--d-purple) 35%, transparent);
 }
 
 * {
@@ -39,7 +39,7 @@ header {
     justify-content: space-between;
     align-items: center;
     border-bottom: 1px solid var(--card-border);
-    background: rgba(11, 13, 20, 0.85);
+    background: color-mix(in srgb, var(--d-bg) 85%, transparent);
     backdrop-filter: blur(10px);
     z-index: 100;
 }
@@ -89,7 +89,7 @@ header {
     border: 1px solid var(--card-border);
     border-radius: 14px;
     padding: 16px 24px;
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 25px 50px -12px color-mix(in srgb, var(--d-shade) 60%, transparent);
     animation: fadeIn 0.25s ease-out;
     position: relative;
     overflow-y: auto;
@@ -158,7 +158,7 @@ header {
 }
 
 .concept-box {
-    background: rgba(18, 20, 30, 0.7);
+    background: color-mix(in srgb, var(--d-surface) 70%, transparent);
     border: 1px solid var(--card-border);
     border-radius: 8px;
     padding: 10px 14px;
@@ -176,8 +176,8 @@ header {
     gap: 6px;
     padding: 2px 7px;
     border-radius: 5px;
-    background: rgba(61, 220, 247, 0.12);
-    border: 1px solid rgba(61, 220, 247, 0.3);
+    background: color-mix(in srgb, var(--d-blue) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--d-blue) 30%, transparent);
     color: var(--accent-blue);
     font-weight: 700;
     font-size: 0.74rem;
@@ -214,21 +214,21 @@ header {
     letter-spacing: 0.4px;
 }
 .addr-va {
-    background: rgba(169, 139, 250, 0.15);
+    background: color-mix(in srgb, var(--d-purple) 15%, transparent);
     color: var(--accent-purple);
-    border: 1px dashed rgba(169, 139, 250, 0.6);
+    border: 1px dashed color-mix(in srgb, var(--d-purple) 60%, transparent);
 }
 .addr-pa {
-    background: rgba(74, 222, 128, 0.15);
+    background: color-mix(in srgb, var(--d-green) 15%, transparent);
     color: var(--accent-green);
-    border: 1.5px solid rgba(74, 222, 128, 0.6);
+    border: 1.5px solid color-mix(in srgb, var(--d-green) 60%, transparent);
 }
 
 .val-card {
     display: inline-flex;
     align-items: center;
     padding: 2px 7px;
-    background: rgba(255, 255, 255, 0.06);
+    background: color-mix(in srgb, var(--d-ink) 6%, transparent);
     border: 1px solid var(--card-border);
     border-radius: 4px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -245,7 +245,7 @@ header {
     max-width: 440px;
 }
 .space-card {
-    background: #0d111d;
+    background: var(--d-sunken);
     border: 1px solid var(--card-border);
     border-radius: 8px;
     padding: 8px 10px;
@@ -265,7 +265,7 @@ header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: #0d111d;
+    background: var(--d-sunken);
     border: 1px solid var(--card-border);
     border-radius: 8px;
     padding: 7px 12px;
@@ -282,8 +282,8 @@ header {
 }
 
 .anchor-bar {
-    background: rgba(61, 220, 247, 0.08);
-    border: 1px solid rgba(61, 220, 247, 0.25);
+    background: color-mix(in srgb, var(--d-blue) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--d-blue) 25%, transparent);
     border-radius: 8px;
     padding: 6px 12px;
     font-size: 0.8rem;
@@ -308,7 +308,7 @@ header {
     margin-bottom: 4px;
 }
 .btn-scenario {
-    background: rgba(255, 255, 255, 0.05);
+    background: color-mix(in srgb, var(--d-ink) 5%, transparent);
     border: 1px solid var(--card-border);
     color: var(--text-sub);
     padding: 4px 10px;
@@ -323,7 +323,7 @@ header {
     color: var(--text-main);
 }
 .btn-scenario.active {
-    background: rgba(61, 220, 247, 0.15);
+    background: color-mix(in srgb, var(--d-blue) 15%, transparent);
     border-color: var(--accent-blue);
     color: var(--accent-blue);
     font-weight: 800;
@@ -346,7 +346,7 @@ header {
     position: absolute;
     padding: 3px 10px;
     background: var(--accent-amber);
-    color: #000;
+    color: var(--d-on-accent);
     font-family: monospace;
     font-size: 0.75rem;
     font-weight: 800;
@@ -354,11 +354,11 @@ header {
     pointer-events: none;
     opacity: 0;
     z-index: 100;
-    box-shadow: 0 0 12px rgba(245, 158, 11, 0.6);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--d-amber) 60%, transparent);
 }
 
 .nav-btn {
-    background: rgba(255, 255, 255, 0.08);
+    background: color-mix(in srgb, var(--d-ink) 8%, transparent);
     border: 1px solid var(--card-border);
     color: var(--text-main);
     padding: 6px 14px;
@@ -372,7 +372,7 @@ header {
     transition: all 0.15s;
 }
 .nav-btn:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.15);
+    background: color-mix(in srgb, var(--d-ink) 15%, transparent);
     border-color: var(--accent-blue);
 }
 .nav-btn:disabled {
@@ -386,7 +386,7 @@ footer {
     justify-content: space-between;
     align-items: center;
     border-top: 1px solid var(--card-border);
-    background: rgba(11, 13, 20, 0.85);
+    background: color-mix(in srgb, var(--d-bg) 85%, transparent);
     z-index: 100;
 }
 

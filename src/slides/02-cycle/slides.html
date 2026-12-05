@@ -18,11 +18,11 @@
                 </div>
                 
                 <!-- Clock Square Wave SVG with Rising Edge Latch visualization -->
-                <div style="width: 100%; background: #07090e; border-radius: 6px; padding: 6px; border: 1px solid var(--card-border);">
+                <div style="width: 100%; background: var(--d-sunken); border-radius: 6px; padding: 6px; border: 1px solid var(--card-border);">
                     <svg viewBox="0 0 420 80" style="width: 100%; height: auto; display: block;">
                         <!-- Grid Lines -->
-                        <line x1="10" y1="20" x2="410" y2="20" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3,3" />
-                        <line x1="10" y1="55" x2="410" y2="55" stroke="rgba(255,255,255,0.08)" />
+                        <line x1="10" y1="20" x2="410" y2="20" stroke="color-mix(in srgb, var(--d-ink) 8%, transparent)" stroke-dasharray="3,3" />
+                        <line x1="10" y1="55" x2="410" y2="55" stroke="color-mix(in srgb, var(--d-ink) 8%, transparent)" />
                         
                         <!-- High / Low Labels -->
                         <text x="12" y="16" fill="var(--text-sub)" font-size="8" font-family="monospace">HIGH (1.2V)</text>
@@ -124,12 +124,12 @@
                     </div>
 
                     <div class="slicer-fields">
-                        <div class="field-tag" style="background: rgba(244, 63, 94, 0.15); color: var(--accent-rose); border: 1px solid rgba(244, 63, 94, 0.4);">Opcode 8b (0x0B)</div>
-                        <div class="field-tag" style="background: rgba(255, 255, 255, 0.05); color: var(--text-sub); border: 1px solid rgba(255, 255, 255, 0.1);">3b</div>
-                        <div class="field-tag" style="background: rgba(74, 222, 128, 0.15); color: var(--accent-green); border: 1px solid rgba(74, 222, 128, 0.4);">Rm: W2</div>
-                        <div class="field-tag" style="background: rgba(255, 255, 255, 0.05); color: var(--text-sub); border: 1px solid rgba(255, 255, 255, 0.1);">6b</div>
-                        <div class="field-tag" style="background: rgba(61, 220, 247, 0.15); color: var(--accent-blue); border: 1px solid rgba(61, 220, 247, 0.4);">Rn: W1</div>
-                        <div class="field-tag" style="background: rgba(169, 139, 250, 0.15); color: var(--accent-purple); border: 1px solid rgba(169, 139, 250, 0.4);">Rd: W0</div>
+                        <div class="field-tag" style="background: color-mix(in srgb, var(--d-rose) 15%, transparent); color: var(--accent-rose); border: 1px solid color-mix(in srgb, var(--d-rose) 40%, transparent);">Opcode 8b (0x0B)</div>
+                        <div class="field-tag" style="background: color-mix(in srgb, var(--d-ink) 5%, transparent); color: var(--text-sub); border: 1px solid color-mix(in srgb, var(--d-ink) 10%, transparent);">3b</div>
+                        <div class="field-tag" style="background: color-mix(in srgb, var(--d-green) 15%, transparent); color: var(--accent-green); border: 1px solid color-mix(in srgb, var(--d-green) 40%, transparent);">Rm: W2</div>
+                        <div class="field-tag" style="background: color-mix(in srgb, var(--d-ink) 5%, transparent); color: var(--text-sub); border: 1px solid color-mix(in srgb, var(--d-ink) 10%, transparent);">6b</div>
+                        <div class="field-tag" style="background: color-mix(in srgb, var(--d-blue) 15%, transparent); color: var(--accent-blue); border: 1px solid color-mix(in srgb, var(--d-blue) 40%, transparent);">Rn: W1</div>
+                        <div class="field-tag" style="background: color-mix(in srgb, var(--d-purple) 15%, transparent); color: var(--accent-purple); border: 1px solid color-mix(in srgb, var(--d-purple) 40%, transparent);">Rd: W0</div>
                     </div>
                 </div>
 
@@ -263,7 +263,7 @@
         <span class="anchor-tag">[ANCHOR]</span>
         <span id="sim-anchor">대기 중: [다음 단계]를 눌러 4단계 사이클을 시작하세요</span>
         <div style="margin-left: auto; display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-            <span class="val-card" id="sim-clock-meter" style="color: var(--accent-blue); font-size: 0.76rem; border-color: rgba(61, 220, 247, 0.4); font-weight: 700;">
+            <span class="val-card" id="sim-clock-meter" style="color: var(--accent-blue); font-size: 0.76rem; border-color: color-mix(in srgb, var(--d-blue) 40%, transparent); font-weight: 700;">
                 ⚡ CLOCK PULSE: STANDBY
             </span>
             <span class="badge" id="sim-badge">READY</span>
@@ -302,7 +302,7 @@
                 </div>
             </div>
 
-            <div style="background: rgba(18, 20, 30, 0.85); border: 1px solid var(--card-border); border-radius: 8px; padding: 10px; font-size: 0.82rem; line-height: 1.5; min-height: 54px;">
+            <div style="background: color-mix(in srgb, var(--d-surface) 85%, transparent); border: 1px solid var(--card-border); border-radius: 8px; padding: 10px; font-size: 0.82rem; line-height: 1.5; min-height: 54px;">
                 <p id="sim-desc">
                     [다음 단계] 또는 [Enter]를 눌러 하드웨어 데이터 흐름을 한 단계씩 진행하세요.
                 </p>
@@ -343,14 +343,14 @@
             <div class="hw-node" id="node-reg" style="grid-column: span 2;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <span class="hw-node-title">Register File (통합 SRAM 범용 레지스터 세트)</span>
-                    <span style="font-size: 0.68rem; color: var(--accent-purple); font-weight: 700; background: rgba(169, 139, 250, 0.12); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(169, 139, 250, 0.3);">W0 일원화</span>
+                    <span style="font-size: 0.68rem; color: var(--accent-purple); font-weight: 700; background: color-mix(in srgb, var(--d-purple) 12%, transparent); padding: 2px 6px; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--d-purple) 30%, transparent);">W0 일원화</span>
                 </div>
                 <div style="display: flex; gap: 8px; margin-top: 6px;" id="reg-slots">
-                    <div class="val-card" id="slot-w1" style="flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 4px 8px; border-color: rgba(74, 222, 128, 0.4);">
+                    <div class="val-card" id="slot-w1" style="flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 4px 8px; border-color: color-mix(in srgb, var(--d-green) 40%, transparent);">
                         <span style="font-size: 0.65rem; color: var(--text-sub);">Source Rn</span>
                         <span style="font-size: 0.82rem; font-weight: 700; color: var(--accent-green);">W1 = 15</span>
                     </div>
-                    <div class="val-card" id="slot-w2" style="flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 4px 8px; border-color: rgba(61, 220, 247, 0.4);">
+                    <div class="val-card" id="slot-w2" style="flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 4px 8px; border-color: color-mix(in srgb, var(--d-blue) 40%, transparent);">
                         <span style="font-size: 0.65rem; color: var(--text-sub);">Source Rm</span>
                         <span style="font-size: 0.82rem; font-weight: 700; color: var(--accent-blue);">W2 = 27</span>
                     </div>

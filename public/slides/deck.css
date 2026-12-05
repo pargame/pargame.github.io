@@ -58,3 +58,7 @@
   padding: 8px 12px;
   font-size: 0.8rem;
 }
+
+.presentation-container {
+  touch-action: pan-y pinch-zoom;
+}

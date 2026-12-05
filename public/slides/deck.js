@@ -24,6 +24,10 @@ window.addEventListener('touchstart', (e) => {
   touchStart = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
 }, { passive: true });
 
+window.addEventListener('touchcancel', () => {
+  touchStart = null;
+}, { passive: true });
+
 window.addEventListener('touchend', (e) => {
   if (!touchStart) return;
   const dx = e.changedTouches[0].clientX - touchStart.x;

@@ -1,6 +1,7 @@
 ---
 import '../styles/tokens.css';
 import '../styles/slides/deck-theme.css';
+import '../styles/slides/deck-chrome.css';
 import '../styles/slides/deck.css';
 import ThemeInit from '../components/ThemeInit.astro';
 import deckRuntime from '../scripts/deck-runtime.js?raw';
@@ -39,8 +40,10 @@ const slideCount = (slidesHtml.match(/class="slide[\s"]/g) ?? []).length;
         <button type="button" class="nav-btn deck-theme-btn" onclick="toggleTheme()" aria-label="테마 전환">
           <span class="deck-theme-dark">🌙</span><span class="deck-theme-light">☀️</span>
         </button>
-        <a href="/learn/foundations/cs" class="nav-btn deck-back">◀ CS 스터디 노트</a>
-        <div class="slide-progress" id="slideIndicator">Slide 1 / {slideCount}</div>
+        <a href="/learn/foundations/cs" class="nav-btn deck-back" aria-label="CS 스터디 노트로 돌아가기">
+          <span class="deck-back-label">◀ CS 스터디 노트</span><span class="deck-back-short">← 목록</span>
+        </a>
+        <div class="slide-progress deck-progress-full" data-deck-progress="full">Slide 1 / {slideCount}</div>
       </div>
     </header>
 
@@ -49,6 +52,7 @@ const slideCount = (slidesHtml.match(/class="slide[\s"]/g) ?? []).length;
     <footer>
       <button class="nav-btn" id="prevSlideBtn" onclick="prevSlide()" disabled>◀ 이전 슬라이드</button>
       <div class="shortcut-hint" set:html={deck.hint}></div>
+      <div class="slide-progress deck-progress-compact" data-deck-progress="compact">1 / {slideCount}</div>
       <button class="nav-btn" id="nextSlideBtn" onclick="nextSlide()">다음 슬라이드 ▶</button>
     </footer>
 

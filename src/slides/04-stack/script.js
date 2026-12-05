@@ -63,7 +63,6 @@ function updateSlide() {
     document.querySelectorAll('.slide').forEach((s, idx) => {
         s.classList.toggle('active', (idx + 1) === currentSlide);
     });
-    document.getElementById('slideIndicator').innerText = `Slide ${currentSlide} / ${totalSlides}`;
     document.getElementById('prevSlideBtn').disabled = (currentSlide === 1);
     document.getElementById('nextSlideBtn').disabled = (currentSlide === totalSlides);
 

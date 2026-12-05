@@ -1,8 +1,3 @@
-body {
-  height: 100vh;
-  height: 100dvh;
-}
-
 .slide {
   zoom: var(--deck-zoom, 1);
 }
@@ -20,6 +15,17 @@ body {
   text-decoration: none;
   padding: 6px 14px;
   font-size: 0.8rem;
+  white-space: nowrap;
+}
+.deck-back-short,
+.deck-progress-compact,
+.deck-fit .deck-back-label,
+.deck-fit .deck-progress-full {
+  display: none;
+}
+.deck-fit .deck-back-short,
+.deck-fit .deck-progress-compact {
+  display: inline;
 }
 
 .deck-fit .presentation-container {
@@ -51,6 +57,14 @@ body {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.deck-fit header .logo > :last-child {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.2;
+  word-break: keep-all;
 }
 .deck-fit header .badge {
   display: none;

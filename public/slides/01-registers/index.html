@@ -43,19 +43,19 @@
 
         /* Top Header */
         header {
-            padding: 16px 32px;
+            padding: 10px 24px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             border-bottom: 1px solid var(--card-border);
-            background: rgba(15, 23, 42, 0.8);
-            backdrop-filter: blur(8px);
+            background: rgba(11, 13, 20, 0.85);
+            backdrop-filter: blur(10px);
+            z-index: 100;
         }
 
         .logo {
-            font-size: 1.1rem;
+            font-size: 1.05rem;
             font-weight: 700;
-            letter-spacing: -0.5px;
             display: flex;
             align-items: center;
             gap: 10px;
@@ -64,11 +64,12 @@
         .badge {
             background: #0284c7;
             color: white;
-            font-size: 0.75rem;
+            font-size: 0.72rem;
             padding: 3px 8px;
             border-radius: 4px;
             text-transform: uppercase;
             font-weight: 800;
+            letter-spacing: 0.5px;
         }
 
         .slide-progress {
@@ -467,18 +468,15 @@
             transform: translateY(-1px);
         }
     </style>
-    <link rel="stylesheet" href="/slides/deck.css?v=5">
-    <script src="/slides/deck.js?v=5"></script>
+    <link rel="stylesheet" href="/slides/deck.css?v=6">
+    <script src="/slides/deck.js?v=6"></script>
 </head>
 <body>
 
     <header>
         <div class="logo">
-            <a href="/learn/foundations/cs" style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 8px;" title="CS 스터디 노트로 이동">
-                <span style="font-size: 1.1rem;">🏠</span>
-                <span>CPU Hardware Architecture</span>
-            </a>
-            <span class="badge">ARM64 / Apple M4</span>
+            <span class="badge">CORE CS PART 01</span>
+            <span>Process & CPU Register Studio</span>
         </div>
         <div class="deck-header-right">
             <a href="/learn/foundations/cs" class="nav-btn deck-back">◀ CS 스터디 노트</a>

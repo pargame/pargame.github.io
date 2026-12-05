@@ -7,9 +7,9 @@ body {
   zoom: var(--deck-zoom, 1);
 }
 @media (max-height: 940px) { :root { --deck-zoom: 0.9; } }
+@media (max-width: 1100px) { :root { --deck-zoom: 0.82; } }
 @media (max-height: 820px) { :root { --deck-zoom: 0.82; } }
 @media (max-height: 720px) { :root { --deck-zoom: 0.74; } }
-@media (max-width: 1100px) { :root { --deck-zoom: 0.82; } }
 
 .deck-header-right {
   display: flex;
@@ -25,6 +25,11 @@ body {
 .deck-fit .presentation-container {
   padding: 8px;
   overflow: auto;
+  align-items: safe center;
+  justify-content: safe center;
+}
+.deck-fit.deck-measuring .presentation-container {
+  overflow: hidden;
 }
 .deck-fit .slide {
   width: 1100px;
@@ -41,6 +46,10 @@ body {
   font-size: 0.85rem;
   overflow: hidden;
   white-space: nowrap;
+}
+.deck-fit header .logo > * {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
 }
 .deck-fit header .badge {

@@ -19,13 +19,13 @@
 
 .deck-fit .presentation-container {
   padding: 8px;
-  overflow: hidden;
+  overflow: auto;
 }
 .deck-fit .slide {
   width: 1100px;
   max-width: none;
   flex-shrink: 0;
-  max-height: calc(100% / var(--deck-zoom));
+  max-height: none;
 }
 .deck-fit header {
   padding: 10px 12px;
@@ -59,6 +59,15 @@
   font-size: 0.8rem;
 }
 
-.presentation-container {
-  touch-action: pan-y pinch-zoom;
+@media (max-height: 500px) {
+  .deck-fit header {
+    padding: 4px 12px;
+  }
+  .deck-fit footer {
+    padding: 4px 12px;
+  }
+  .deck-fit footer .nav-btn,
+  .deck-fit .deck-back {
+    padding: 4px 10px;
+  }
 }

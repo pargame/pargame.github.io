@@ -2,38 +2,32 @@ const DESIGN_WIDTH = 1100;
 const FIT_BELOW = 900;
 const GUTTER = 16;
 
-function fitDeckToWidth() {
+function fitDeck() {
   const root = document.documentElement;
-  const width = window.innerWidth;
-  if (width < FIT_BELOW) {
-    root.classList.add('deck-fit');
-    root.style.setProperty('--deck-zoom', ((width - GUTTER) / DESIGN_WIDTH).toFixed(4));
-  } else {
+  if (window.innerWidth >= FIT_BELOW) {
     root.classList.remove('deck-fit');
     root.style.removeProperty('--deck-zoom');
+    return;
   }
+  root.classList.add('deck-fit');
+  const slide = document.querySelector('.slide.active');
+  const container = document.querySelector('.presentation-container');
+  if (!slide || !container) return;
+
+  root.style.setProperty('--deck-zoom', '1');
+  const naturalHeight = slide.getBoundingClientRect().height;
+  const availWidth = container.clientWidth - GUTTER;
+  const availHeight = container.clientHeight - GUTTER;
+  const zoom = Math.min(1, availWidth / DESIGN_WIDTH, availHeight / naturalHeight);
+  root.style.setProperty('--deck-zoom', zoom.toFixed(4));
 }
 
-fitDeckToWidth();
-window.addEventListener('resize', fitDeckToWidth);
-
-const SWIPE_MIN_DISTANCE = 50;
-let touchStart = null;
-
-window.addEventListener('touchstart', (e) => {
-  touchStart = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
-}, { passive: true });
-
-window.addEventListener('touchcancel', () => {
-  touchStart = null;
-}, { passive: true });
-
-window.addEventListener('touchend', (e) => {
-  if (!touchStart) return;
-  const dx = e.changedTouches[0].clientX - touchStart.x;
-  const dy = e.changedTouches[0].clientY - touchStart.y;
-  touchStart = null;
-  if (Math.abs(dx) < SWIPE_MIN_DISTANCE || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-  if (dx < 0) window.nextSlide?.();
-  else window.prevSlide?.();
-}, { passive: true });
+document.addEventListener('DOMContentLoaded', () => {
+  fitDeck();
+  const observer = new MutationObserver(fitDeck);
+  document.querySelectorAll('.slide').forEach((slide) => {
+    observer.observe(slide, { attributes: true, attributeFilter: ['class'] });
+  });
+});
+window.addEventListener('load', fitDeck);
+window.addEventListener('resize', fitDeck);

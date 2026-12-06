@@ -1,0 +1,85 @@
+---
+import '../../../styles/projects/hub-design.css';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="NungEngine — 프로젝트 홈"
+  description="자체 크로스플랫폼 RHI 위에 구축하는 데디케이티드 서버 지향 C++20 3D 액션 게임 엔진 프로젝트 홈"
+>
+  <div class="design-hub" style="--theme-dark-d-accent: #f43f5e; --theme-light-d-accent: #be123c">
+    <nav class="design-breadcrumb" aria-label="이동 경로">
+      <a href="/projects">Projects</a>
+      <span>/</span>
+      <span class="current">NungEngine</span>
+    </nav>
+
+    <header class="design-hero">
+      <div class="design-pills">
+        <span class="design-pill status">
+          <span class="design-dot"></span>
+          IN PROGRESS · GAME ENGINE
+        </span>
+        <span class="design-pill private">PUBLIC REPO</span>
+      </div>
+
+      <h1>NungEngine (눙 엔진)</h1>
+      <p class="design-desc">
+        자체 크로스플랫폼 RHI 위에 구축하는 C++20 3D 액션 게임 엔진입니다. 다인전 아케이드 액션을 데디케이티드 서버로 운영하는 것을 목표로, 고정 틱 순수 시뮬레이션과 게임 규칙 데이터 분리를 먼저 확립하고 있습니다.
+      </p>
+
+      <div class="design-tags">
+        <span>#Cpp20</span>
+        <span>#ThinRHI</span>
+        <span>#Metal</span>
+        <span>#DeterministicSim</span>
+        <span>#DedicatedServer</span>
+        <span>#DataDriven</span>
+      </div>
+
+      <div class="design-actions">
+        <a href="/projects" class="design-btn ghost">
+          ← 프로젝트 목록
+        </a>
+        <a
+          href="https://github.com/pargame/NungEngine"
+          class="design-btn ghost"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          GitHub · NungEngine ↗
+        </a>
+        <a href="/projects/semantic-rhi-cube" class="design-btn ghost">
+          ← 선행 · Semantic RHI Cube
+        </a>
+      </div>
+    </header>
+
+    <section class="posts-section">
+      <div class="section-head">
+        <span class="eyebrow">DOCUMENTS IN THIS PROJECT</span>
+        <h2>프로젝트 문서</h2>
+        <p>설계 판단과 검증 과정을 정리한 기술 개발기입니다. 빌드 방법과 설계 규칙 원문은 GitHub 저장소의 README와 docs 폴더에 있습니다.</p>
+      </div>
+
+      <div class="post-cards">
+        <a href="/projects/nungengine/portfolio" class="post-card">
+          <div class="post-top">
+            <span class="post-type">DOC 01 · 기술 개발기</span>
+            <span class="post-arrow">→</span>
+          </div>
+          <h3>데디케이티드 서버 지향 3D 액션 엔진 기술 개발기</h3>
+          <p>
+            시뮬레이션·표현 분리, 저장·복원 해시 검증, 2단계 공정 판정, 0~9단계 의미론적 Thin RHI, 엄격 검증 JSON과 게임 규칙 SSOT를 설계 배경과 검증 결과 중심으로 정리했습니다.
+          </p>
+          <div class="post-tags">
+            <span>#포트폴리오</span>
+            <span>#결정론</span>
+            <span>#ThinRHI</span>
+            <span>#SSOT</span>
+          </div>
+        </a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

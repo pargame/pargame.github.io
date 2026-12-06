@@ -1,0 +1,82 @@
+---
+import '../../../styles/projects/hub-design.css';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="video-lab — 프로젝트 홈"
+  description="Python과 Pillow로 매 프레임을 코드로 그리고 FFmpeg 파이프로 인코딩하는 컴퓨터 구조 해설 영상 렌더링 실험실 프로젝트 홈"
+>
+  <div class="design-hub" style="--theme-dark-d-accent: #fbbf24; --theme-light-d-accent: #b45309">
+    <nav class="design-breadcrumb" aria-label="이동 경로">
+      <a href="/projects">Projects</a>
+      <span>/</span>
+      <span class="current">video-lab</span>
+    </nav>
+
+    <header class="design-hero">
+      <div class="design-pills">
+        <span class="design-pill status">
+          <span class="design-dot"></span>
+          IN PROGRESS · PROCEDURAL VIDEO
+        </span>
+        <span class="design-pill private">PUBLIC REPO</span>
+      </div>
+
+      <h1>video-lab (코드 렌더링 해설 영상 실험실)</h1>
+      <p class="design-desc">
+        영상 편집 도구 없이 Python 스크립트만으로 해설 영상을 만드는 실험 저장소입니다. 반가산기 동작, 원자에서 칩까지의 6단계 줌아웃, 원자 격자에서 FinFET 단면을 거쳐 패키지까지 약 1,000만 배 연속 줌을 매 프레임 Pillow로 그리고, 원시 픽셀을 FFmpeg에 파이프로 전달해 효과음과 함께 1080p 영상으로 인코딩합니다.
+      </p>
+
+      <div class="design-tags">
+        <span>#Python</span>
+        <span>#Pillow</span>
+        <span>#FFmpeg</span>
+        <span>#ProceduralAnimation</span>
+        <span>#SemanticZoom</span>
+        <span>#ComputerArchitecture</span>
+      </div>
+
+      <div class="design-actions">
+        <a href="/projects" class="design-btn ghost">
+          ← 프로젝트 목록
+        </a>
+        <a
+          href="https://github.com/pargame/video-lab"
+          class="design-btn ghost"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          GitHub · video-lab ↗
+        </a>
+      </div>
+    </header>
+
+    <section class="posts-section">
+      <div class="section-head">
+        <span class="eyebrow">DOCUMENTS IN THIS PROJECT</span>
+        <h2>프로젝트 문서</h2>
+        <p>렌더링 파이프라인과 시각화 설계를 정리한 기술 개발기입니다. 스크립트 원문과 렌더링 결과 영상은 GitHub 저장소에 있습니다.</p>
+      </div>
+
+      <div class="post-cards">
+        <a href="/projects/video-lab/portfolio" class="post-card">
+          <div class="post-top">
+            <span class="post-type">DOC 01 · 기술 개발기</span>
+            <span class="post-arrow">→</span>
+          </div>
+          <h3>코드로 그리는 컴퓨터 구조 해설 영상 기술 개발기</h3>
+          <p>
+            시간 함수 기반 프레임 생성과 FFmpeg 원시 파이프 인코딩, 신호 전파 애니메이션, 장면 임베딩 줌 전환, 로그 스케일 시맨틱 줌과 해시 기반 절차적 칩 레이아웃을 실제 스크립트 기준으로 정리했습니다.
+          </p>
+          <div class="post-tags">
+            <span>#포트폴리오</span>
+            <span>#렌더링파이프라인</span>
+            <span>#시맨틱줌</span>
+            <span>#FFmpeg</span>
+          </div>
+        </a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

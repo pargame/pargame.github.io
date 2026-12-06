@@ -1,0 +1,97 @@
+---
+import '../../../styles/projects/hub-design.css';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="WhyNode — 프로젝트 홈"
+  description="소크라테스식 재귀 질문을 무한 캔버스 위 지식 트리로 확장하는 macOS 네이티브 마인드맵 앱 프로젝트 홈"
+>
+  <div class="design-hub" style="--theme-dark-d-accent: #f59e0b; --theme-light-d-accent: #d97706">
+    <nav class="design-breadcrumb" aria-label="이동 경로">
+      <a href="/projects">Projects</a>
+      <span>/</span>
+      <span class="current">WhyNode</span>
+    </nav>
+
+    <header class="design-hero">
+      <div class="design-pills">
+        <span class="design-pill status">
+          <span class="design-dot"></span>
+          COMPLETED · NATIVE APP
+        </span>
+        <span class="design-pill private">PUBLIC REPO</span>
+      </div>
+
+      <h1>WhyNode (와이노드)</h1>
+      <p class="design-desc">
+        소크라테스식 재귀 질문을 무한 캔버스 위 지식 트리로 확장하는 macOS 네이티브 마인드맵 앱입니다.
+      </p>
+
+      <div class="design-tags">
+        <span>#SwiftUI</span>
+        <span>#macOS</span>
+        <span>#Canvas</span>
+        <span>#ForceDirectedGraph</span>
+      </div>
+
+      <div class="design-actions">
+        <a href="/projects" class="design-btn ghost">
+          ← 프로젝트 목록
+        </a>
+        <a
+          href="https://github.com/pargame/whynode"
+          class="design-btn ghost"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          GitHub · whynode ↗
+        </a>
+      </div>
+    </header>
+
+    <section class="posts-section">
+      <div class="section-head">
+        <span class="eyebrow">DOCUMENTS IN THIS PROJECT</span>
+        <h2>프로젝트 문서</h2>
+        <p>기능 명세와 기술 개발기를 확인할 수 있으며, 설치 및 빌드 가이드는 GitHub 저장소의 README에 정리되어 있습니다.</p>
+      </div>
+
+      <div class="post-cards">
+        <a href="/projects/whynode/spec" class="post-card">
+          <div class="post-top">
+            <span class="post-type">DOC 01 · 기능 명세</span>
+            <span class="post-arrow">→</span>
+          </div>
+          <h3>기획 배경과 기능 명세</h3>
+          <p>
+            질문 선택 중심의 탐구 루프, 핵심 인터랙션, 노드 상태 모델, AI 연결 방식과 메시지 규격, 저장 형식을 정리했습니다.
+          </p>
+          <div class="post-tags">
+            <span>#기능명세</span>
+            <span>#UXFlow</span>
+            <span>#ContextPackage</span>
+            <span>#FileFormat</span>
+          </div>
+        </a>
+
+        <a href="/projects/whynode/portfolio" class="post-card">
+          <div class="post-top">
+            <span class="post-type">DOC 02 · 기술 개발기</span>
+            <span class="post-arrow">→</span>
+          </div>
+          <h3>포트폴리오 · 기술 개발기</h3>
+          <p>
+            AI 호출 토큰 절감, 요청 수명 관리, 포스 디렉티드 레이아웃(Force-directed Layout) 안정화, 렌더링 갱신 범위 분리, 스키마 마이그레이션과 보안 점검을 측정 결과와 함께 정리했습니다.
+          </p>
+          <div class="post-tags">
+            <span>#SwiftUI</span>
+            <span>#TokenBudget</span>
+            <span>#ForceLayout</span>
+            <span>#Security</span>
+          </div>
+        </a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

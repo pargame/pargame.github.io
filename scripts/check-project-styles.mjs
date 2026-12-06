@@ -8,7 +8,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, resolve, relative } from 'node:path';
 
 const root = resolve(dirname(new URL(import.meta.url).pathname), '..');
-const pagesDir = join(root, 'src/pages/learn/projects');
+const pagesDir = join(root, 'src/pages/projects');
 const sharedDir = join(root, 'src/styles/projects');
 
 function walk(dir) {

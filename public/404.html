@@ -9,6 +9,9 @@
       if (p === '/MyBlog' || p.indexOf('/MyBlog/') === 0) {
         var next = p.replace(/^\/MyBlog(\/|$)/, '/MyBlog-legacy$1') + location.search + location.hash;
         location.replace(location.origin + next);
+      } else if (p === '/learn/projects' || p.indexOf('/learn/projects/') === 0) {
+        var nextProj = p.replace(/^\/learn\/projects(\/|$)/, '/projects$1') + location.search + location.hash;
+        location.replace(location.origin + nextProj);
       }
     })();
   </script>

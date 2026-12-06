@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEON BEAT 4K</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <section id="menu-screen" class="screen active">
+      <header class="top-bar">
+        <div class="brand">
+          <span class="brand-badge">4K</span>
+          <div>
+            <h1>NEON BEAT</h1>
+            <p class="subtitle">Web Audio 4-Key Rhythm Game</p>
+          </div>
+        </div>
+        <div class="key-hints">
+          <span><kbd>D</kbd><kbd>F</kbd><kbd>J</kbd><kbd>K</kbd> PLAY</span>
+          <span><kbd>ESC</kbd> PAUSE</span>
+          <span><kbd>R</kbd> RETRY</span>
+        </div>
+      </header>
+
+      <main class="menu-grid">
+        <section class="panel songs-panel">
+          <div class="panel-head">
+            <h2>SELECT TRACK</h2>
+            <div class="diff-toggle" role="group" aria-label="Difficulty">
+              <button class="diff-btn active" data-diff="normal">NORMAL</button>
+              <button class="diff-btn" data-diff="hard">HARD</button>
+            </div>
+          </div>
+
+          <div id="song-list" class="song-list"></div>
+
+          <div id="upload-zone" class="upload-zone" tabindex="0">
+            <input id="audio-file-input" type="file" accept="audio/*" hidden />
+            <div class="upload-icon">+</div>
+            <div class="upload-text">
+              <strong>로컬 오디오 파일로 플레이</strong>
+              <span>MP3 / WAV / OGG / M4A 드래그 또는 클릭 — 자동 비트 분석 채보 생성</span>
+            </div>
+          </div>
+          <div id="upload-status" class="upload-status hidden"></div>
+        </section>
+
+        <aside class="panel config-panel">
+          <div id="selected-preview" class="selected-preview">
+            <div class="preview-meta">
+              <span id="preview-genre" class="chip">SYNTHWAVE</span>
+              <span id="preview-bpm" class="chip accent">124 BPM</span>
+              <span id="preview-duration" class="chip">0:45</span>
+            </div>
+            <h3 id="preview-title">NEON PULSE</h3>
+            <p id="preview-desc"></p>
+            <div class="best-record">
+              <div>
+                <span class="label">BEST SCORE</span>
+                <strong id="preview-best-score">0000000</strong>
+              </div>
+              <div>
+                <span class="label">BEST RANK</span>
+                <strong id="preview-best-rank">-</strong>
+              </div>
+              <div>
+                <span class="label">NOTES</span>
+                <strong id="preview-notes">0</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-box">
+            <h4>SETTINGS</h4>
+            <div class="setting-row">
+              <label for="speed-slider">NOTE SPEED <span id="speed-val">2.2x</span></label>
+              <input id="speed-slider" type="range" min="1.0" max="4.0" step="0.1" value="2.2" />
+            </div>
+            <div class="setting-row">
+              <label for="offset-slider">AUDIO OFFSET <span id="offset-val">0 ms</span></label>
+              <input id="offset-slider" type="range" min="-150" max="150" step="5" value="0" />
+            </div>
+            <div class="setting-row">
+              <label for="volume-slider">VOLUME <span id="volume-val">80%</span></label>
+              <input id="volume-slider" type="range" min="0" max="100" step="5" value="80" />
+            </div>
+            <div class="setting-row toggle-row">
+              <label for="hitsound-toggle">KEY HIT SOUND</label>
+              <input id="hitsound-toggle" type="checkbox" checked />
+            </div>
+          </div>
+
+          <button id="play-btn" class="primary-btn">START GAME</button>
+        </aside>
+      </main>
+    </section>
+
+    <section id="game-screen" class="screen">
+      <div class="game-hud">
+        <div class="hud-left">
+          <div id="hud-title" class="hud-title">NEON PULSE</div>
+          <div class="hud-sub">
+            <span id="hud-diff" class="chip">NORMAL</span>
+            <span id="hud-speed" class="chip">2.2x</span>
+          </div>
+          <div class="hp-wrap">
+            <span class="hp-label">ENERGY</span>
+            <div class="hp-bar">
+              <div id="hp-fill" class="hp-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <div class="score-block">
+            <span class="label">SCORE</span>
+            <strong id="hud-score">0000000</strong>
+          </div>
+          <div class="acc-block">
+            <span class="label">ACCURACY</span>
+            <strong id="hud-acc">100.00%</strong>
+          </div>
+          <button id="pause-btn" class="ghost-btn">PAUSE</button>
+        </div>
+      </div>
+
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+
+      <canvas id="game-canvas"></canvas>
+
+      <div id="pause-overlay" class="overlay hidden">
+        <div class="modal">
+          <h2>PAUSED</h2>
+          <div class="modal-actions">
+            <button id="resume-btn" class="primary-btn">RESUME</button>
+            <button id="retry-btn" class="secondary-btn">RESTART (R)</button>
+            <button id="quit-btn" class="ghost-btn">TRACK SELECT</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="result-screen" class="screen">
+      <div class="result-card">
+        <div class="result-header">
+          <div>
+            <span id="res-diff" class="chip">NORMAL</span>
+            <h2 id="res-title">NEON PULSE</h2>
+            <p id="res-status" class="res-status">STAGE CLEAR</p>
+          </div>
+          <div id="res-rank" class="rank-badge">S</div>
+        </div>
+
+        <div class="result-stats">
+          <div class="stat-main">
+            <div>
+              <span class="label">FINAL SCORE</span>
+              <strong id="res-score">0000000</strong>
+            </div>
+            <div>
+              <span class="label">ACCURACY</span>
+              <strong id="res-acc">100.00%</strong>
+            </div>
+            <div>
+              <span class="label">MAX COMBO</span>
+              <strong id="res-combo">0</strong>
+            </div>
+          </div>
+
+          <div class="judge-grid">
+            <div class="judge-item perfect"><span>PERFECT</span><strong id="res-perfect">0</strong></div>
+            <div class="judge-item great"><span>GREAT</span><strong id="res-great">0</strong></div>
+            <div class="judge-item good"><span>GOOD</span><strong id="res-good">0</strong></div>
+            <div class="judge-item miss"><span>MISS</span><strong id="res-miss">0</strong></div>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button id="res-retry-btn" class="primary-btn">PLAY AGAIN</button>
+          <button id="res-menu-btn" class="secondary-btn">TRACK SELECT</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/songs.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

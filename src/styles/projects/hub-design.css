@@ -134,9 +134,6 @@
   filter: brightness(1.08);
   transform: translateY(-1px);
 }
-.spec-card {
-  cursor: default;
-}
 .section-head {
   margin-bottom: 1.3rem;
 }

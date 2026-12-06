@@ -1,0 +1,688 @@
+---
+import '../../../styles/projects/doc-showcase.css';
+import '../../../styles/projects/nav-breadcrumb.css';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import DocLightbox from '../../../components/projects/DocLightbox.astro';
+import { Code } from 'astro:components';
+
+const codeData = `// index.html — 미니게임은 BPM · 마디 수 · 음악 패턴 · 마디 단위 채보 빌더로만 정의한다
+{id:'glass', name:'유리 불기', bpm:90, bars:19, pose:9.2,
+ music:{ch:[[50,[62,66,69]], [55,[59,62,67]], [57,[61,64,69]], [50,[62,66,69]]],
+        k:'x.....x...x.....', s:'....x.......x...', h:'..x...x...x...x.',
+        ba:'x.....x...x.....', ar:'0...2...1...2...'},
+ build:B=>B.glass(2, ['L0','L0','S0 S2','L0','S0 S2','L1','S0 S2','L0',
+                      'L0','S0 S2','L1','S0 S2','L0','S0 L2','S2','L0'])},
+
+// 리믹스는 새 로직 없이 빌더 조합과 장면 타임라인만 추가한다
+{id:'remix', name:'공방 리믹스', bpm:104, bars:25,
+ scenes:[{at:-1e9,id:'stamp'}, {at:24,id:'light'}, {at:40,id:'glass'}, {at:56,id:'stamp'},
+         {at:64,id:'light'}, {at:72,id:'glass'}, {at:80,id:'stamp'}, {at:88,id:'light'}],
+ build:B=>{ B.stamp(2, [[1,2],[0,2],[0,.5,2],[0,1,2]]); B.light(6, [[0,1,2],[0,2,2.5]]);
+            B.glass(10, ['L1','S0 S2','L0','S0 S2']); /* ... */ }}`;
+
+const codeCompile = `// index.html — 이벤트 하나를 예고음(cue)과 판정 대상(target)으로 펼치는 채보 컴파일러
+function compile(g){
+  const evs=[];
+  g.build({
+    stamp:(b0,bars)=>bars.forEach((o,i)=>o.forEach(x=>evs.push({k:'box',b:(b0+i)*4+x}))),
+    light:(b0,pairs)=>pairs.forEach((o,i)=>o.forEach((x,j)=>evs.push({k:'call',b:(b0+i*2)*4+x,f:SCALE[(i+j*2)%6]}))),
+    glass:(b0,bars)=>bars.forEach((s,i)=>s.split(' ').forEach(t=>evs.push({k:'glass',b:(b0+i)*4+ +t.slice(1),len:t[0]=='L'?2:1})))
+  });
+  evs.sort((a,b)=>a.b-b.b);
+  const cues=[],targets=[];
+  for(const e of evs){
+    if(e.k=='box'){e.twin=evs.some(o=>o.k=='box'&&Math.abs(o.b-e.b)==.5);cues.push({b:e.b-1,s:e.twin?'tickHi':'tick'});targets.push({b:e.b,ev:e});}
+    if(e.k=='call'){cues.push({b:e.b,s:'blip',f:e.f});targets.push({b:e.b+4,ev:e});}
+    if(e.k=='glass'){cues.push({b:e.b-1,s:e.len==2?'whLo':'whHi'});targets.push({b:e.b,ev:e});}
+  }
+  cues.sort((a,b)=>a.b-b.b);targets.sort((a,b)=>a.b-b.b);
+  return {evs,cues,targets,bars:g.bars,len:g.bars*4,scenes:g.scenes||[{at:-1e9,id:g.id}]};
+}`;
+
+const codeTick = `// index.html — 20ms마다 깨어나 120ms 앞까지 16분음표 음악 스텝과 예고음을 예약
+function tick(){
+  if(!S||S.over)return;
+  const ahead=AC.currentTime+.12;
+  while(S.stepT<ahead&&S.step<S.ch.bars*16){playStep(S.step,S.stepT);S.step++;S.stepT=S.start+S.step*S.spb/4;}
+  while(S.cueI<S.ch.cues.length){const q=S.ch.cues[S.cueI],t=S.start+q.b*S.spb;if(t>ahead)break;if(t>=AC.currentTime-.02)SND[q.s](t,q.f);S.cueI++;}
+}`;
+
+const codeHeard = `// index.html — 입력 이벤트가 발생한 순간 스피커에서 들리던 오디오 시각
+function heard(pms){
+  if(AC.getOutputTimestamp){const o=AC.getOutputTimestamp();if(o.contextTime>0&&o.performanceTime>0)return o.contextTime+(pms-o.performanceTime)/1000;}
+  return AC.currentTime-(AC.outputLatency||0)-(performance.now()-pms)/1000;
+}
+
+function press(ts){                       // ts = KeyboardEvent / PointerEvent의 timeStamp
+  if(!S||S.over)return;
+  const th=heard(ts)-OFF/1000;            // 사용자 보정값(ms) 반영
+  let best=null,bd=0;
+  for(const tg of S.ch.targets){if(tg.done)continue;const d=th-(S.start+tg.b*S.spb);if(d<-WIN.n)break;if(Math.abs(d)<=WIN.n&&(!best||Math.abs(d)<Math.abs(bd))){best=tg;bd=d;}}
+  // ...
+  if(best){const a=Math.abs(bd);r=a<=WIN.p?'perfect':a<=WIN.g?'good':'miss';resolve(best,r,bd);}
+  else{S.stray++;S.lastRes={r:'miss',b:S.b};}
+}`;
+
+const codeInput = `// index.html — 키보드 · 화면 · 노란 버튼을 하나의 누르기/놓기 신호로 합친다
+function down(ts){if(++downCount==1)press(ts);}
+function up(ts){if(downCount>0&&--downCount==0)release(ts);}
+
+function release(ts){
+  if(!S||S.over||!S.held)return;
+  const e=S.held;S.held=null;breath(false);
+  const th=heard(ts)-OFF/1000,d=th-(S.start+(e.b+e.len)*S.spb),a=Math.abs(d);
+  const r=a<=WIN.p?'perfect':a<=WIN.g?'good':'miss';
+  e.rr=r;e.relB=S.b;S.cnt[r]++;if(r!='miss')S.dts.push(d);S.lastRes={r,b:S.b};
+  // ...
+}`;
+
+const codeWipe = `// index.html — 화면은 0.1박 먼저 다음 장면으로 바꾸고, 전환 막은 세 구간으로 움직인다
+const cur=sceneAt(V.ch,b+.1);DRAW[cur.id](c,W,H,b,V);
+for(const s of V.ch.scenes){
+  if(s.at<0)continue;const a=s.at;let x0=null;
+  if(b>=a-.6&&b<a-.3)x0=W*(1-(b-a+.6)/.3);      // 오른쪽에서 들어옴
+  else if(b>=a-.3&&b<a-.1)x0=0;                 // 화면 전체를 덮음
+  else if(b>=a-.1&&b<a+.2)x0=W*(b-a+.1)/.3;      // 오른쪽으로 빠지며 새 장면 공개
+  if(x0!=null){ /* x0 ~ W 구간에 다음 작업장 이름이 적힌 막 */ }
+}`;
+---
+
+<BaseLayout
+  title="박자 공방 — 포트폴리오 / 기술 개발기"
+  description="원버튼 리듬 미니게임 모음 박자 공방의 규칙 설계, 채보 컴파일러, 룩어헤드 스케줄러, 출력 지연을 보정한 판정, 홀드 입력과 장면 타임라인 리믹스"
+>
+  <div class="wp-page" style="--theme-dark-wp-border: color-mix(in srgb, var(--wp-coral) 26%, var(--border)); --theme-dark-wp-coral: #ff6a4d; --theme-dark-wp-glow: 0 18px 44px -18px rgba(255, 106, 77, 0.34); --theme-dark-wp-peach: #ffd23f; --theme-dark-wp-surface: color-mix(in srgb, var(--surface-1) 92%, #ff6a4d 8%); --theme-dark-wp-surface-soft: color-mix(in srgb, var(--surface-2) 90%, #ffd23f 10%); --theme-light-wp-border: rgba(217, 56, 30, 0.22); --theme-light-wp-coral: #d9381e; --theme-light-wp-glow: 0 16px 36px -18px rgba(217, 56, 30, 0.24); --theme-light-wp-peach: #b45309; --theme-light-wp-surface: #fff7f4; --theme-light-wp-surface-soft: #fffbeb">
+    <nav class="wp-breadcrumb" aria-label="이동 경로">
+      <a href="/projects">Projects</a>
+      <span>/</span>
+      <a href="/projects/beat-workshop">박자 공방</a>
+      <span>/</span>
+      <span class="current">포트폴리오 · 기술 개발기</span>
+    </nav>
+
+    <header class="wp-hero">
+      <div class="wp-hero-top">
+        <div class="wp-hero-copy">
+          <div class="wp-pills">
+            <span class="wp-pill status">
+              <span class="wp-dot"></span>
+              COMPLETED · WEB GAME
+            </span>
+            <span class="wp-pill theme-tag">DOC 01 · ENGINEERING PORTFOLIO</span>
+            <span class="wp-pill wave-tag">Canvas 2D · Web Audio API</span>
+          </div>
+
+          <h1>박자 공방: 원버튼 리듬 미니게임 기술 개발기</h1>
+          <p class="wp-lead">
+            단일 버튼 입력만으로 플레이하는 리듬 미니게임 모음 박자 공방의 기술 개발기입니다. <strong>청각 예고음 중심의 원버튼 규칙 설계, 마디 단위 패턴을 예고음·판정 대상·연출 이벤트로 변환하는 채보 컴파일러, 출력 타임스탬프 기반의 청취 시각 판정, 누르기·놓기 홀드 입력 통합과 장면 타임라인 기반 리믹스</strong>의 설계 의도와 구현 결과를 정리했습니다. 세부 함수 구조, 파라미터, JavaScript 구현 발췌는 각 섹션 하단의 상세 보기(접기)에 수록했습니다.
+          </p>
+
+          <div class="wp-hero-actions">
+            <a href="/beat-workshop/" class="wp-btn primary" target="_blank" rel="noopener noreferrer">Live ↗</a>
+            <a href="#arch" class="wp-btn ghost">시스템 구조도 ↓</a>
+            <a href="/projects/beat-workshop" class="wp-btn ghost">← 프로젝트 홈</a>
+          </div>
+        </div>
+
+        <figure class="media-card hero-shot">
+          <img
+            src="/images/projects/beat-workshop/00-stamp.png"
+            alt="박자 공방 도장 공장 화면. 민트색 공장 벽 앞에 컨베이어 벨트와 천장의 도장 기계, 로봇 검사원, 다가오는 상자가 있고, 위쪽에 준비 카운트, 아래에 노란 탁 버튼과 입력 보정 슬라이더, 오른쪽에 작업장 4개 목록, 아래에 규칙 설명이 있다."
+            width="1800"
+            height="1284"
+            class="zoomable-img"
+            loading="eager"
+            fetchpriority="high"
+          />
+          <figcaption>
+            <strong>In-Game Capture · 도장 공장 준비 구간</strong> — 시작 직후 두 마디 동안 박자 카운트 표시(준비 ●●○○)가 출력되며, 첫 번째 상자가 컨베이어 벨트를 따라 하단 노란 삼각형 표식(도장 위치)으로 이동합니다. 하단의 노란 버튼은 터치·마우스 환경의 물리 입력 버튼 역할을 수행합니다.
+          </figcaption>
+        </figure>
+      </div>
+
+      <div class="wp-exec-grid" aria-label="핵심 엔지니어링 요약">
+        <div class="exec-card coral">
+          <span class="exec-k">ONE-BUTTON GRAMMAR</span>
+          <strong class="exec-v">입력 규칙 3종 · 4 스테이지</strong>
+          <span class="exec-d">예고음 1박 뒤 입력, 1마디 모방 입력, 지정 박자 유지 후 릴리스의 3가지 리듬 규칙을 단일 입력 인터페이스로 구현했습니다.</span>
+        </div>
+        <div class="exec-card peach">
+          <span class="exec-k">CHART COMPILER</span>
+          <strong class="exec-v">마디 패턴 → 예고음 · 판정</strong>
+          <span class="exec-d">마디 단위 패턴 데이터를 예고음·판정 대상·연출 이벤트로 일괄 컴파일하여, 별도 로직 추가 없이 데이터 조합만으로 리믹스 스테이지를 구성했습니다.</span>
+        </div>
+        <div class="exec-card mint">
+          <span class="exec-k">HEARD-TIME JUDGE</span>
+          <strong class="exec-v">출력 시각 기준 ±50 / ±105ms</strong>
+          <span class="exec-d">입력 이벤트 타임스탬프를 오디오 출력 타임스탬프로 환산해, 스피커에서 소리가 실제로 출력된 시각과 입력 시각을 비교합니다.</span>
+        </div>
+        <div class="exec-card coral">
+          <span class="exec-k">SINGLE FILE</span>
+          <strong class="exec-v">566줄 · 의존성 없음</strong>
+          <span class="exec-d">HTML·CSS·JavaScript를 단일 파일(566줄, 약 39KB)로 구성하고, Canvas 2D 렌더링과 Web Audio 합성만으로 외부 의존성 없이 동작합니다.</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="wp-section" id="arch">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">00 // SYSTEM ARCHITECTURE &amp; DATA FLOW</span>
+        <h2>전체 시스템 아키텍처 구조도</h2>
+      </div>
+
+      <figure class="arch-figure" aria-labelledby="archDiagramTitle">
+        <div class="arch-diagram">
+          <div id="archDiagramTitle" class="arch-row-label">RUNTIME FLOW (스테이지 데이터에서 재생 · 판정 · 결과까지)</div>
+          <div class="arch-pipeline">
+            <div class="arch-node accent-coral">
+              <div class="node-tag">STAGE DATA</div>
+              <div class="node-title">스테이지 정의</div>
+              <ul class="node-list">
+                <li>BPM · 마디 수 · 음악 패턴 문자열</li>
+                <li>마디 단위 채보 빌더 호출</li>
+                <li>리믹스는 장면 타임라인 추가</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">compile</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-mint">
+              <div class="node-tag">CHART</div>
+              <div class="node-title">컴파일된 채보</div>
+              <ul class="node-list">
+                <li>연출 이벤트(상자 · 신호 · 유리)</li>
+                <li>예고음 목록</li>
+                <li>판정 대상 목록</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">예약 · 대조</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-peach">
+              <div class="node-tag">RUNTIME</div>
+              <div class="node-title">스케줄러 · 판정</div>
+              <ul class="node-list">
+                <li>음악 스텝과 예고음 선예약</li>
+                <li>들린 시각 기준 누르기 · 놓기 판정</li>
+                <li>자동 MISS · 홀드 시간 초과</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">현재 박</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-coral">
+              <div class="node-tag">PRESENTATION</div>
+              <div class="node-title">장면 · 결과</div>
+              <ul class="node-list">
+                <li>장면별 Canvas 렌더러</li>
+                <li>리믹스 전환 막</li>
+                <li>점수 · 타이밍 분석 코멘트</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="arch-row-label sub">SUPPORTING DESIGN (입력 통합 · 합성 사운드 · 정지 화면)</div>
+          <div class="arch-bottom-grid">
+            <div class="arch-node compact accent-mint">
+              <div class="node-tag">UNIFIED INPUT</div>
+              <div class="node-title">입력 장치 통합</div>
+              <p class="node-desc">키보드, 화면 포인터, 하단 노란 버튼의 동시 입력 횟수를 단일 계수기로 통합 관리해, 0→1 전이 시 누르기, 1→0 전이 시 놓기 판정만 실행합니다.</p>
+            </div>
+            <div class="arch-node compact accent-peach">
+              <div class="node-tag">SYNTH AUDIO</div>
+              <div class="node-title">합성 음악 · 효과음</div>
+              <p class="node-desc">킥·스네어·하이햇·베이스·아르페지오·패드 반주와 예고음·도장·등대·숨소리 효과음을 모두 오실레이터와 노이즈 버퍼로 실시간 합성합니다.</p>
+            </div>
+            <div class="arch-node compact accent-coral">
+              <div class="node-tag">POSED STILLS</div>
+              <div class="node-title">같은 렌더러로 만든 썸네일</div>
+              <p class="node-desc">대기 화면과 스테이지 선택 목록의 썸네일은 별도 이미지 자산 없이 실제 채보를 특정 박(pose)에서 정지시켜 동일 렌더러로 출력합니다.</p>
+            </div>
+          </div>
+        </div>
+        <figcaption>
+          <strong>박자 공방 시스템 아키텍처</strong> — 스테이지는 선언적 데이터로만 정의하고, 컴파일 단계에서 소리(예고음)·입력(판정 대상)·시각(연출 이벤트)을 일괄 도출해 세 계층이 동일한 박 번호 체계를 공유하도록 설계했습니다.
+        </figcaption>
+      </figure>
+
+      <details class="wp-code-details">
+        <summary>구현 매핑 보기 — 구조도 각 블록의 함수 · 상태</summary>
+        <div class="detail-body">
+          <ul>
+            <li><strong>스테이지 정의</strong> → <code>GAMES</code> 배열: <code>id</code> · <code>bpm</code> · <code>bars</code> · <code>pose</code> · <code>music</code>(16스텝 패턴 문자열) · <code>build</code> · 선택적 <code>scenes</code></li>
+            <li><strong>컴파일</strong> → <code>compile(g)</code>: <code>evs</code>(연출) · <code>cues</code>(예고음) · <code>targets</code>(판정 대상) · <code>scenes</code></li>
+            <li><strong>스케줄러</strong> → <code>tick()</code>(<code>setInterval</code> 20ms) → <code>playStep</code>, <code>SND[cue]</code></li>
+            <li><strong>판정</strong> → <code>heard</code>, <code>press</code>, <code>release</code>, <code>resolve</code>, 프레임 루프의 자동 MISS · 홀드 시간 초과</li>
+            <li><strong>렌더링</strong> → <code>render</code> → <code>DRAW[id]</code>: <code>dStamp</code> · <code>dLight</code> · <code>dGlass</code>, 정지 화면 <code>makeStill</code></li>
+            <li><strong>결과</strong> → <code>finish</code>: 점수 · 등급 · 팁 생성, 최고 기록 <code>localStorage</code> 키 <code>bakja-best</code>, 입력 보정 <code>bakja-off</code></li>
+          </ul>
+        </div>
+      </details>
+
+      <nav class="wp-toc" aria-label="문서 목차">
+        <a href="#case-01"><span>01</span> 원버튼 규칙과 예고음 설계</a>
+        <a href="#case-02"><span>02</span> 채보 컴파일러와 스케줄러</a>
+        <a href="#case-03"><span>03</span> 들린 시각 기준 판정</a>
+        <a href="#case-04"><span>04</span> 홀드 입력과 입력 장치 통합</a>
+        <a href="#case-05"><span>05</span> 장면 타임라인 리믹스</a>
+        <a href="#case-06"><span>06</span> 결과 분석 피드백</a>
+        <a href="#limitations"><span>07</span> 한계와 개선 과제</a>
+        <a href="#roadmap"><span>08</span> 다음 마일스톤</a>
+      </nav>
+    </section>
+
+    <section class="wp-section" id="case-01">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">CASE 01 // ONE-BUTTON GRAMMAR &amp; AUDIO CUES</span>
+        <h2>원버튼 리듬 규칙 3종과 예고음 설계</h2>
+      </div>
+
+      <figure class="media-card case-shot">
+        <img
+          src="/images/projects/beat-workshop/01-light.png"
+          alt="박자 공방 등대 신호 화면. 밤하늘과 달 아래 바다 위에 빨간 배가 왼쪽에, 빨간 줄무늬 등대가 오른쪽 바위 위에 있고, 위쪽에 준비 카운트, 오른쪽에 등대 신호가 선택된 작업장 목록이 있다."
+          width="1800"
+          height="1284"
+          class="zoomable-img"
+          loading="lazy"
+        />
+        <figcaption>
+          <strong>In-Game Capture · 등대 신호</strong> — 배가 한 마디 동안 출력한 불빛·음향 신호를 다음 마디에 동일한 리듬으로 재현하는 스테이지입니다. 플레이 중에는 화면 상단에 청취 마디와 응답 마디를 구분하는 안내 문구가 표시됩니다.
+        </figcaption>
+      </figure>
+
+      <div class="case-grid">
+        <article class="case-card intent">
+          <span class="case-badge">DESIGN INTENT</span>
+          <h3>청각 예고음 중심의 원버튼 규칙</h3>
+          <p>
+            낙하형 리듬게임이 판정선에 접근하는 노트를 시각적으로 추적하는 구조라면, 원버튼 리듬 미니게임은 청각 신호를 인지한 뒤 약속된 박자 간격 뒤에 입력하는 구조입니다. 이에 모든 판정 대상에 선행 예고음을 배치하고 예고음과 입력 시점 간의 간격을 명확한 규칙으로 정의했습니다. 그래픽 연출은 규칙의 직관적 이해를 돕는 보조 수단으로 제한하여, 화면을 보지 않고 소리만으로도 플레이가 가능하도록 설계했습니다.
+          </p>
+          <ul class="wp-bullet-list">
+            <li><strong>도장 공장</strong>: 예고음("틱") 발생 1박 뒤에 입력합니다. 반 박 간격으로 연속 등장하는 쌍둥이 상자는 더 높은 주파수의 예고음("틱틱")으로 구분해, 청각만으로 연속 입력 패턴을 사전 인지할 수 있게 했습니다.</li>
+            <li><strong>등대 신호</strong>: 배가 한 마디 동안 제시한 신호를 다음 마디에 동일 리듬으로 응답합니다. 각 신호에 6음계 음높이를 배정해 리듬 패턴을 선율 단위로 기억할 수 있도록 구성했습니다.</li>
+            <li><strong>유리 불기</strong>: 휘파람 예고음 1박 뒤에 입력을 시작하고, 낮은 휘파람은 2박, 높은 휘파람은 1박을 유지한 뒤 키를 해제합니다. 누르기와 놓기 시점을 모두 독립 판정합니다.</li>
+          </ul>
+        </article>
+
+        <article class="case-card intent">
+          <span class="case-badge">PATTERN DESIGN</span>
+          <h3>스테이지별 패턴 전개와 난이도 곡선</h3>
+          <p>
+            모든 스테이지는 초반 2마디를 준비 카운트 구간으로 비워 두고 3번째 마디부터 첫 판정을 시작합니다. 기본 패턴으로 규칙을 학습시킨 뒤 변형 패턴을 점진적으로 도입했습니다. 도장 공장은 정박 사이에 쌍둥이 상자를, 등대 신호는 후반부에 엇박(반 박) 신호를, 유리 불기는 2박과 1박 홀드를 교차 배치했습니다. 공방 리믹스는 초반 4마디, 후반 2마디 주기로 세 규칙을 전환하며, 전환 직후 작업장의 첫 입력을 마디의 두 번째 박 이후에 배치해 규칙 전환을 인지할 여유를 확보했습니다.
+          </p>
+          <div class="bw-table-wrap">
+            <table class="bw-table">
+              <thead>
+                <tr><th>스테이지</th><th>BPM</th><th>길이</th><th>판정 수</th><th>구성</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>도장 공장</td><td>112</td><td>45.0s</td><td>48</td><td>상자 48 (쌍둥이 15)</td></tr>
+                <tr><td>등대 신호</td><td>100</td><td>45.6s</td><td>31</td><td>신호 31 (8마디 쌍)</td></tr>
+                <tr><td>유리 불기</td><td>90</td><td>50.7s</td><td>44</td><td>유리 22 × 누르기 · 놓기</td></tr>
+                <tr><td>공방 리믹스</td><td>104</td><td>57.7s</td><td>55</td><td>상자 23 · 신호 14 · 유리 9</td></tr>
+              </tbody>
+            </table>
+            <p class="bw-table-note">각 스테이지의 채보를 Node.js 환경에서 컴파일해 집계한 판정 수입니다.</p>
+          </div>
+        </article>
+      </div>
+
+      <details class="wp-code-details">
+        <summary>구현 디테일 보기 — 예고음 매핑 · 스테이지 데이터 발췌</summary>
+        <div class="detail-body">
+          <ul>
+            <li>상자 <code>box</code>: 예고음 <code>b − 1</code>박, 반 박 거리에 다른 상자가 있으면 <code>tickHi</code>(1980Hz), 아니면 <code>tick</code>(1320Hz). 판정 <code>b</code></li>
+            <li>신호 <code>call</code>: 신호음 <code>blip</code>을 <code>b</code>에 재생, 판정은 한 마디 뒤 <code>b + 4</code>. 음높이는 <code>SCALE = [72, 74, 76, 79, 81, 84]</code>(MIDI)에서 <code>(쌍 번호 + 순번 × 2) % 6</code></li>
+            <li>유리 <code>glass</code>: 예고음 <code>b − 1</code>박, 2박이면 <code>whLo</code>(520→780Hz), 1박이면 <code>whHi</code>(980→1400Hz). 누르기 <code>b</code>, 놓기 <code>b + len</code></li>
+            <li>채보 문법: 도장은 마디별 박 배열(<code>[0, .5, 2]</code>), 등대는 2마디 쌍의 신호 박 배열, 유리는 <code>L</code>/<code>S</code> + 시작 박 문자열(<code>'S0 L2'</code>)</li>
+          </ul>
+        </div>
+        <div class="code-wrap">
+          <Code code={codeData} lang="js" theme="github-dark" />
+        </div>
+      </details>
+    </section>
+
+    <section class="wp-section" id="case-02">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">CASE 02 // CHART COMPILER &amp; LOOKAHEAD SCHEDULER</span>
+        <h2>채보 컴파일러와 룩어헤드 스케줄러</h2>
+      </div>
+
+      <div class="case-grid">
+        <article class="case-card intent">
+          <span class="case-badge">ARCHITECTURE</span>
+          <h3>단일 이벤트 기반의 소리·입력·연출 파생</h3>
+          <p>
+            스테이지 데이터에는 특정 박에 발생하는 작업 이벤트만 선언적으로 기술합니다. 컴파일러가 이 이벤트 목록을 순회하며 규칙에 따라 예고음 시각과 판정 대상 시각을 자동 파생하므로, 예고 간격이나 쌍둥이 상자 판별 같은 도메인 규칙이 단일 지점에 응집됩니다. 렌더러는 판정 결과가 기록된 동일 이벤트 객체를 참조해 도장 자국, 등대 불빛, 선반 위 완성 유리로 시각화합니다.
+          </p>
+          <ul class="wp-bullet-list">
+            <li><strong>데이터 조합 기반의 리믹스 확장</strong>: 공방 리믹스는 기존 세 빌더를 마디 오프셋만 달리해 호출하고 장면 전환 타임라인만 추가했을 뿐, 별도의 판정이나 렌더링 분기 코드를 작성하지 않았습니다.</li>
+            <li><strong>박 순서 정렬을 통한 조기 종료</strong>: 컴파일 단계에서 판정 대상을 박 오름차순으로 정렬해 두므로, 입력 대조와 자동 MISS 판정 루프 모두 아직 도래하지 않은 대상을 만나는 즉시 탐색을 종료합니다.</li>
+          </ul>
+        </article>
+
+        <article class="case-card intent">
+          <span class="case-badge">TIMING</span>
+          <h3>박 번호 기준의 룩어헤드 스케줄러</h3>
+          <p>
+            게임 내 모든 시간 연산은 박 번호를 기본 단위로 수행하며, 실제 오디오 시각은 <code>시작 시각 + 박 번호 × 박 길이</code> 수식으로만 환산합니다. 20ms 주기의 스케줄러가 현재 오디오 시각 기준 120ms 앞까지의 16분음표 음악 스텝과 예고음을 조회해 정확한 발음 시각으로 오디오 스레드에 예약합니다. 반주 패턴은 16문자 문자열(킥·스네어·하이햇·베이스·아르페지오)과 마디별 코드 배열로 정의해 스테이지별 배경 음악을 간결하게 구성했습니다.
+          </p>
+        </article>
+      </div>
+
+      <details class="wp-code-details">
+        <summary>구현 디테일 보기 — 컴파일러 · 스케줄러 JavaScript 발췌</summary>
+        <div class="detail-body">
+          <ul>
+            <li>스케줄러 주기 <code>20ms</code>, 선예약 <code>0.12s</code>, 지난 예고음 허용 오차 <code>0.02s</code>, 시작 지연 <code>0.25s</code></li>
+            <li>음악 스텝: 마디당 16스텝, 마지막 마디는 첫 스텝(종지 화음)만 재생</li>
+            <li>재생 버스: 실행마다 새 게인 노드(<code>OUT</code>)를 만들고, 그만두기 시 시정수 30ms로 감쇠시킨 뒤 400ms 후 연결 해제해 이미 예약된 소리까지 정리</li>
+          </ul>
+        </div>
+        <div class="code-wrap">
+          <Code code={codeCompile} lang="js" theme="github-dark" />
+        </div>
+        <div class="code-wrap">
+          <Code code={codeTick} lang="js" theme="github-dark" />
+        </div>
+      </details>
+    </section>
+
+    <section class="wp-section" id="case-03">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">CASE 03 // HEARD-TIME JUDGEMENT</span>
+        <h2>청취 시각 기준의 입력 판정</h2>
+      </div>
+
+      <div class="case-grid">
+        <article class="case-card intent">
+          <span class="case-badge">DESIGN INTENT</span>
+          <h3>예약 시각이 아닌 실제 청취 시각 기준 판정</h3>
+          <p>
+            플레이어는 스피커에서 소리가 실제로 출력되는 순간에 맞춰 입력합니다. 그러나 <code>AudioContext.currentTime</code>은 오디오 그래프의 처리 시점을 나타내므로, 출력 버퍼와 오디오 장치를 거치는 지연 시간만큼 실제 청취 시각보다 앞서 있습니다. 이 차이를 보정하지 않으면 정확한 박자에 입력한 플레이어도 일관되게 늦은 입력으로 판정됩니다.
+          </p>
+          <ul class="wp-bullet-list">
+            <li><strong>이벤트 타임스탬프 기반 입력 시각 취득</strong>: 핸들러 실행 시점이 아닌 입력 이벤트 객체의 <code>timeStamp</code>를 사용하여, 메인 스레드 지연이 판정 오차로 유입되는 현상을 배제했습니다.</li>
+            <li><strong>3단계 판정 창과 헛누름 감점</strong>: ±50ms 이내를 정확, ±105ms 이내를 좋음으로 판정하며, ±170ms 이내의 입력은 대상에 매칭하되 놓침으로 처리합니다. 판정 대상이 없는 구간의 입력은 헛누름으로 집계해 1회당 1%씩, 최대 10%까지 최종 점수에서 차감합니다.</li>
+          </ul>
+        </article>
+
+        <article class="case-card troubleshoot">
+          <div class="ts-step problem">
+            <span class="ts-tag">PROBLEM &amp; ROOT CAUSE</span>
+            <h3>오디오 클럭과 입력 이벤트 클럭의 기준 불일치</h3>
+            <p>
+              입력 이벤트의 <code>timeStamp</code>는 <code>performance.now()</code> 도메인을 따르는 반면 오디오 스케줄링은 <code>AudioContext</code> 클럭을 따르므로 두 시각을 직접 비교할 수 없습니다. 출력 지연 역시 브라우저와 오디오 하드웨어마다 상이해 고정 상수로 보정하기 어렵습니다.
+            </p>
+          </div>
+          <div class="ts-step solution">
+            <span class="ts-tag">SOLUTION &amp; VERIFICATION</span>
+            <h3>출력 타임스탬프를 활용한 이중 클럭 매핑</h3>
+            <p>
+              <code>getOutputTimestamp()</code>가 반환하는 "현재 스피커로 출력 중인 샘플의 오디오 시각"과 "대응하는 <code>performance.now()</code> 시각" 쌍을 기준점으로 삼습니다. 입력 이벤트 시각과 해당 기준점의 차이를 오디오 시각에 가산하면, 입력 순간 실제로 들리던 소리의 오디오 시각을 산출할 수 있습니다. 해당 API가 유효값을 제공하지 않는 환경에서는 <code>outputLatency</code> 차감 방식으로 폴백(Fallback)하며, 잔여 오차는 입력 보정 슬라이더(±120ms)로 미세 조정합니다. 결과 화면에서는 평균 타이밍 편차를 제시해 보정 방향을 안내합니다.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <details class="wp-code-details">
+        <summary>구현 디테일 보기 — 판정 상수 · 시각 환산 JavaScript 발췌</summary>
+        <div class="detail-body">
+          <ul>
+            <li><code>WIN = &#123; p: .05, g: .105, n: .17 &#125;</code> — 정확 · 좋음 · 연결 한계(초). 대상이 연결 한계를 지나도록 입력이 없으면 프레임 루프에서 자동 놓침</li>
+            <li>점수: <code>(정확 + 0.6 × 좋음) / 전체 판정 수 − min(0.1, 헛누름 × 0.01)</code>, 전체 판정 수는 판정 대상 수 + 유리 개수(놓기 판정)</li>
+            <li>등급: 92% 이상이고 놓침 0이면 완벽해요, 80% 훌륭해요, 60% 괜찮아요, 그 외 다시 해봐요</li>
+            <li>입력 보정 <code>OFF</code>(ms)는 들린 시각에서 빼며, 늦게 맞는 사용자는 + 방향으로 조정</li>
+          </ul>
+        </div>
+        <div class="code-wrap">
+          <Code code={codeHeard} lang="js" theme="github-dark" />
+        </div>
+      </details>
+    </section>
+
+    <section class="wp-section" id="case-04">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">CASE 04 // HOLD INPUT &amp; UNIFIED DEVICES</span>
+        <h2>홀드 판정 분해와 다중 입력 장치 통합</h2>
+      </div>
+
+      <figure class="media-card case-shot">
+        <img
+          src="/images/projects/beat-workshop/02-glass.png"
+          alt="박자 공방 유리 불기 화면. 주황색 벽돌 작업장에서 머리띠를 한 장인이 대롱 끝의 녹은 유리를 들고 있고, 오른쪽에 불빛이 새어 나오는 가마, 위쪽에 빈 선반과 숨 고르기라고 적힌 칠판이 있다."
+          width="1800"
+          height="1284"
+          class="zoomable-img"
+          loading="lazy"
+        />
+        <figcaption>
+          <strong>In-Game Capture · 유리 불기 준비 구간</strong> — 우측 상단 칠판은 다음 유리의 유지 박자(길게 2박 · 짧게 1박)와 현재 진행률을 표시하며, 대기 구간에서는 '숨 고르기' 상태를 나타냅니다. 정확한 박자에 놓아 완성된 유리는 좌측 상단 선반에 순차적으로 진열됩니다.
+        </figcaption>
+      </figure>
+
+      <div class="case-grid">
+        <article class="case-card intent">
+          <span class="case-badge">DESIGN INTENT</span>
+          <h3>홀드 입력의 2단계 판정 분해</h3>
+          <p>
+            유리 불기에서는 누르기 시점을 일반 판정 대상으로 처리하고, 성공 시 해당 유리 객체를 현재 홀드 대상으로 등록합니다. 이후 키를 해제하는 순간 예정된 놓기 시각(시작 박 + 유지 박자)과 대조해 두 번째 판정을 수행합니다. 누르기 단계에서 놓침이 발생하면 놓기 판정도 자동으로 놓침 처리하여, 플레이 결과와 무관하게 스테이지 전체 판정 수가 일정하게 유지되도록 설계했습니다.
+          </p>
+          <ul class="wp-bullet-list">
+            <li><strong>홀드 시간 초과 처리</strong>: 예정된 놓기 시각에서 170ms가 경과할 때까지 입력을 유지하면 유리가 깨지는 연출과 함께 놓침으로 판정합니다.</li>
+            <li><strong>연속 시청각 피드백</strong>: 홀드 유지 중에는 경과 박자에 비례해 유리 반지름이 확대되고 칠판의 진행 막대가 채워지며, 밴드패스 필터를 거친 숨소리 노이즈가 연속 출력됩니다.</li>
+          </ul>
+        </article>
+
+        <article class="case-card troubleshoot">
+          <div class="ts-step problem">
+            <span class="ts-tag">PROBLEM &amp; ROOT CAUSE</span>
+            <h3>다중 입력 장치 중첩 시의 조기 릴리스 오판정</h3>
+            <p>
+              키보드, 화면 터치, 하단 노란 버튼을 동시에 지원할 경우 Space 키를 누른 상태에서 화면을 터치했다가 떼는 순간 홀드가 종료된 것으로 오판정될 수 있습니다. 또한 브라우저 창이 포커스를 잃어 <code>keyup</code> 이벤트가 누락되면 홀드 상태가 해제되지 않는 문제가 발생합니다.
+            </p>
+          </div>
+          <div class="ts-step solution">
+            <span class="ts-tag">SOLUTION &amp; VERIFICATION</span>
+            <h3>입력 계수기 통합과 포커스 이탈 방어</h3>
+            <p>
+              모든 입력 장치의 눌림 상태를 단일 참조 계수기(Reference Counter)로 통합해, 계수기가 0에서 1로 증가할 때만 누르기 판정을, 1에서 0으로 감소할 때만 놓기 판정을 호출합니다. 창 포커스 이탈(<code>blur</code>) 시에는 진행 중인 홀드를 해당 시점에 해제 처리하고 계수기를 초기화하며, 탭이 비활성화(<code>visibilitychange</code>)되면 스케줄러 지연을 고려해 플레이를 즉시 종료합니다.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <details class="wp-code-details">
+        <summary>구현 디테일 보기 — 입력 키 · 이벤트 처리 JavaScript 발췌</summary>
+        <div class="detail-body">
+          <ul>
+            <li>키: <code>Space</code> · <code>Enter</code> · <code>J</code> · <code>F</code> · <code>K</code> · <code>D</code>, 반복 입력(<code>e.repeat</code>) 무시, <code>Esc</code>로 그만두기</li>
+            <li>포인터: 화면과 노란 버튼 모두 <code>pointerdown</code> 시 <code>setPointerCapture</code>로 손가락이 영역을 벗어나도 <code>pointerup</code> 수신, <code>touch-action: none</code>으로 스크롤 · 확대 방지</li>
+            <li>홀드 시간 초과: <code>start + (b + len) × spb + 0.17s</code>를 지나면 <code>rr = 'miss'</code>, 터짐 효과음</li>
+            <li><code>blur</code> 시 진행 중인 홀드를 <code>up(performance.now())</code>로 놓기 처리, <code>visibilitychange</code>로 숨겨지면 <code>quit()</code></li>
+          </ul>
+        </div>
+        <div class="code-wrap">
+          <Code code={codeInput} lang="js" theme="github-dark" />
+        </div>
+      </details>
+    </section>
+
+    <section class="wp-section" id="case-05">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">CASE 05 // SCENE TIMELINE REMIX</span>
+        <h2>장면 타임라인 기반 리믹스 전환</h2>
+      </div>
+
+      <div class="case-grid">
+        <article class="case-card intent">
+          <span class="case-badge">ARCHITECTURE</span>
+          <h3>박 번호 기반의 순수 장면 매핑</h3>
+          <p>
+            모든 스테이지는 <code>(시작 박, 장면 ID)</code> 항목으로 구성된 타임라인 배열을 보유하며, 현재 박 이하인 마지막 항목을 활성 장면으로 결정합니다. 단일 미니게임 역시 항목이 1개인 타임라인으로 표현되므로 일반 스테이지와 리믹스가 동일한 렌더링 경로를 사용합니다. 판정 대상은 장면과 분리된 단일 시간순 배열로 관리되므로, 장면 전환 경계에서도 판정 로직은 영향을 받지 않으며 장면 정보는 입력 효과음과 시각 렌더링만 결정합니다.
+          </p>
+        </article>
+
+        <article class="case-card troubleshoot">
+          <div class="ts-step problem">
+            <span class="ts-tag">PROBLEM &amp; ROOT CAUSE</span>
+            <h3>전환 막에 의한 첫 신호 시인성 저하</h3>
+            <p>
+              전환 막이 장면 시작 박을 중심으로 화면 전체를 덮으면, 등대 신호처럼 전환 첫 박에 즉시 시각 신호가 발생하는 구간에서 배의 불빛이 전환 막에 가려지는 문제가 발생합니다.
+            </p>
+          </div>
+          <div class="ts-step solution">
+            <span class="ts-tag">SOLUTION &amp; VERIFICATION</span>
+            <h3>0.1박 선행 전환과 비대칭 전환 막 설계</h3>
+            <p>
+              배경 렌더러는 실제 박보다 0.1박 앞선 장면을 미리 전환해 그리고, 전환 막은 시작 0.6박 전 진입해 0.3박 전부터 화면을 덮은 뒤 0.1박 전부터 우측으로 퇴장하도록 비대칭 타이밍을 적용했습니다. 이로써 장면 시작 박 시점에 화면 좌측 약 3분의 1이 이미 개방되어 좌측 선박의 첫 신호를 가림 없이 확인할 수 있습니다.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <details class="wp-code-details">
+        <summary>구현 디테일 보기 — 장면 판정 · 전환 막 JavaScript 발췌</summary>
+        <div class="detail-body">
+          <ul>
+            <li><code>sceneAt(ch, b)</code>: <code>scenes</code>에서 <code>at ≤ b</code>인 마지막 항목. 효과음은 <code>sceneAt(b)</code>, 그림은 <code>sceneAt(b + 0.1)</code></li>
+            <li>전환 막 구간(장면 시작 박 기준): 진입 <code>−0.6 ~ −0.3</code>, 전체 <code>−0.3 ~ −0.1</code>, 퇴장 <code>−0.1 ~ +0.2</code>, 막에는 다음 작업장 이름 표시</li>
+          </ul>
+        </div>
+        <div class="code-wrap">
+          <Code code={codeWipe} lang="js" theme="github-dark" />
+        </div>
+      </details>
+    </section>
+
+    <section class="wp-section" id="case-06">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">CASE 06 // RESULT ANALYSIS</span>
+        <h2>타이밍 편차와 패턴별 실패율 분석 피드백</h2>
+      </div>
+
+      <p class="wp-section-lead">
+        결과 화면은 점수와 등급 외에 구체적인 개선 지점을 안내하는 피드백 문구를 최대 2개까지 동적으로 생성해 표시합니다. 성공한 입력의 평균 타이밍 편차가 −20ms 미만이거나 +20ms를 초과하면 밀리초 단위의 편차 크기를 제시하고, 늦은 입력이 누적된 경우 입력 보정 슬라이더를 + 방향으로 조정하도록 안내합니다. 패턴별로는 쌍둥이 상자, 엇박 신호, 유리 놓기 판정의 실패율이 30%를 초과할 때 해당 규칙의 핵심 요령을 다시 제시하며, 헛누름이 3회를 초과하면 해당 횟수도 함께 알립니다. 정확·좋음·놓침·헛누름 집계는 하단 정보 영역에 표시하고, 스테이지별 최고 점수는 브라우저 로컬 스토리지에 저장합니다.
+      </p>
+    </section>
+
+    <section class="wp-section" id="limitations">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">07 // KNOWN LIMITATIONS &amp; IMPROVEMENT PLAN</span>
+        <h2>현재 구조의 한계와 개선 계획</h2>
+      </div>
+
+      <div class="limit-grid">
+        <article class="limit-card">
+          <div class="limit-head"><span class="limit-tag">UNMEASURED</span></div>
+          <h3>기기별 판정 오차 미계측</h3>
+          <p>
+            출력 타임스탬프 기반 보정이 다양한 브라우저와 오디오 장치(블루투스 이어폰 포함)에서 어느 수준의 정확도를 보이는지 실측하지 않았습니다. 특히 Safari 환경에서 <code>getOutputTimestamp()</code>가 정상 동작하는지 또는 폴백 경로로 전환되는지 검증되지 않았습니다.
+          </p>
+          <div class="limit-fix"><strong>개선안</strong>: 메트로놈 탭 방식의 보정 화면을 통해 기기별 평균 편차를 수집하고, 실측값을 입력 보정의 초기값으로 적용할 예정입니다.</div>
+        </article>
+
+        <article class="limit-card">
+          <div class="limit-head"><span class="limit-tag">ACCESSIBILITY</span></div>
+          <h3>청각 의존 규칙의 접근성 제약</h3>
+          <p>
+            유리 불기의 유지 박자는 칠판 UI로 병행 안내하지만, 쌍둥이 상자의 반 박 예고와 등대 신호의 리듬 패턴은 청각 정보 없이는 파악하기 어렵습니다. 무음 환경이나 청각 제약 사용자를 위한 시각적 예고 수단이 부족합니다.
+          </p>
+          <div class="limit-fix"><strong>개선안</strong>: 예고음 발음 시점에 동기화되어 점멸하는 시각 신호 인디케이터를 선택 옵션으로 추가할 예정입니다.</div>
+        </article>
+
+        <article class="limit-card">
+          <div class="limit-head"><span class="limit-tag">SINGLE FILE</span></div>
+          <h3>단일 파일 구조의 확장성 제약</h3>
+          <p>
+            단일 HTML 파일 구성은 배포가 단순하지만, 데이터·컴파일러·판정·렌더러가 한 스크립트에 혼재되어 미니게임이 늘어날수록 유지보수 부담이 커지고 판정 로직의 단위 테스트 분리가 어렵습니다.
+          </p>
+          <div class="limit-fix"><strong>개선안</strong>: 채보 컴파일러와 판정 함수를 독립 모듈로 분리해 Node.js 단위 테스트를 구축하고, 장면 렌더러는 미니게임별 파일로 분할할 예정입니다.</div>
+        </article>
+
+        <article class="limit-card">
+          <div class="limit-head"><span class="limit-tag">LAYOUT</span></div>
+          <h3>캔버스 상단 UI와 장면 오브젝트 중첩</h3>
+          <p>
+            인게임 캡처에서 확인되듯 도장 공장의 준비 카운트 표시가 천장 도장 기계와, 우측 상단 그만두기 버튼이 벽시계와 겹칩니다. 캔버스 내부 좌표가 고정 비율로 배치되어 화면 종횡비에 따라 중첩 정도가 달라집니다.
+          </p>
+          <div class="limit-fix"><strong>개선안</strong>: 상단 안내 문구와 HUD 버튼이 점유하는 안전 영역(Safe Area)을 정의하고 장면 오브젝트 배치를 해당 영역 밖으로 재조정할 예정입니다.</div>
+        </article>
+      </div>
+    </section>
+
+    <section class="wp-section" id="roadmap">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">08 // NEXT MILESTONES</span>
+        <h2>다음 개발 마일스톤</h2>
+      </div>
+
+      <ol class="wp-roadmap-steps">
+        <li>
+          <span class="rm-idx">STEP 01</span>
+          <h3>자동 보정 화면 구축 및 실측</h3>
+          <p>탭 기반 오프셋 보정 화면을 구현하고, 주요 브라우저·기기별 판정 편차를 실측해 문서에 기록할 예정입니다.</p>
+        </li>
+        <li>
+          <span class="rm-idx">STEP 02</span>
+          <h3>신규 미니게임 및 리믹스 확장</h3>
+          <p>채보 컴파일러에 연타·박자 세기 등 신규 규칙을 추가해 작업장 수를 늘리고 리믹스 구성을 확장할 예정입니다.</p>
+        </li>
+        <li>
+          <span class="rm-idx">STEP 03</span>
+          <h3>시각 예고 접근성 옵션 도입</h3>
+          <p>무음 환경에서도 플레이할 수 있도록 예고음과 동기화된 시각 신호 옵션을 제공할 예정입니다.</p>
+        </li>
+      </ol>
+
+      <footer class="wp-bottom-nav">
+        <a href="/projects/beat-workshop" class="wp-btn ghost">← 프로젝트 홈</a>
+        <div class="wp-bottom-right">
+          <a href="/beat-workshop/" class="wp-btn primary" target="_blank" rel="noopener noreferrer">Live ↗</a>
+        </div>
+      </footer>
+    </section>
+  </div>
+
+  <DocLightbox />
+</BaseLayout>
+
+<style>
+  .bw-table-wrap {
+    overflow-x: auto;
+    margin-top: 1rem;
+  }
+  .bw-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .bw-table th,
+  .bw-table td {
+    padding: 0.5rem 0.6rem;
+    border-bottom: 1px solid var(--border-subtle);
+    text-align: left;
+    white-space: nowrap;
+  }
+  .bw-table th {
+    color: var(--text-3);
+    font-weight: 600;
+  }
+  .bw-table-note {
+    margin-top: 0.5rem;
+    font-size: 0.8rem;
+    color: var(--text-3);
+  }
+</style>

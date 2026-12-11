@@ -6,8 +6,9 @@
 // 2. 같은 규칙(선택자 + 선언)이 두 페이지 이상의 <style>에 그대로 있으면 복사로 본다. 공용 CSS로 옮긴다.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, resolve, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = resolve(dirname(new URL(import.meta.url).pathname), '..');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const pagesDir = join(root, 'src/pages/projects');
 const sharedDir = join(root, 'src/styles/projects');
 

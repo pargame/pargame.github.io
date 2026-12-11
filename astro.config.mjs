@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import mdx from '@astrojs/mdx';
@@ -5,7 +6,7 @@ import { readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 function buildProjectRedirects() {
-  const baseDir = new URL('./src/pages/projects', import.meta.url).pathname;
+  const baseDir = fileURLToPath(new URL('./src/pages/projects', import.meta.url));
   const map = {};
 
   function walk(dir) {

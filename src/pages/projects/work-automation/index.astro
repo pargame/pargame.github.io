@@ -1,0 +1,74 @@
+---
+import '../../../styles/projects/hub-design.css';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="사내 업무 자동화 플랫폼 — 프로젝트 홈"
+  description="직원 7명 규모 제조사의 근태·결재·회계·자료 관리를 MCP 서버, 채팅 업무봇, 통합 웹 단일 도구 계층으로 통합한 사내 업무 자동화 플랫폼 프로젝트 홈입니다."
+>
+  <div class="design-hub" style="--theme-dark-d-accent: #34d399; --theme-light-d-accent: #047857">
+    <nav class="design-breadcrumb" aria-label="이동 경로">
+      <a href="/projects">Projects</a>
+      <span>/</span>
+      <span class="current">사내 업무 자동화</span>
+    </nav>
+
+    <header class="design-hero">
+      <div class="design-pills">
+        <span class="design-pill status">
+          <span class="design-dot"></span>
+          IN PRODUCTION · IN-HOUSE AUTOMATION
+        </span>
+        <span class="design-pill private">PRIVATE REPO</span>
+      </div>
+
+      <h1>사내 업무 자동화 플랫폼 (MCP · 채팅 업무봇 · 통합 웹)</h1>
+      <p class="design-desc">
+        직원 7명 규모의 제조·판매 회사에서 흩어져 있던 근태·결재·회계·자료 관리 업무를 5일 만에 하나의 자동화 시스템으로 통합한 프로젝트입니다. 단일 Cloudflare Worker가 MCP 서버, 채팅 업무봇, 통합 웹에 76개 업무 도구를 공통 제공하고, Google Workspace를 단일 데이터 원본으로 다룹니다. 반복 업무는 매일 아침 자동화 파이프라인이 처리하되 권한 검증은 코드가 강제하고 주요 변경에는 사람의 승인을 남기도록 설계했습니다. 사내 비공개 저장소로 소스는 공개하지 않으며, 회사 식별 정보는 모두 익명 처리했습니다.
+      </p>
+
+      <div class="design-tags">
+        <span>#MCP</span>
+        <span>#LLMAgent</span>
+        <span>#CloudflareWorkers</span>
+        <span>#GoogleWorkspace</span>
+        <span>#PromptCaching</span>
+        <span>#WorkAutomation</span>
+      </div>
+
+      <div class="design-actions">
+        <a href="/projects" class="design-btn ghost">
+          ← 프로젝트 목록
+        </a>
+      </div>
+    </header>
+
+    <section class="posts-section">
+      <div class="section-head">
+        <span class="eyebrow">DOCUMENTS IN THIS PROJECT</span>
+        <h2>프로젝트 문서</h2>
+        <p>전체 아키텍처와 설계 판단, 문제 해결 과정 및 운영 검증 지표를 정리한 기술 개발기입니다.</p>
+      </div>
+
+      <div class="post-cards">
+        <a href="/projects/work-automation/portfolio" class="post-card">
+          <div class="post-top">
+            <span class="post-type">DOC 01 · 기술 개발기</span>
+            <span class="post-arrow">→</span>
+          </div>
+          <h3>사내 업무 자동화 플랫폼 기술 개발기</h3>
+          <p>
+            MCP 서버·채팅 업무봇·통합 웹이 공유하는 단일 도구 계층, 코드 강제 권한 모델, 내용 해시 기반 자료 이관과 아침 자동 정리, 웹훅 제약 환경의 결재 알림, 프롬프트 캐싱 기반 LLM 비용 최적화 과정을 정리했습니다.
+          </p>
+          <div class="post-tags">
+            <span>#포트폴리오</span>
+            <span>#업무자동화</span>
+            <span>#MCP</span>
+            <span>#LLM비용</span>
+          </div>
+        </a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

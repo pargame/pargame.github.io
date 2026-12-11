@@ -19,18 +19,20 @@ interface ProjectItem {
     caption?: string;
     fit?: 'cover' | 'contain';
   };
-  date?: string;
+  start: string;
+  end: string;
 }
 
 const projects: ProjectItem[] = [
   {
     slug: 'fungal-space-conquest',
+    start: '2026-11-19',
+    end: '2026-11-26',
     title: '곰팡이 우주 정복 대작전',
     status: 'COMPLETED · UE 5.9 (macOS / Windows)',
     scale: 'xl',
     scaleLabel: 'FLAGSHIP · GAME CLIENT',
     accent: 'var(--success)',
-    date: 'Updated 2026. 11. 20',
     summary:
       '무중력 6-DoF 환경에서 <strong>포식자 6마리 처치 &amp; 미네랄 200개 타임어택</strong>을 구현한 UE 5.9 C++ 게임 클라이언트입니다. TickGroup 실행 순서 고정, UInterface 기반 0-Tick 능력 객체, 공격 티켓 · 포위 링 AI, 1,150 소행성 2-Tier 물리 스트리밍, M4 16GB 통합 메모리 실측 최적화를 기획서와 기술 개발기로 정리했습니다.',
     tags: ['#UE5_9', '#AttackTicketAI', '#ZeroTickAbilityOOP', '#TwoTierChaosPhysics', '#M4_16GB'],
@@ -43,6 +45,8 @@ const projects: ProjectItem[] = [
   },
   {
     slug: 'whynode',
+    start: '2026-10-23',
+    end: '2026-11-25',
     title: 'WhyNode (와이노드)',
     status: 'COMPLETED · macOS NATIVE APP',
     scale: 'lg',
@@ -60,6 +64,8 @@ const projects: ProjectItem[] = [
   },
   {
     slug: 'semantic-rhi-cube',
+    start: '2026-11-29',
+    end: '2026-11-29',
     title: 'Semantic RHI Cube',
     status: 'COMPLETED · C++23 · Thin RHI',
     scale: 'lg',
@@ -77,6 +83,8 @@ const projects: ProjectItem[] = [
   },
   {
     slug: 'rotating-cube-3d',
+    start: '2026-11-04',
+    end: '2026-11-30',
     title: 'Rotating Cube 3D',
     status: 'COMPLETED · C++23 · 3-API',
     scale: 'lg',
@@ -95,6 +103,8 @@ const projects: ProjectItem[] = [
   },
   {
     slug: 'pocopia',
+    start: '2026-07-01',
+    end: '2026-11-25',
     title: '포코피아 (Pokopia)',
     status: 'COMPLETED · LIVE SERVICE',
     scale: 'lg',
@@ -113,6 +123,8 @@ const projects: ProjectItem[] = [
   },
   {
     slug: 'rhythm-game',
+    start: '2026-12-06',
+    end: '2026-12-06',
     title: 'NEON BEAT 4K',
     status: 'COMPLETED · WEB GAME',
     scale: 'md',
@@ -126,6 +138,8 @@ const projects: ProjectItem[] = [
   },
   {
     slug: 'beat-workshop',
+    start: '2026-12-06',
+    end: '2026-12-06',
     title: '박자 공방',
     status: 'COMPLETED · WEB GAME',
     scale: 'md',
@@ -139,6 +153,8 @@ const projects: ProjectItem[] = [
   },
   {
     slug: 'work-automation',
+    start: '2026-12-07',
+    end: '2026-12-11',
     title: '사내 업무 자동화 플랫폼',
     status: 'COMPLETED · LIVE IN-HOUSE',
     scale: 'lg',
@@ -156,6 +172,8 @@ const projects: ProjectItem[] = [
   },
   {
     slug: 'nungengine',
+    start: '2026-11-30',
+    end: '2026-12-05',
     title: 'NungEngine (눙 엔진)',
     status: 'IN PROGRESS · C++20 · Metal RHI',
     scale: 'lg',
@@ -173,6 +191,8 @@ const projects: ProjectItem[] = [
   },
   {
     slug: 'waxppu-dungeon',
+    start: '2026-11-24',
+    end: '2026-11-30',
     title: '왁뿌던전 탈출 (WaxPpuLab)',
     status: 'PROTOTYPING · UE 5.9',
     scale: 'lg',
@@ -190,6 +210,8 @@ const projects: ProjectItem[] = [
   },
   {
     slug: 'video-lab',
+    start: '2026-11-30',
+    end: '2026-11-30',
     title: 'video-lab',
     status: 'IN PROGRESS · PYTHON · FFMPEG',
     scale: 'md',
@@ -202,6 +224,8 @@ const projects: ProjectItem[] = [
   },
   {
     slug: 'nung-lang',
+    start: '2026-11-04',
+    end: '2026-11-18',
     title: 'nung_lang (눙 언어)',
     status: 'DESIGN · LANGUAGE',
     scale: 'md',
@@ -214,6 +238,8 @@ const projects: ProjectItem[] = [
   },
   {
     slug: 'biz-agent-sim',
+    start: '2026-10-19',
+    end: '2026-10-23',
     title: 'BizAgentSim',
     status: 'DESIGN · SIMULATION',
     scale: 'md',
@@ -225,6 +251,14 @@ const projects: ProjectItem[] = [
     github: null,
   },
 ];
+
+const period = (project: ProjectItem) => {
+  const [sy, sm, sd] = project.start.split('-');
+  const [ey, em, ed] = project.end.split('-');
+  const start = `${sy}. ${Number(sm)}. ${Number(sd)}`;
+  if (project.start === project.end) return start;
+  return sy === ey ? `${start} – ${Number(em)}. ${Number(ed)}` : `${start} – ${ey}. ${Number(em)}. ${Number(ed)}`;
+};
 
 const isCompleted = (project: ProjectItem) => project.status.startsWith('COMPLETED');
 
@@ -266,6 +300,12 @@ const tiers = [
         </p>
       </div>
 
+      <div class="header-controls">
+      <div class="view-toggle" role="group" aria-label="프로젝트 정렬">
+        <button type="button" class="view-btn is-active" data-set-sort="default" aria-pressed="true">기본</button>
+        <button type="button" class="view-btn" data-set-sort="recent" aria-pressed="false">최근 작업순</button>
+        <button type="button" class="view-btn" data-set-sort="oldest" aria-pressed="false">시작순</button>
+      </div>
       <div class="view-toggle" role="group" aria-label="프로젝트 보기 방식">
         <button type="button" class="view-btn is-active" data-set-view="grid" aria-pressed="true">
           <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -285,6 +325,7 @@ const tiers = [
           리스트
         </button>
       </div>
+      </div>
     </div>
   </div>
 
@@ -302,6 +343,8 @@ const tiers = [
           <article
             class={`bento-card size-${project.scale}${project.image ? ' has-media' : ''}`}
             style={`--card-accent: ${project.accent}`}
+            data-start={project.start}
+            data-end={project.end}
           >
             <div class="card-top">
               <div class="card-badges">
@@ -312,7 +355,7 @@ const tiers = [
                 <span class="scale-pill">{project.scaleLabel}</span>
               </div>
               <div class="card-meta-right">
-                {project.date && <span class="card-date">{project.date}</span>}
+                <span class="card-date">{period(project)}</span>
                 {!project.github && <span class="private-pill">PRIVATE</span>}
               </div>
             </div>
@@ -404,6 +447,47 @@ const tiers = [
       });
     })();
   </script>
+  <script is:inline>
+    (() => {
+      const STORAGE_KEY = 'pargame-projects-sort';
+      const buttons = document.querySelectorAll('[data-set-sort]');
+      const grids = document.querySelectorAll('#projects-root .bento-grid');
+      if (!buttons.length || !grids.length) return;
+      grids.forEach((grid) => {
+        Array.from(grid.children).forEach((card, index) => {
+          card.dataset.order = String(index);
+        });
+      });
+      const compare = {
+        default: (a, b) => Number(a.dataset.order) - Number(b.dataset.order),
+        recent: (a, b) => b.dataset.end.localeCompare(a.dataset.end) || b.dataset.start.localeCompare(a.dataset.start),
+        oldest: (a, b) => a.dataset.start.localeCompare(b.dataset.start) || a.dataset.end.localeCompare(b.dataset.end),
+      };
+      const applySort = (sort, persist) => {
+        const next = compare[sort] ? sort : 'default';
+        grids.forEach((grid) => {
+          Array.from(grid.children).sort(compare[next]).forEach((card) => grid.appendChild(card));
+        });
+        buttons.forEach((btn) => {
+          const active = btn.getAttribute('data-set-sort') === next;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        if (persist) {
+          try {
+            localStorage.setItem(STORAGE_KEY, next);
+          } catch {}
+        }
+      };
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved && compare[saved]) applySort(saved, false);
+      } catch {}
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => applySort(btn.getAttribute('data-set-sort') || 'default', true));
+      });
+    })();
+  </script>
 </BaseLayout>
 
 <style>
@@ -418,6 +502,12 @@ const tiers = [
   align-items: flex-end;
   gap: 1.5rem;
   flex-wrap: wrap;
+}
+.header-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
 }
 .view-toggle {
   display: inline-flex;

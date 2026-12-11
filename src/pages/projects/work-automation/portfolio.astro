@@ -307,6 +307,168 @@ claim  = KV approval-notify:claim:v1:<행>    // Worker가 직접 쓴 행은 즉
         <h2>코드 수준에서 강제하는 권한 및 실행 통제 모델</h2>
       </div>
 
+      <figure class="arch-figure" aria-labelledby="authzFlowTitle">
+        <div class="arch-diagram">
+          <div id="authzFlowTitle" class="arch-row-label">AUTHORIZATION PIPELINE (요청 → 신원 확인 → 역할 판정 → 도구 노출 → 실행 주체)</div>
+          <div class="arch-pipeline">
+            <div class="arch-node accent-coral">
+              <div class="node-tag">IDENTITY</div>
+              <div class="node-title">신원 확인</div>
+              <ul class="node-list">
+                <li>MCP: 사내 도메인 OAuth</li>
+                <li>메신저: 요청 서명 검증</li>
+                <li>통합 웹: 서명 세션 쿠키</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">인증 계정</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-mint">
+              <div class="node-tag">ROLE</div>
+              <div class="node-title">역할 판정</div>
+              <ul class="node-list">
+                <li>고정 최고관리자 목록</li>
+                <li>근태 시트 관리자 여부</li>
+                <li>매 요청 재판정(1분 캐시)</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">역할 결정</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-peach">
+              <div class="node-tag">TOOL SURFACE</div>
+              <div class="node-title">도구 노출 범위</div>
+              <ul class="node-list">
+                <li>직원 기본 59개</li>
+                <li>관리자 전용 +17개</li>
+                <li>미등록 도구 호출 차단</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">등록 필터</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-coral">
+              <div class="node-tag">EXECUTION</div>
+              <div class="node-title">실행 주체 분기</div>
+              <ul class="node-list">
+                <li>자료·메일 열람: 본인 권한</li>
+                <li>시트·원본 쓰기: 봇 위임</li>
+                <li>모든 변경 → 감사 로그</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="arch-row-label sub">SAFETY GATES (위험 작업 실행 직전 코드 검증)</div>
+          <div class="arch-bottom-grid">
+            <div class="arch-node compact accent-mint">
+              <div class="node-tag">DRY RUN</div>
+              <div class="node-title">사전 미리보기 기본값</div>
+              <p class="node-desc">결재, 드라이브 삭제·멤버 변경, 외부 공유, 동료 메시지 발송, 거래 등록·정정은 먼저 변경 예정 내역만 반환합니다.</p>
+            </div>
+            <div class="arch-node compact accent-peach">
+              <div class="node-tag">RECONFIRM</div>
+              <div class="node-title">대상 · 명단 재검증</div>
+              <p class="node-desc">휴지통 이동·삭제는 대상 이름, 결재는 신청자 이름, 거래 정정은 일자 일치를 요구하며, 승인자와 회계 지정자 명단을 실행 시점에 다시 확인합니다.</p>
+            </div>
+            <div class="arch-node compact accent-coral">
+              <div class="node-tag">CONFIDENTIAL</div>
+              <div class="node-title">기밀 강제 · 유일본 보호</div>
+              <p class="node-desc">기밀 패턴이 탐지되면 02 경영·기밀 드라이브로 강제 분류하며, 동일 해시의 사본이나 NAS 원본이 확인되지 않으면 별도 허용 없이 휴지통 이동을 차단합니다.</p>
+            </div>
+          </div>
+        </div>
+        <figcaption>
+          <strong>권한 판정 파이프라인</strong> — 권한은 프롬프트 지시가 아니라 매 요청마다 코드 계층에서 판정합니다. 모델은 세션에 등록된 도구만 인식할 수 있으며, 영향 범위가 큰 작업은 실행 직전 추가 코드 검증을 통과해야 합니다.
+        </figcaption>
+      </figure>
+
+      <figure class="arch-figure wa-dg" aria-labelledby="delegationTitle">
+        <div class="arch-diagram">
+          <div id="delegationTitle" class="arch-row-label">TRUST CHAIN (키 파일 없는 봇 신원 발급)</div>
+          <ol class="wa-chain">
+            <li><span class="wa-chain-k">EDGE WORKER</span><strong>JWT 직접 서명</strong><span>Worker 비밀값의 ES256 키로 서명</span></li>
+            <li><span class="wa-chain-k">WORKLOAD IDENTITY</span><strong>외부 신원 교환</strong><span>등록된 공개키 검증 후 GCP 토큰 발급</span></li>
+            <li><span class="wa-chain-k">SERVICE ACCOUNT</span><strong>봇 서비스 계정</strong><span>조직 정책으로 키 생성 금지 · 원격 서명</span></li>
+            <li><span class="wa-chain-k">DOMAIN-WIDE DELEGATION</span><strong>도메인 전체 위임</strong><span>허용된 범위(scope) 내에서만 계정 대행</span></li>
+          </ol>
+
+          <div class="arch-row-label sub">WHO ACTS AS WHOM (실행 주체별 토큰과 수행 범위)</div>
+          <div class="wa-actors">
+            <article class="wa-actor is-human">
+              <span class="wa-actor-k">PERSON</span>
+              <h4>직원 본인</h4>
+              <p class="wa-token">MCP OAuth 발급 본인 Google 토큰</p>
+              <ul>
+                <li>MCP 자료 검색 · 열람</li>
+                <li>외부 공유 · 작업본 대상 권한 확인</li>
+                <li>내 드라이브 자료 작업함 가져오기</li>
+              </ul>
+              <p class="wa-actor-note">본인 열람 권한이 있는 파일만 조회됩니다.</p>
+            </article>
+            <article class="wa-actor is-asuser">
+              <span class="wa-actor-k">BOT AS REQUESTER</span>
+              <h4>봇 → 요청 직원 대행</h4>
+              <p class="wa-token">위임 토큰(대상: 인증된 요청 직원)</p>
+              <ul>
+                <li>업무봇 자료 검색 · 열람</li>
+                <li>동료 1:1 메시지 · 웹 채팅 송수신</li>
+                <li>본인 메일함 조회(읽기 전용)</li>
+                <li>본인 일정 · 회의 · 배정 할 일</li>
+              </ul>
+              <p class="wa-actor-note">OAuth·서명·세션으로 검증된 본인만 대행합니다.</p>
+            </article>
+            <article class="wa-actor is-fixed">
+              <span class="wa-actor-k">BOT AS FIXED ACCOUNT</span>
+              <h4>봇 → 고정 대행 계정</h4>
+              <p class="wa-token">위임 토큰(대상: 퇴사와 무관한 경영진 계정)</p>
+              <ul>
+                <li>근태 · 재고판매 시트 읽기 · 쓰기</li>
+                <li>원본 드라이브 분류 · 이동 · 새 판 · 휴지통</li>
+                <li>03 외부 공유 사본 · 링크 생성</li>
+                <li>Drive 외부 공유 감사 로그 조회</li>
+              </ul>
+              <p class="wa-actor-note">실제 요청자는 작업 로그에 별도 기록합니다.</p>
+            </article>
+            <article class="wa-actor is-bot">
+              <span class="wa-actor-k">BOT ITSELF</span>
+              <h4>봇 자신</h4>
+              <p class="wa-token">봇 자체 Chat 토큰 · 스페이스 웹훅</p>
+              <ul>
+                <li>업무봇 답변 · 개인 1:1 알림 발송</li>
+                <li>승인자 스페이스 결재 · 점검 알림</li>
+              </ul>
+              <p class="wa-actor-note">모든 발신자 표시는 업무봇으로 통일됩니다.</p>
+            </article>
+          </div>
+
+          <div class="arch-row-label sub">DELEGATED SCOPES (기능 추가 시 최소 권한만 확장)</div>
+          <ul class="wa-scopes">
+            <li>spreadsheets</li>
+            <li>drive</li>
+            <li>chat.spaces.create</li>
+            <li>chat.messages.create</li>
+            <li>chat.messages.readonly</li>
+            <li>gmail.readonly</li>
+            <li>admin.reports.audit.readonly</li>
+            <li>meetings.space.*</li>
+            <li>calendar.events</li>
+            <li>tasks</li>
+          </ul>
+        </div>
+        <figcaption>
+          <strong>권한 위임 관계</strong> — 봇은 정적 키 파일 없이 Workload Identity로 신원을 발급받고, 도메인 전체 위임으로 허용된 범위 안에서만 계정을 대행합니다. 사내 자료·개인 메일·일정은 요청자 본인 권한(직접 OAuth 또는 요청자 대행)으로, 시트와 원본 드라이브 작업은 퇴사와 무관한 고정 대행 계정으로, 업무봇 답변과 알림 발신은 봇 자체 신원으로 분리해 실행합니다.
+        </figcaption>
+      </figure>
+
       <div class="case-grid">
         <article class="case-card intent">
           <span class="case-badge">ARCHITECTURE</span>
@@ -523,6 +685,90 @@ claim  = KV approval-notify:claim:v1:<행>    // Worker가 직접 쓴 행은 즉
         <h2>웹훅 제약 환경에서의 결재 알림과 근태 자동 기록</h2>
       </div>
 
+      <figure class="arch-figure" aria-labelledby="approvalFlowTitle">
+        <div class="arch-diagram">
+          <div id="approvalFlowTitle" class="arch-row-label">APPROVAL EVENT FLOW (신청 → 승인자 알림 → 결재 → 결과 전달 · 근태 반영)</div>
+          <div class="arch-pipeline">
+            <div class="arch-node accent-coral">
+              <div class="node-tag">REQUEST</div>
+              <div class="node-title">신청 접수</div>
+              <ul class="node-list">
+                <li>통합 웹 · 업무봇 · MCP</li>
+                <li>AppSheet 보조 앱</li>
+                <li>휴가 · 외근 · 구매 · 정정</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">시트 기록</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-mint">
+              <div class="node-tag">NOTIFY</div>
+              <div class="node-title">승인자 알림</div>
+              <ul class="node-list">
+                <li>승인자 스페이스 새 스레드</li>
+                <li>Worker 경로: 즉시 발송</li>
+                <li>앱 경로: 1분 cron 비교</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">스레드 알림</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-peach">
+              <div class="node-tag">DECIDE</div>
+              <div class="node-title">결재 처리</div>
+              <ul class="node-list">
+                <li>웹 · 업무봇 · MCP · 앱</li>
+                <li>승인자 명단 실시간 검증</li>
+                <li>도구 결재: 신청자 이름 대조</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">상태 전이</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-coral">
+              <div class="node-tag">RESULT</div>
+              <div class="node-title">결과 전달 · 근태 반영</div>
+              <ul class="node-list">
+                <li>동일 스레드 결과 답글</li>
+                <li>신청자 업무봇 1:1 통지</li>
+                <li>외근 승인 → 근태 행 생성</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="arch-row-label sub">GOOGLE WORKSPACE TOUCHPOINTS (워크플로가 연동하는 Workspace 서비스)</div>
+          <div class="arch-bottom-grid">
+            <div class="arch-node compact accent-mint">
+              <div class="node-tag">SHEETS</div>
+              <div class="node-title">근태 · 재고판매 시트</div>
+              <p class="node-desc">신청, 결재, 출퇴근 기록의 단일 원본입니다. Worker와 AppSheet 보조 앱이 동일한 시트를 공유합니다.</p>
+            </div>
+            <div class="arch-node compact accent-peach">
+              <div class="node-tag">CHAT</div>
+              <div class="node-title">스페이스 · 업무봇 1:1</div>
+              <p class="node-desc">승인자 알림은 전용 스페이스 스레드로, 개인 결재 결과와 출퇴근 확인은 업무봇 1:1로 발송합니다. 결재·근태 등 사내 알림은 메일 없이 메신저로 일원화했습니다.</p>
+            </div>
+            <div class="arch-node compact accent-coral">
+              <div class="node-tag">CALENDAR · MEET</div>
+              <div class="node-title">일정 · 회의 기록</div>
+              <p class="node-desc">회의 생성 시 Gemini 회의록·자막·녹화를 자동 활성화하며, 종료 후 생성된 기록 링크를 주최자에게 업무봇 1:1로 전달합니다.</p>
+            </div>
+          </div>
+        </div>
+        <figcaption>
+          <strong>결재 이벤트 흐름</strong> — 어느 진입점에서 신청이 접수되더라도 동일한 스프레드시트 행이 원본이 되며, 결재 진행과 결과 알림은 메신저 채널로 일원화됩니다. 보조 앱에서 발생한 변경은 웹훅 대신 1분 주기 상태 스냅샷 비교로 감지합니다.
+        </figcaption>
+      </figure>
+
       <div class="case-grid">
         <article class="case-card intent">
           <span class="case-badge">ARCHITECTURE</span>
@@ -590,6 +836,90 @@ claim  = KV approval-notify:claim:v1:<행>    // Worker가 직접 쓴 행은 즉
         <h2>비동기 응답 경로 분리와 LLM 프롬프트 캐싱 최적화</h2>
       </div>
 
+      <figure class="arch-figure" aria-labelledby="botFlowTitle">
+        <div class="arch-diagram">
+          <div id="botFlowTitle" class="arch-row-label">BOT RESPONSE PIPELINE (모델 호출 전 사전 필터 → 비동기 응답)</div>
+          <div class="arch-pipeline">
+            <div class="arch-node accent-coral">
+              <div class="node-tag">VERIFY</div>
+              <div class="node-title">요청 검증</div>
+              <ul class="node-list">
+                <li>메신저 요청 서명 확인</li>
+                <li>사내 도메인 계정 제한</li>
+                <li>매 요청 역할 판정</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">인증 통과</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-mint">
+              <div class="node-tag">PRE-FILTER</div>
+              <div class="node-title">사전 필터 처리</div>
+              <ul class="node-list">
+                <li>출근 · 퇴근 → 통합 웹 링크</li>
+                <li>단문 잡담 · 초기화 즉시 응답</li>
+                <li>길이 · 일일 한도 초과 차단</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">추론 필요</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-peach">
+              <div class="node-tag">WORKFLOW</div>
+              <div class="node-title">비동기 응답 생성</div>
+              <ul class="node-list">
+                <li>빈 응답 반환 · 비동기 위임</li>
+                <li>역할별 도구 · 대화 기억 전달</li>
+                <li>도구 왕복 최대 12회 · 4분</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">응답 완료</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-coral">
+              <div class="node-tag">DELIVER</div>
+              <div class="node-title">전달 · 로그 기록</div>
+              <ul class="node-list">
+                <li>메신저 API 답변 게시</li>
+                <li>웹 패널 동일 대화방 공유</li>
+                <li>도구 · 토큰 · 소요 시간 기록</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="arch-row-label sub">CACHE LAYOUT (요청 접두사와 프롬프트 캐시 중단점)</div>
+          <div class="arch-bottom-grid">
+            <div class="arch-node compact accent-mint">
+              <div class="node-tag">BREAKPOINT 1</div>
+              <div class="node-title">system</div>
+              <p class="node-desc">역할별로 등록된 도구 정의(최대 73개)와 시스템 지시문까지를 하나의 접두사로 캐시합니다.</p>
+            </div>
+            <div class="arch-node compact accent-peach">
+              <div class="node-tag">BREAKPOINT 2</div>
+              <div class="node-title">대화 기억 끝</div>
+              <p class="node-desc">직전 응답에 캐시 표식을 배치합니다. 대화 기억이 12턴을 초과하면 최근 6턴으로 일괄 축소해 접두사 일관성을 유지합니다.</p>
+            </div>
+            <div class="arch-node compact accent-coral">
+              <div class="node-tag">BREAKPOINT 3</div>
+              <div class="node-title">최근 도구 결과</div>
+              <p class="node-desc">도구 왕복마다 직전 표식을 제거하고 가장 최근 결과로 이동해, 동일 질의 내 반복 전송 문맥을 캐시 읽기로 처리합니다.</p>
+            </div>
+          </div>
+        </div>
+        <figcaption>
+          <strong>업무봇 응답 경로</strong> — 코드 수준에서 처리 가능한 요청은 모델 호출 전 단계에서 종료하고, 추론이 필요한 질의만 Workflow로 비동기 위임합니다. 반복 전송되는 요청 접두사는 캐시 중단점 3곳으로 구분해 재사용합니다.
+        </figcaption>
+      </figure>
+
       <div class="case-grid">
         <article class="case-card intent">
           <span class="case-badge">DESIGN INTENT &amp; TRADE-OFF</span>
@@ -646,6 +976,90 @@ claim  = KV approval-notify:claim:v1:<행>    // Worker가 직접 쓴 행은 즉
         <span class="wp-eyebrow">CASE 06 // HUMAN-IN-THE-LOOP MORNING JOBS</span>
         <h2>사람의 최종 승인을 포함한 일일 자동화 파이프라인</h2>
       </div>
+
+      <figure class="arch-figure" aria-labelledby="morningFlowTitle">
+        <div class="arch-diagram">
+          <div id="morningFlowTitle" class="arch-row-label">DAILY 08:00 TIMELINE (근무일 기준 일일 자동화 흐름)</div>
+          <div class="arch-pipeline">
+            <div class="arch-node accent-coral">
+              <div class="node-tag">08:00</div>
+              <div class="node-title">일일 배치 개시</div>
+              <ul class="node-list">
+                <li>밤사이 문의 → 담당자 1:1</li>
+                <li>경영진 아침 현황 발송</li>
+                <li>30일 경과 작업 로그 삭제</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">08:00 개시</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-mint">
+              <div class="node-tag">08:00 ~</div>
+              <div class="node-title">작업함 분할 정리</div>
+              <ul class="node-list">
+                <li>1분 cron 5개씩 이어 처리</li>
+                <li>분류 · 기밀 강제 · 중복 제거</li>
+                <li>대용량 압축 컨테이너 해제</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">정리 완료</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-peach">
+              <div class="node-tag">AFTER SWEEP</div>
+              <div class="node-title">후속 정리 · 초안 생성</div>
+              <ul class="node-list">
+                <li>빈 폴더 휴지통 정리</li>
+                <li>파티션 _INDEX 재생성</li>
+                <li>세금계산서 · 명세서 → 초안</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">초안 7일 보관</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-coral">
+              <div class="node-tag">HUMAN</div>
+              <div class="node-title">사람 최종 승인</div>
+              <ul class="node-list">
+                <li>회계 지정자 전원 초안 1:1</li>
+                <li>승인 요청 시 dryRun 재검증</li>
+                <li>최종 확인 후 시트 반영</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="arch-row-label sub">REPORTS (정기 · 조건부 자동 보고)</div>
+          <div class="arch-bottom-grid">
+            <div class="arch-node compact accent-mint">
+              <div class="node-tag">SWEEP REPORT</div>
+              <div class="node-title">아침 정리 보고</div>
+              <p class="node-desc">분류·중복·보류 현황, 기밀 분류 문서, 03 외 경로의 외부 공유, 신규 색인 불가 파일을 담당 관리자에게 1:1로 보고하며, 특이 사항이 없으면 발송을 생략합니다.</p>
+            </div>
+            <div class="arch-node compact accent-peach">
+              <div class="node-tag">MORNING BRIEF</div>
+              <div class="node-title">경영진 아침 현황</div>
+              <p class="node-desc">근무일마다 당일 휴가·외근 인원, 결재 대기, 직전 근무일 근태, 본인 일정, 신규 견적 문의를 수신자 권한에 맞춰 요약 발송합니다.</p>
+            </div>
+            <div class="arch-node compact accent-coral">
+              <div class="node-tag">MONDAY</div>
+              <div class="node-title">주간 재고 · 회계 점검</div>
+              <p class="node-desc">매주 월요일 마이너스 재고, 장기 미수·미지급, 세금계산서 미처리 등 이상 항목을 점검해 문제가 발견될 때만 승인자 스페이스에 게시합니다.</p>
+            </div>
+          </div>
+        </div>
+        <figcaption>
+          <strong>아침 자동화 타임라인</strong> — 출근 전 정리와 보고가 완료되도록 매일 08시 cron으로 일일 배치를 개시하고, 대량 작업함 정리는 1분 cron으로 이어서 처리합니다. 장부처럼 정확성이 필수인 거래 기록은 모델이 초안까지만 생성하고 회계 지정자의 최종 승인 후에만 시트에 반영합니다.
+        </figcaption>
+      </figure>
 
       <div class="case-grid">
         <article class="case-card intent">
@@ -882,6 +1296,117 @@ claim  = KV approval-notify:claim:v1:<행>    // Worker가 직접 쓴 행은 즉
     max-height: 34rem;
     width: auto;
     margin-inline: auto;
+  }
+  .wa-chain {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.75rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    counter-reset: chain;
+  }
+  .wa-chain li {
+    position: relative;
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.8rem 0.9rem;
+    border: 1px solid var(--border-subtle);
+    border-top: 3px solid var(--wp-peach);
+    border-radius: 10px;
+    background: var(--wp-surface-soft);
+    font-size: 0.84rem;
+    color: var(--text-2);
+  }
+  .wa-chain li:not(:last-child)::after {
+    content: "→";
+    position: absolute;
+    right: -0.68rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--wp-peach);
+    font-weight: 700;
+  }
+  .wa-chain strong,
+  .wa-actor h4 {
+    color: var(--text-1);
+    font-size: 0.95rem;
+    margin: 0;
+  }
+  .wa-chain-k,
+  .wa-actor-k {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    color: var(--text-3);
+  }
+  .wa-actors {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.75rem;
+  }
+  .wa-actor {
+    display: grid;
+    align-content: start;
+    gap: 0.4rem;
+    padding: 0.9rem;
+    border: 1px solid var(--border-subtle);
+    border-left: 4px solid var(--wa-actor, var(--wp-coral));
+    border-radius: 10px;
+    background: var(--wp-surface);
+    font-size: 0.84rem;
+  }
+  .wa-actor.is-human { --wa-actor: var(--text-3); }
+  .wa-actor.is-asuser { --wa-actor: var(--wp-coral); }
+  .wa-actor.is-fixed { --wa-actor: var(--wp-peach); }
+  .wa-actor.is-bot { --wa-actor: color-mix(in srgb, var(--wp-coral) 50%, var(--wp-peach)); }
+  .wa-actor ul {
+    margin: 0;
+    padding-left: 1.1rem;
+    color: var(--text-2);
+    line-height: 1.6;
+  }
+  .wa-token {
+    margin: 0;
+    padding: 0.35rem 0.5rem;
+    border-radius: 6px;
+    background: var(--code-inline-bg);
+    color: var(--text-1);
+    font-size: 0.78rem;
+  }
+  .wa-actor-note {
+    margin: 0;
+    color: var(--text-3);
+    font-size: 0.76rem;
+  }
+  .wa-scopes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .wa-scopes li {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    padding: 0.2rem 0.55rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 999px;
+    color: var(--text-2);
+  }
+  .wa-dg .arch-diagram {
+    display: grid;
+    gap: 0.9rem;
+  }
+  @media (max-width: 900px) {
+    .wa-chain,
+    .wa-actors {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .wa-chain li:not(:last-child)::after {
+      content: none;
+    }
   }
   @media (max-width: 640px) {
     .wa-bar-row {

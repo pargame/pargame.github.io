@@ -7,6 +7,8 @@ interface Frontmatter {
   date?: string;
   tags?: string[];
   readTime?: string;
+  backHref?: string;
+  backLabel?: string;
 }
 
 interface Props {
@@ -32,6 +34,8 @@ const {
   date,
   tags = [],
   readTime,
+  backHref = '/posts',
+  backLabel = 'Posts',
 } = fm;
 ---
 
@@ -41,7 +45,7 @@ const {
   <article class="post-article">
     <header class="post-header">
       <div class="post-meta-row">
-        <a href="/posts" class="post-back">← Posts</a>
+        <a href={backHref} class="post-back">← {backLabel}</a>
         {date && (
           <>
             <span class="meta-sep" aria-hidden="true">·</span>
@@ -74,7 +78,7 @@ const {
     </div>
 
     <footer class="post-footer">
-      <a href="/posts" class="post-footer-back">← 모든 글 목록으로</a>
+      <a href={backHref} class="post-footer-back">{backHref === '/posts' ? '← 모든 글 목록으로' : `← ${backLabel}로`}</a>
     </footer>
   </article>
 

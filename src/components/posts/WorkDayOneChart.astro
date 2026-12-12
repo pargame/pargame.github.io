@@ -1,0 +1,170 @@
+---
+const items = [
+  { label: '자료 찾기 · 열람', count: 40, accent: true },
+  { label: '일정 · 할 일 · 회의', count: 10, accent: false },
+  { label: '결재 · 연차', count: 8, accent: false },
+  { label: '자료 보관', count: 8, accent: false },
+  { label: '동료에게 메시지 전달', count: 4, accent: false },
+  { label: '불편 · 문의 접수', count: 4, accent: false },
+  { label: '메일 확인', count: 3, accent: false },
+];
+
+const maxCount = 40;
+---
+
+<figure class="chart-box wide" aria-label="도입 첫 24시간 업무봇 기능 사용 분포">
+  <div class="d1-head">
+    <div>
+      <span class="d1-kicker">DAY-ONE USAGE · 첫 24시간</span>
+      <h3>업무봇이 실제로 처리한 기능별 호출 횟수</h3>
+      <p>운영 배포 직후 24시간 동안 접수된 질문 89건 중 작업 로그에 기록된 도구 호출 내역입니다.</p>
+    </div>
+    <div class="d1-stats">
+      <div><strong>6 / 7명</strong><span>봇 직접 사용</span></div>
+      <div><strong>89건</strong><span>첫날 질문</span></div>
+      <div><strong>6명</strong><span>웹 출근 기록</span></div>
+    </div>
+  </div>
+
+  <div class="d1-bars" role="list">
+    {items.map((item) => (
+      <div class="d1-row" role="listitem">
+        <span class="d1-label">{item.label}</span>
+        <div class="d1-track">
+          <div
+            class={`d1-fill ${item.accent ? 'is-top' : ''}`}
+            style={`width: ${(item.count / maxCount) * 100}%`}
+          />
+        </div>
+        <strong class="d1-val">{item.count}회</strong>
+      </div>
+    ))}
+  </div>
+
+  <figcaption class="d1-foot">
+    자료 찾기·열람이 40회로 절반을 넘겼습니다. "채팅 답장이 바로 보이지 않는다"는 현장 불편도 문의 접수 기능으로 자동 수집되어 다음 날 아침 담당자에게 전달됐습니다.
+  </figcaption>
+</figure>
+
+<style>
+  .chart-box {
+    margin: 2rem 0 2.2rem;
+    padding: 1.45rem 1.6rem;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
+  .d1-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem 1.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+  }
+  .d1-kicker {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    margin-bottom: 0.25rem;
+  }
+  .d1-head h3 {
+    margin: 0 0 0.3rem;
+    font-size: 1.12rem;
+    color: var(--text-1);
+  }
+  .d1-head p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--text-3);
+    line-height: 1.5;
+  }
+  .d1-stats {
+    display: flex;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+  }
+  .d1-stats > div {
+    padding: 0.5rem 0.8rem;
+    background: var(--surface-2);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 5.2rem;
+  }
+  .d1-stats strong {
+    font-family: var(--font-mono);
+    font-size: 0.96rem;
+    color: var(--text-1);
+    font-variant-numeric: tabular-nums;
+  }
+  .d1-stats span {
+    font-size: 0.72rem;
+    color: var(--text-3);
+  }
+
+  .d1-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+  .d1-row {
+    display: grid;
+    grid-template-columns: 10.5rem 1fr 3.5rem;
+    align-items: center;
+    gap: 0.85rem;
+  }
+  .d1-label {
+    font-size: 0.86rem;
+    color: var(--text-2);
+  }
+  .d1-track {
+    height: 18px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .d1-fill {
+    height: 100%;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--accent) 55%, var(--accent-2));
+  }
+  .d1-fill.is-top {
+    background: var(--accent);
+  }
+  .d1-val {
+    text-align: right;
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+    color: var(--text-1);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .d1-foot {
+    margin-top: 1.1rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--border-subtle);
+    font-size: 0.82rem;
+    color: var(--text-3);
+    line-height: 1.55;
+  }
+
+  @media (max-width: 640px) {
+    .chart-box {
+      padding: 1.15rem;
+    }
+    .d1-row {
+      grid-template-columns: 8.2rem 1fr 3rem;
+      gap: 0.55rem;
+    }
+    .d1-label {
+      font-size: 0.8rem;
+    }
+  }
+</style>

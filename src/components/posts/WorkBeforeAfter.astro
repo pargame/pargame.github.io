@@ -1,0 +1,293 @@
+---
+interface DiffRow {
+  area: string;
+  before: string;
+  after: string;
+}
+
+const rows: DiffRow[] = [
+  {
+    area: '출퇴근 · 근태',
+    before: '따로 기록하고 나중에 모아서 확인',
+    after: '회사 PC에서 출근 버튼 한 번. 외근·출장이 승인되면 평일 기록 자동 생성',
+  },
+  {
+    area: '휴가 · 구매 결재',
+    before: '구두나 메신저로 요청하고 기억에 의존',
+    after: '신청 즉시 승인자에게 알림, 처리 결과는 신청자 1:1 채팅으로 자동 전달',
+  },
+  {
+    area: '회계 · 재고',
+    before: '외부 ERP 구독과 수동 장부 정리 병행',
+    after: '통합 웹에서 매출·재고·이상 점검 한눈에 확인, 기장자료 엑셀 버튼 한 번 추출',
+  },
+  {
+    area: '회사 자료 보관',
+    before: '사내 저장장치 곳곳에 중복·옛 파일 혼재',
+    after: '공유 드라이브 4곳으로 체계화, 새 자료는 매일 아침 8시 작업함에서 자동 분류',
+  },
+  {
+    area: '자료 찾기 · 질문',
+    before: '아는 동료에게 직접 물어보며 탐색',
+    after: '채팅 업무봇에 자연어로 질문하면 본인 권한으로 열 수 있는 링크 바로 제시',
+  },
+];
+
+const nasBreakdown = [
+  { label: '공유 드라이브로 이관', count: 6795, pct: 54.4, tone: 'main' },
+  { label: '내용 중복으로 제외', count: 2414, pct: 19.3, tone: 'accent' },
+  { label: '구버전 · 백업 · 임시', count: 1326, pct: 10.6, tone: 'muted' },
+  { label: '시스템 · 설치 파일', count: 1089, pct: 8.7, tone: 'muted' },
+  { label: '카메라 원본 사진', count: 861, pct: 6.9, tone: 'muted' },
+];
+---
+
+<section class="wa-ba visual-wide" aria-label="도입 전과 후의 업무 변화">
+  <div class="wa-ba-head">
+    <span class="wa-kicker">BEFORE &amp; AFTER</span>
+    <h3>도입 전과 후, 회사 업무 5가지의 변화</h3>
+  </div>
+
+  <div class="wa-ba-list" role="table" aria-label="업무별 도입 전후 비교">
+    <div class="wa-ba-row is-head" role="row">
+      <span role="columnheader">업무 영역</span>
+      <span role="columnheader">도입 전</span>
+      <span role="columnheader">도입 후</span>
+    </div>
+    {rows.map((r) => (
+      <div class="wa-ba-row" role="row">
+        <div class="wa-ba-area" role="rowheader">{r.area}</div>
+        <div class="wa-ba-cell is-before" role="cell">
+          <span class="mobile-tag">도입 전</span>
+          {r.before}
+        </div>
+        <div class="wa-ba-cell is-after" role="cell">
+          <span class="mobile-tag">도입 후</span>
+          {r.after}
+        </div>
+      </div>
+    ))}
+  </div>
+
+  <div class="wa-nas-box">
+    <div class="wa-nas-top">
+      <div>
+        <span class="wa-kicker">FILE CLEANUP</span>
+        <h4>사내 저장장치 12,485개 전수 조사 결과</h4>
+      </div>
+      <span class="wa-nas-badge">이관 후 중복 0건</span>
+    </div>
+
+    <div class="wa-stack-bar" aria-hidden="true">
+      {nasBreakdown.map((item) => (
+        <span class={`wa-seg ${item.tone}`} style={`width: ${item.pct}%`} title={`${item.label}: ${item.count.toLocaleString()}개`} />
+      ))}
+    </div>
+
+    <ul class="wa-nas-legend">
+      {nasBreakdown.map((item) => (
+        <li>
+          <span class={`wa-dot ${item.tone}`} aria-hidden="true" />
+          <span class="wa-leg-name">{item.label}</span>
+          <strong>{item.count.toLocaleString()}개</strong>
+        </li>
+      ))}
+    </ul>
+
+    <p class="wa-nas-note">
+      이관에서 제외한 파일 5,690개는 삭제하지 않고 기존 저장장치에 그대로 보존했습니다. 파일 이름이 달라도 내용 전체를 비교해 중복 2,414개를 걸러냈습니다.
+    </p>
+  </div>
+</section>
+
+<style>
+  .wa-ba {
+    margin-block: 2rem 2.4rem;
+    padding: 1.5rem 1.6rem;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+  }
+  .wa-kicker {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    margin-bottom: 0.25rem;
+  }
+  .wa-ba-head h3,
+  .wa-nas-top h4 {
+    margin: 0;
+    color: var(--text-1);
+    line-height: 1.35;
+  }
+  .wa-ba-head h3 {
+    font-size: 1.15rem;
+  }
+  .wa-nas-top h4 {
+    font-size: 0.98rem;
+  }
+
+  .wa-ba-list {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .wa-ba-row {
+    display: grid;
+    grid-template-columns: 10.5rem minmax(0, 1fr) minmax(0, 1.35fr);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .wa-ba-row:last-child {
+    border-bottom: none;
+  }
+  .wa-ba-row.is-head {
+    background: var(--surface-2);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--text-3);
+  }
+  .wa-ba-row.is-head span {
+    padding: 0.65rem 0.95rem;
+  }
+  .wa-ba-area,
+  .wa-ba-cell {
+    padding: 0.85rem 0.95rem;
+    font-size: 0.88rem;
+    line-height: 1.55;
+  }
+  .wa-ba-area {
+    font-weight: 700;
+    color: var(--text-1);
+    background: color-mix(in srgb, var(--surface-2) 55%, var(--surface-1));
+  }
+  .wa-ba-cell.is-before {
+    color: var(--text-3);
+    background: var(--surface-1);
+  }
+  .wa-ba-cell.is-after {
+    color: var(--text-1);
+    background: color-mix(in srgb, var(--success) 7%, var(--surface-1));
+    border-left: 2px solid color-mix(in srgb, var(--success) 38%, transparent);
+  }
+  .mobile-tag {
+    display: none;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    margin-bottom: 0.2rem;
+  }
+
+  .wa-nas-box {
+    padding: 1.1rem 1.2rem;
+    background: var(--surface-2);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+  .wa-nas-top {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  .wa-nas-badge {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--success);
+    background: color-mix(in srgb, var(--success) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--success) 32%, transparent);
+    padding: 0.22rem 0.6rem;
+    border-radius: 999px;
+  }
+  .wa-stack-bar {
+    display: flex;
+    height: 14px;
+    border-radius: 999px;
+    overflow: hidden;
+    gap: 2px;
+    background: var(--surface-1);
+  }
+  .wa-seg.main { background: var(--accent); }
+  .wa-seg.accent { background: var(--warn); }
+  .wa-seg.muted { background: color-mix(in srgb, var(--text-3) 48%, transparent); }
+
+  .wa-nas-legend {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+    gap: 0.45rem 0.9rem;
+    font-size: 0.82rem;
+  }
+  .wa-nas-legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--text-2);
+  }
+  .wa-nas-legend strong {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-1);
+    font-size: 0.82rem;
+  }
+  .wa-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+  .wa-dot.main { background: var(--accent); }
+  .wa-dot.accent { background: var(--warn); }
+  .wa-dot.muted { background: color-mix(in srgb, var(--text-3) 55%, transparent); }
+
+  .wa-nas-note {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.55;
+    color: var(--text-3);
+  }
+
+  @media (max-width: 780px) {
+    .wa-ba {
+      padding: 1.15rem;
+    }
+    .wa-ba-row.is-head {
+      display: none;
+    }
+    .wa-ba-row {
+      grid-template-columns: 1fr;
+    }
+    .wa-ba-area {
+      padding-bottom: 0.45rem;
+    }
+    .wa-ba-cell {
+      padding-top: 0.55rem;
+      padding-bottom: 0.65rem;
+    }
+    .wa-ba-cell.is-after {
+      border-left: none;
+      border-top: 1px solid color-mix(in srgb, var(--success) 25%, transparent);
+    }
+    .mobile-tag {
+      display: block;
+    }
+    .wa-ba-cell.is-before .mobile-tag { color: var(--text-3); }
+    .wa-ba-cell.is-after .mobile-tag { color: var(--success); }
+  }
+</style>

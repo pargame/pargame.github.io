@@ -1,0 +1,287 @@
+---
+const aiTasks = [
+  {
+    title: '매일 아침 8시 작업함 정리',
+    desc: '전날 작업함에 쌓인 문서와 압축 파일을 읽고 분류해 제자리에 배치합니다. 내용이 같은 중복 파일은 자동으로 걸러냅니다.',
+  },
+  {
+    title: '세금계산서 · 명세서 장부 초안',
+    desc: '새 증빙 문서에서 거래처·일자·품목·합계를 읽어 장부 초안을 만들고, 기존 거래와 중복 후보까지 표시해 둡니다.',
+  },
+  {
+    title: '결재 · 출퇴근 · 회의 알림',
+    desc: '신청 접수와 결재 결과, 회의 종료 후 생성된 회의록 링크를 담당자 1:1 메신저로 바로 전달합니다.',
+  },
+  {
+    title: '아침 현황과 주간 이상 점검',
+    desc: '오늘 휴가·외근 인원과 결재 대기를 요약하고, 월요일마다 마이너스 재고나 장기 미수금을 점검해 이상이 있을 때만 알립니다.',
+  },
+];
+
+const humanTasks = [
+  {
+    title: '출근 · 퇴근 버튼 직접 클릭',
+    desc: '자동 출근 기능은 일부러 넣지 않았습니다. 회사 인터넷에 연결된 PC에서 본인이 직접 눌러야 기록됩니다.',
+  },
+  {
+    title: '휴가 · 외근 · 구매 결재 승인',
+    desc: '봇은 신청 내역을 정리하고 재확인 질문만 띄웁니다. 실제 승인과 반려는 권한이 있는 승인자가 결정합니다.',
+  },
+  {
+    title: '세무 장부 최종 확정',
+    desc: 'AI가 만든 초안은 회계 담당자에게 전달되어 검토를 거친 뒤, 담당자가 승인해야 실제 장부에 반영됩니다.',
+  },
+  {
+    title: '기밀 접근과 삭제 통제',
+    desc: '직원은 본인 권한이 있는 자료만 조회되며, 기밀 패턴 문서는 기밀 드라이브로 분리됩니다. 영구 삭제 대신 휴지통과 아카이브함을 거칩니다.',
+  },
+];
+
+const chatSample = [
+  { who: '직원', side: 'user', text: '작년 건설사 견적서 찾아 줘' },
+  { who: '업무봇', side: 'bot', text: '관련 견적서 3건을 찾았습니다. 본인 열람 권한이 있는 문서 링크만 바로 열어 보실 수 있게 정리했습니다.' },
+  { who: '직원', side: 'user', text: '다음 주 화요일 연차 신청해 줘' },
+  { who: '업무봇', side: 'bot', text: '12월 15일(화) 연차 1일로 신청할까요? 확인해 주시면 승인자에게 결재 알림을 보내겠습니다.' },
+  { who: '관리자', side: 'user', text: '결재 대기 있어?' },
+  { who: '업무봇', side: 'bot', text: '1건 대기 중입니다. 홍길동님 12월 15일 연차 신청입니다. 승인 처리할까요?' },
+];
+---
+
+<section class="wb-wrap visual-wide" aria-label="AI와 사람의 역할 경계 및 업무봇 대화 예시">
+  <div class="wb-cols">
+    <article class="wb-panel is-ai">
+      <div class="wb-panel-head">
+        <span class="wb-tag">AI · SYSTEM</span>
+        <h3>시스템에 맡긴 반복 업무</h3>
+        <p>정리·초안·전달처럼 실수해도 되돌릴 수 있고 반복이 큰 일</p>
+      </div>
+      <ul>
+        {aiTasks.map((t) => (
+          <li>
+            <strong>{t.title}</strong>
+            <span>{t.desc}</span>
+          </li>
+        ))}
+      </ul>
+    </article>
+
+    <article class="wb-panel is-human">
+      <div class="wb-panel-head">
+        <span class="wb-tag">HUMAN IN CONTROL</span>
+        <h3>끝까지 사람 손에 남긴 결정</h3>
+        <p>돈·근태·권한·삭제처럼 책임이 따르는 최종 확정 단계</p>
+      </div>
+      <ul>
+        {humanTasks.map((t) => (
+          <li>
+            <strong>{t.title}</strong>
+            <span>{t.desc}</span>
+          </li>
+        ))}
+      </ul>
+    </article>
+  </div>
+
+  <div class="wb-chats">
+    <div class="wb-chat-box">
+      <div class="wb-chat-head">
+        <span class="wb-tag">CHAT SAMPLE</span>
+        <h4>실제 업무봇 대화 흐름 (예시)</h4>
+      </div>
+      <div class="wb-bubbles">
+        {chatSample.map((m) => (
+          <div class={`wb-bub ${m.side}`}>
+            <span class="wb-who">{m.who}</span>
+            <p>{m.text}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <div class="wb-brief-box">
+      <div class="wb-chat-head">
+        <span class="wb-tag">08:00 BRIEF</span>
+        <h4>매일 아침 경영진 1:1 요약 (예시)</h4>
+      </div>
+      <div class="wb-bub bot is-brief">
+        <span class="wb-who">업무봇 · 아침 현황</span>
+        <p>좋은 아침입니다. 오늘 사내 현황 요약입니다.</p>
+        <ul class="wb-brief-list">
+          <li>오늘 휴가 1명 · 외근 1명</li>
+          <li>결재 대기 2건</li>
+          <li>직전 근무일 근태: 지각 · 결근 없음</li>
+          <li>오늘 본인 일정 2건 · 새 견적 문의 1건</li>
+          <li>오늘까지 연락할 영업처 3곳</li>
+        </ul>
+      </div>
+      <p class="wb-brief-foot">
+        수신자 권한에 맞는 항목만 골라 한 메시지로 보냅니다. 특이 사항이 없는 점검 알림은 생략해 피로도를 줄였습니다.
+      </p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .wb-wrap {
+    margin-block: 2rem 2.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+  }
+  .wb-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .wb-panel {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--accent);
+    border-radius: var(--radius-lg);
+    padding: 1.35rem 1.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .wb-panel.is-human {
+    border-top-color: var(--success);
+  }
+  .wb-tag {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.69rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    margin-bottom: 0.25rem;
+  }
+  .wb-panel.is-human .wb-tag {
+    color: var(--success);
+  }
+  .wb-panel-head h3 {
+    margin: 0 0 0.3rem;
+    font-size: 1.08rem;
+    color: var(--text-1);
+  }
+  .wb-panel-head p {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--text-3);
+    line-height: 1.5;
+  }
+  .wb-panel ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+  }
+  .wb-panel li {
+    padding: 0.75rem 0.85rem;
+    background: var(--surface-2);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 0.22rem;
+  }
+  .wb-panel li strong {
+    font-size: 0.9rem;
+    color: var(--text-1);
+  }
+  .wb-panel li span {
+    font-size: 0.82rem;
+    color: var(--text-2);
+    line-height: 1.55;
+  }
+
+  .wb-chats {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
+    gap: 1rem;
+  }
+  .wb-chat-box,
+  .wb-brief-box {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+  .wb-chat-head h4 {
+    margin: 0;
+    font-size: 0.98rem;
+    color: var(--text-1);
+  }
+  .wb-bubbles {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+  .wb-bub {
+    max-width: 88%;
+    padding: 0.65rem 0.85rem;
+    border-radius: var(--radius);
+    font-size: 0.84rem;
+    line-height: 1.52;
+  }
+  .wb-bub.user {
+    align-self: flex-end;
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
+    border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+    color: var(--text-1);
+  }
+  .wb-bub.bot {
+    align-self: flex-start;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+  }
+  .wb-bub.is-brief {
+    max-width: 100%;
+    width: 100%;
+    padding: 0.9rem 1rem;
+  }
+  .wb-who {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--text-3);
+    margin-bottom: 0.2rem;
+  }
+  .wb-bub.user .wb-who {
+    color: var(--accent);
+  }
+  .wb-bub p {
+    margin: 0;
+  }
+  .wb-brief-list {
+    margin: 0.55rem 0 0;
+    padding-left: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    color: var(--text-1);
+    font-size: 0.83rem;
+  }
+  .wb-brief-foot {
+    margin: auto 0 0;
+    font-size: 0.8rem;
+    line-height: 1.55;
+    color: var(--text-3);
+  }
+
+  @media (max-width: 860px) {
+    .wb-cols,
+    .wb-chats {
+      grid-template-columns: 1fr;
+    }
+    .wb-bub {
+      max-width: 96%;
+    }
+  }
+</style>

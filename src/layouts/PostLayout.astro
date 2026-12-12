@@ -560,6 +560,13 @@ const {
   .post-body :global(.editorial-split) > :global(.editorial-figure) {
     margin-block: 0;
   }
+  .post-body > :global(.editorial-split.figure-row) {
+    display: flex;
+    align-items: stretch;
+  }
+  .post-body :global(.editorial-split.figure-row) > :global(figure.editorial-figure) {
+    flex: var(--ar, 1) 1 0;
+  }
   .post-body :global(.editorial-figure) :global(img) {
     width: 100%;
     border: none;
@@ -578,10 +585,11 @@ const {
     text-align: left;
   }
   .post-body :global(.editorial-figure) :global(.figure-tag) {
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
+    flex: none;
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0;
     color: var(--accent);
     background: var(--accent-muted);
     padding: 0.1rem 0.45rem;
@@ -597,6 +605,13 @@ const {
     }
     .post-body > :global(.editorial-split.reverse) > :global(:first-child) {
       order: 0;
+    }
+    .post-body > :global(.editorial-split.figure-row) {
+      flex-direction: column;
+      max-width: var(--post-measure);
+    }
+    .post-body :global(.editorial-split.figure-row) > :global(figure.editorial-figure) {
+      flex: none;
     }
   }
 

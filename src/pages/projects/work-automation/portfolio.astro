@@ -1177,30 +1177,12 @@ claim  = KV approval-notify:claim:v1:<행>    // Worker가 직접 쓴 행은 즉
         </article>
 
         <article class="limit-card">
-          <div class="limit-head"><span class="limit-tag">UNMEASURED</span></div>
-          <h3>프롬프트 캐시 절감 효과의 장기 집계 부재</h3>
-          <p>
-            프롬프트 캐싱 효과는 대표 질의 표본의 토큰 기록으로만 검증했으며, 일 단위 누적 비용 추이는 아직 정량 집계하지 못했습니다. 5분 유효 캐시는 대화 간격이 길어지면 만료되므로 실제 운영 적중률은 직원들의 일일 사용 패턴에 따라 변동합니다.
-          </p>
-          <div class="limit-fix"><strong>개선안</strong>: 작업 로그의 토큰 지표를 일 단위로 집계해 캐시 읽기 비율과 질의당 평균 비용을 아침 보고에 자동 포함할 예정입니다.</div>
-        </article>
-
-        <article class="limit-card">
           <div class="limit-head"><span class="limit-tag">SINGLE IDENTITY</span></div>
           <h3>단일 대행 계정에 대한 쓰기 경로 의존</h3>
           <p>
             시트와 원본 드라이브 쓰기는 퇴사 영향이 없는 대표 계정을 대행해 수행합니다. 담당 개발자 교체 시에도 시스템이 중단되지 않는 장점이 있으나, 해당 대행 계정의 권한 설정이 변경되면 전체 기록 경로가 멈추는 단일 장애점이 됩니다. 실제 실행 요청자는 작업 로그에서만 식별할 수 있습니다.
           </p>
           <div class="limit-fix"><strong>개선안</strong>: 대행 계정의 권한 정상 여부를 아침 점검 항목에 편입하고, 쓰기 대상별로 도메인 위임 범위를 더욱 세분화할 예정입니다.</div>
-        </article>
-
-        <article class="limit-card">
-          <div class="limit-head"><span class="limit-tag">WRITE ACCESS</span></div>
-          <h3>원본 드라이브의 직원 직접 편집 권한 잔존</h3>
-          <p>
-            원본 문서는 도구를 통해서만 수정하도록 워크플로를 설계했으나, 공유 드라이브 권한 설정상 직원이 원본을 직접 편집하거나 삭제하는 행위가 아직 기술적으로 차단되지 않았습니다. 직접 수정이 발생하면 문서 계보 이력과 파일명 규격이 훼손될 수 있습니다.
-          </p>
-          <div class="limit-fix"><strong>개선안</strong>: 원본 드라이브에 대한 일반 직원 권한을 보기 전용으로 전환하고 모든 쓰기를 봇 경로로 단일화하는 안을 경영진 의사결정 안건으로 상정해 두었습니다.</div>
         </article>
       </div>
 

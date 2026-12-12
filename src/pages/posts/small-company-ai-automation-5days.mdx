@@ -37,8 +37,8 @@ import WorkDayOneChart from '../../components/posts/WorkDayOneChart.astro';
 
 가장 눈에 띄는 변화는 사내 저장장치 정리에서 나왔습니다. 오랜 기간 쌓인 파일 **12,485개**를 전수 조사해 보니, 파일 이름만 다르고 내용이 완전히 똑같은 중복 파일이 **2,414개**였습니다. 여기에 옛 백업과 임시 파일, 설치 파일, 카메라 원본 사진까지 걸러내어 꼭 필요한 **6,795개**만 공유 드라이브 4곳(전사공용·경영기밀·외부공유·미디어)으로 옮겼습니다. 기존에 드라이브에 있던 문서와 이관 뒤 새로 올라온 자료를 합치면 현재 **10,253건**이 중복 0건 상태로 정리되어 있습니다. 옮기지 않은 파일도 혹시 모를 상황에 대비해 지우지 않고 기존 저장장치에 그대로 남겨 두었습니다.
 
-<div class="editorial-split balanced align-start">
-  <figure class="editorial-figure">
+<div class="editorial-split figure-row">
+  <figure class="editorial-figure" style="--ar: calc(1086 / 1398)">
     <img
       src="/images/projects/work-automation/web-home.webp"
       alt="통합 웹 직원 첫 화면. 가명 홍길동님과 대형 시계, 출근·퇴근 버튼, 회사 인터넷 연결 표시, 잔여 연차, 진행 중 신청, 앱 바로가기 카드가 배치되어 있다."
@@ -52,7 +52,7 @@ import WorkDayOneChart from '../../components/posts/WorkDayOneChart.astro';
     </figcaption>
   </figure>
 
-  <figure class="editorial-figure">
+  <figure class="editorial-figure" style="--ar: calc(1800 / 950)">
     <img
       src="/images/projects/work-automation/web-approvals-top.webp"
       alt="통합 웹 결재 화면. 휴가 신청과 출퇴근 정정 카드가 표시되며 각 카드 하단에 메모 입력란과 승인·반려 버튼이 배치되어 있다."
@@ -84,8 +84,8 @@ import WorkDayOneChart from '../../components/posts/WorkDayOneChart.astro';
 
 회계 역시 같은 방식입니다. 작업함에 세금계산서나 거래명세서가 올라오면 AI가 거래처·일자·품목·합계를 읽어 **장부 초안**까지만 만들고, 최근 30일 안에 같은 금액의 거래가 있었는지도 함께 표시해 줍니다. 그 초안을 회계 담당자가 확인하고 승인해야 실제 장부에 기록됩니다.
 
-<div class="editorial-split balanced align-start">
-  <figure class="editorial-figure">
+<div class="editorial-split figure-row">
+  <figure class="editorial-figure" style="--ar: calc(1800 / 1448)">
     <img
       src="/images/projects/work-automation/web-finance-home.webp"
       alt="통합 웹 회계 화면. 재고 마이너스, 60일 넘은 미수·미지급, 세금계산서 미처리 점검 카드와 매출·매입·미수금 요약, 기장자료 뽑기 버튼이 배치되어 있다."
@@ -99,7 +99,7 @@ import WorkDayOneChart from '../../components/posts/WorkDayOneChart.astro';
     </figcaption>
   </figure>
 
-  <figure class="editorial-figure">
+  <figure class="editorial-figure" style="--ar: calc(1800 / 1031)">
     <img
       src="/images/projects/work-automation/web-board.webp"
       alt="통합 웹 할 일 보드 화면. 회사 공용과 내 개인 탭 아래 할 일·진행 중·완료 3단 보드와 아카이브함 버튼이 표시되어 있다."
@@ -143,10 +143,8 @@ import WorkDayOneChart from '../../components/posts/WorkDayOneChart.astro';
 5일 만에 뼈대와 실사용 전환까지 마쳤지만, 의도적으로 사람 손에 남긴 원칙과 별개로 **아직 완전히 끝내지 못한 기술적·운영적 숙제**도 분명히 남아 있습니다.
 
 <div class="callout" data-type="warning">
-  <p><strong>현재 시점에서 솔직하게 남겨 둔 4가지 과제입니다.</strong></p>
+  <p><strong>현재 시점에서 솔직하게 남겨 둔 2가지 과제입니다.</strong></p>
   <ul>
-    <li><strong>원본 드라이브 직접 수정 차단 대기</strong>: 직원은 작업함에만 올리고 원본 정리는 시스템이 맡는 규칙을 세웠지만, 현재 권한 설정상 직원이 원본 드라이브 파일을 직접 고치거나 지울 여지가 남아 있습니다. 일반 직원 권한을 보기 전용으로 전환하는 안을 경영진 결정 안건으로 올려 둔 상태입니다.</li>
-    <li><strong>AI 운영 비용의 장기 추이 미집계</strong>: 비용 최적화 효과는 대표 질문 표본으로만 확인했고, 몇 주 단위의 실제 누적 사용량과 월별 추이는 아직 데이터가 쌓이지 않았습니다. 앞으로 일별 사용량을 모아 아침 보고에 포함할 예정입니다.</li>
     <li><strong>전환기 이중 구독 정리</strong>: 기존 외부 ERP 백업과 중복 개인 구독 해지가 끝나기 전까지는 새 시스템과 기존 서비스 비용이 일시적으로 겹칩니다.</li>
     <li><strong>스프레드시트 기반 저장소의 제약</strong>: 누구나 열어 볼 수 있는 시트를 데이터 원본으로 삼은 덕분에 투명하고 빠르지만, 시트의 열 순서나 제목을 임의로 바꾸면 연동 기능이 영향을 받을 수 있어 양식 관리 규칙이 필요합니다.</li>
   </ul>

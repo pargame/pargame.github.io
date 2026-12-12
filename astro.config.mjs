@@ -1,6 +1,5 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
-import react from '@astrojs/react';
 import mdx from '@astrojs/mdx';
 import { readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -41,7 +40,6 @@ export default defineConfig({
     '/learn/labs/project/waxppu-dungeon': '/projects/waxppu-dungeon',
   },
   integrations: [
-    react(),
     mdx()
   ],
   markdown: {

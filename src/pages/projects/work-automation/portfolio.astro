@@ -1162,18 +1162,18 @@ claim  = KV approval-notify:claim:v1:<행>    // Worker가 직접 쓴 행은 즉
 
     <section class="wp-section" id="limitations">
       <div class="wp-section-head">
-        <span class="wp-eyebrow">08 // KNOWN LIMITATIONS &amp; IMPROVEMENT PLAN</span>
-        <h2>현재 아키텍처의 한계와 개선 과제</h2>
+        <span class="wp-eyebrow">08 // KNOWN LIMITATIONS</span>
+        <h2>현재 아키텍처의 한계와 대응</h2>
       </div>
 
       <div class="limit-grid">
         <article class="limit-card">
           <div class="limit-head"><span class="limit-tag">SHEET AS DB</span></div>
-          <h3>시트 열 위치 의존성과 스키마 결합</h3>
+          <h3>시트 머리글 이름 기반 스키마 결합</h3>
           <p>
-            노코드 앱과 데이터를 공유하기 위해 스프레드시트를 저장소로 사용합니다. 일부 모듈은 열 인덱스 기반으로, 일부는 머리글 이름 기반으로 시트를 읽고 쓰기 때문에, 앱 측에서 열을 삽입하거나 명칭을 변경하면 Worker 코드도 함께 수정해야 하는 결합이 존재합니다.
+            노코드 앱과 데이터를 공유하기 위해 스프레드시트를 저장소로 사용합니다. 근태·재고 시트 입출력은 모두 1행 머리글 이름으로 열을 찾는 공통 테이블 계층을 거치므로 열을 삽입하거나 순서를 바꾸어도 동작에 영향을 주지 않으며, 코드가 단독으로 기록하는 작업 로그 시트만 열 위치 기준으로 저장합니다. 다만 머리글 이름은 AppSheet 앱과 Worker 코드, 시트가 공유하는 스키마 기준이므로 명칭을 변경하거나 삭제하면 해당 기능이 중단되어 코드도 함께 수정해야 합니다.
           </p>
-          <div class="limit-fix"><strong>개선안</strong>: 모든 시트 입출력 경로를 머리글 이름 기반 테이블 추상화 계층으로 통합하고, 배포 파이프라인에 머리글 스키마 사전 검증 단계를 추가할 예정입니다.</div>
+          <div class="limit-fix"><strong>현재 대응</strong>: 근태 기능은 시트를 읽은 직후 필수 머리글을 확인해 누락이 있으면 값을 기록하지 않고 중단하므로 잘못된 열에 입력되는 사고를 방지합니다. 아울러 매시간 실행되는 자동 점검이 탭이나 머리글 변경을 감지해 시스템 담당 관리자에게 1:1 알림을 보냅니다.</div>
         </article>
 
         <article class="limit-card">
@@ -1182,7 +1182,6 @@ claim  = KV approval-notify:claim:v1:<행>    // Worker가 직접 쓴 행은 즉
           <p>
             시트와 원본 드라이브 쓰기는 퇴사 영향이 없는 대표 계정을 대행해 수행합니다. 담당 개발자 교체 시에도 시스템이 중단되지 않는 장점이 있으나, 해당 대행 계정의 권한 설정이 변경되면 전체 기록 경로가 멈추는 단일 장애점이 됩니다. 실제 실행 요청자는 작업 로그에서만 식별할 수 있습니다.
           </p>
-          <div class="limit-fix"><strong>개선안</strong>: 대행 계정의 권한 정상 여부를 아침 점검 항목에 편입하고, 쓰기 대상별로 도메인 위임 범위를 더욱 세분화할 예정입니다.</div>
         </article>
       </div>
 

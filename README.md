@@ -3,6 +3,8 @@
 개인 기술 블로그 및 개발 아카이브입니다.
 GitHub Pages와 GitHub Actions를 통해 자동 빌드 및 배포됩니다.
 
+사이트 구조와 콘텐츠 분류(Projects · Study Notes · Posts)는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), 디자인 규칙은 [STYLE_SPEC.md](STYLE_SPEC.md)가 원본입니다.
+
 ## 프로젝트 페이지 스타일 구조
 
 - 기본 스타일은 `src/styles/projects/*.css` 공용 파일에만 둡니다. 페이지는 필요한 공용 파일을 `import`하고, 강조색 같은 페이지별 값은 루트 요소의 CSS 변수(`--theme-dark-*`, `--theme-light-*` 등)로 넘깁니다.

@@ -122,24 +122,3 @@ pre.astro-code {
   background: color-mix(in srgb, var(--deep) 8%, var(--surface-1));
 }
 
-/* Interactive Widget Containers */
-.widget-box {
-  margin-block: 2em;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface-1);
-  box-shadow: var(--shadow-1), var(--glow);
-  overflow: hidden;
-}
-.widget-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.6rem 1rem;
-  background: var(--glass);
-  backdrop-filter: var(--glass-blur);
-  border-bottom: 1px solid var(--border-subtle);
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  color: var(--text-3);
-}

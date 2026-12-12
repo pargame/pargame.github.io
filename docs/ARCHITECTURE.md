@@ -22,8 +22,9 @@ pargame.github.io/
 ├── .github/workflows/deploy.yml   # GitHub Pages 배포
 ├── astro.config.mjs               # 통합·Shiki 설정, 옛 /learn/projects 경로 자동 리다이렉트
 ├── scripts/
-│   ├── check-project-styles.mjs   # 프로젝트 페이지 공용 스타일 재정의·복사 검사 (빌드 전)
+│   ├── check-project-styles.mjs   # 빌드 전: 프로젝트 페이지 공용 스타일 재정의·복사 검사, 포스트 MDX 마크다운 파싱 함정 검사
 │   └── check-built-posts.mjs      # 빌드된 포스트 본문의 마크다운 렌더링 오류 검사 (빌드 후)
+├── public/                        # 정적 이미지, 독립 실행 웹 게임(rhythm-game·beat-workshop), 404·옛 /MyBlog 리다이렉트
 ├── src/
 │   ├── consts.ts                  # 사이트 이름, 상단 메뉴(NAV_ITEMS), GitHub 링크
 │   ├── data/
@@ -32,8 +33,9 @@ pargame.github.io/
 │   ├── lib/posts.ts               # 포스트 목록 수집·정렬 (frontmatter 기반)
 │   ├── layouts/                   # BaseLayout(전역 헤더·푸터·테마), PostLayout, SlideDeckLayout
 │   ├── components/
+│   │   ├── ThemeInit.astro        # 테마 초기화 (Base·SlideDeck 레이아웃 공용)
 │   │   ├── posts/                 # 포스트 전용 시각 자료 컴포넌트
-│   │   ├── charts/                # 공용 차트 컴포넌트
+│   │   ├── charts/                # 여러 글이 함께 쓰는 차트 컴포넌트
 │   │   ├── projects/              # 프로젝트 문서 공용 부품
 │   │   └── cpp-notes/             # C++ 스터디 노트 단원
 │   ├── pages/
@@ -43,6 +45,7 @@ pargame.github.io/
 │   │   ├── posts/                 # 독립 포스트 (.mdx) 및 목록
 │   │   └── slides/[deck].astro    # 슬라이드 덱 라우트
 │   ├── slides/<deck>/             # 덱별 slides.html·script.js·style.css
+│   ├── scripts/deck-runtime.js    # 슬라이드 덱 공용 런타임 (SlideDeckLayout이 인라인)
 │   └── styles/                    # 전역 토큰·스타일, projects/·slides/·notes/ 공용 CSS
 ├── docs/ARCHITECTURE.md           # 본 문서
 └── STYLE_SPEC.md                  # 디자인 시스템 명세 (디자인 SSOT)
@@ -58,8 +61,8 @@ pargame.github.io/
 
 **목록 → 프로젝트 홈 → 프로젝트 문서** 3단 구조입니다.
 
-- **프로젝트 목록** (`src/pages/projects/index.astro`): 프로젝트 메타데이터 배열(slug, 상태, 규모 라벨, 요약, 태그, 대표 이미지, GitHub·라이브 링크, 시작일·종료일)이 이 파일 안에 있으며 카드 렌더링과 정렬(기본·최신·오래된 순)의 원본입니다.
-- **프로젝트 홈** (`projects/<slug>/index.astro`): 이동 경로, 상태·저장소 공개 여부 배지, 소개, 태그, 그리고 **그 프로젝트 문서의 카드 목록**을 둡니다. 문서 카드는 `DOC 01`, `DOC 02` 순번과 문서 종류를 표시하며, 설계 문서가 있으면 설계 문서가 앞 번호, 개발 기록이 뒤 번호입니다.
+- **프로젝트 목록** (`src/pages/projects/index.astro`): 프로젝트 메타데이터 배열(slug, 상태, 규모 라벨, 요약, 태그, 대표 이미지, GitHub·라이브 링크, 시작일·종료일)이 이 파일 안에 있으며 카드 렌더링, 정렬, 격자·리스트 보기 전환의 원본입니다.
+- **프로젝트 홈** (`projects/<slug>/index.astro`): 이동 경로, 상태·메타 배지, 소개, 태그, 그리고 **그 프로젝트 문서의 카드 목록**을 둡니다. 문서 카드는 `DOC 01`, `DOC 02` 순번과 문서 종류를 표시하며, 설계 문서가 있으면 설계 문서가 앞 번호, 개발 기록이 뒤 번호입니다.
 - **프로젝트 문서** (`projects/<slug>/<doc>.astro`): 그 프로젝트에 딸린 문서만 둡니다.
   - 설계 문서: 기획서(GDD)·언어/기능 명세·아키텍처 명세
   - 개발 기록: 기술 개발기·포트폴리오·구현 기록 (데브로그)
@@ -76,7 +79,7 @@ pargame.github.io/
 ### 3-3. Posts — 혼자 서는 글
 
 - 프로젝트 문서를 몰라도 처음부터 끝까지 읽히도록 쓴 독립된 글입니다. 여러 프로젝트에 걸친 기록, 도구·워크플로 관찰, 블로그 자체에 대한 글, 그리고 한 프로젝트를 다루더라도 일반 독자를 위해 쓴 글(예: 비개발자용 도입 회고)이 여기에 옵니다. 포스트로 쓸지 프로젝트 문서로 쓸지는 글쓴이가 정하며, 에이전트가 임의로 옮기지 않습니다.
-- `src/pages/posts/<slug>.mdx` 한 파일이 한 포스트이며, frontmatter(`layout`, `title`, `description`, `date`, `tags`)를 `src/lib/posts.ts`가 모아 날짜 역순으로 목록과 홈의 최신 포스트를 만듭니다.
+- `src/pages/posts/<slug>.mdx` 한 파일이 한 포스트이며, frontmatter(`layout`, `title`, `description`, `date`, `tags`, 선택 `readTime`)를 `src/lib/posts.ts`가 모아 날짜 역순으로 목록과 홈의 최신 포스트를 만듭니다.
 - 포스트 전용 시각 자료는 `src/components/posts/`에 컴포넌트로 둡니다.
 
 ---

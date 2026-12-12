@@ -16,7 +16,6 @@ const errors = [];
 for (const file of postFiles) {
   const rel = relative(root, file);
   const html = readFileSync(file, 'utf8');
-  if (/<meta\s+http-equiv="refresh"/i.test(html) && !/class="[^"]*\bpost-article\b/i.test(html)) continue;
   const startMatch = html.match(/<article\b[^>]*class="[^"]*\bpost-article\b[^"]*"[^>]*>/i);
   const endIdx = html.lastIndexOf('</article>');
   if (!startMatch || startMatch.index === undefined || endIdx <= startMatch.index) {

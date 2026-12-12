@@ -35,7 +35,6 @@ export default defineConfig({
     ...buildProjectRedirects(),
     '/learn/projects/metal-cube': '/projects/rotating-cube-3d',
     '/learn/projects/metal-cube/architecture': '/projects/rotating-cube-3d/portfolio',
-    '/posts/small-company-ai-automation-5days': '/projects/work-automation/retrospective',
     '/learn/labs/project': '/projects',
     '/learn/labs/project/fungal-space-conquest': '/projects/fungal-space-conquest',
     '/learn/labs/project/waxppu-dungeon': '/projects/waxppu-dungeon',

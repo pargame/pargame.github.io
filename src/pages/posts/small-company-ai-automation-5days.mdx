@@ -1,7 +1,5 @@
 ---
-layout: ../../../layouts/PostLayout.astro
-backHref: /projects/work-automation
-backLabel: 사내 업무 자동화
+layout: ../../layouts/PostLayout.astro
 title: "직원 7명 회사에 5일 만에 AI 업무 자동화를 도입한 기록"
 description: "출퇴근·결재·회계·자료 정리를 하나로 묶으며 무엇을 AI에게 맡기고 무엇을 사람 손에 남겼는지, 비개발자 눈높이로 정리한 도입 회고"
 date: "2026. 12. 12"
@@ -9,10 +7,10 @@ readTime: "약 6분"
 tags: ["업무자동화", "AI도입", "소규모팀", "실무회고"]
 ---
 
-import KpiCards from '../../../components/charts/KpiCards.astro';
-import WorkBeforeAfter from '../../../components/projects/WorkBeforeAfter.astro';
-import WorkBoundaryBoard from '../../../components/projects/WorkBoundaryBoard.astro';
-import WorkDayOneChart from '../../../components/projects/WorkDayOneChart.astro';
+import KpiCards from '../../components/charts/KpiCards.astro';
+import WorkBeforeAfter from '../../components/posts/WorkBeforeAfter.astro';
+import WorkBoundaryBoard from '../../components/posts/WorkBoundaryBoard.astro';
+import WorkDayOneChart from '../../components/posts/WorkDayOneChart.astro';
 
 작은 회사일수록 업무는 도구보다 사람 기억에 더 많이 기대어 돌아갑니다. 연차나 구매 요청은 메신저 대화 속에 묻히고, 몇 년 치 견적서와 계약서는 사내 저장장치 곳곳에 비슷한 이름으로 쌓입니다. 회계와 재고는 따로 구독한 외부 프로그램을 켜야 하고, 출퇴근 기록은 또 다른 곳에서 모아 확인합니다.
 

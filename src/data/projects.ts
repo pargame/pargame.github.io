@@ -159,7 +159,7 @@ export const projects: ProjectItem[] = [
     scaleLabel: 'MAJOR · AI AUTOMATION',
     accent: '#10b981',
     summary:
-      '직원 7명 규모 제조사의 근태 · 결재 · 회계 · 자료 관리를 5일 만에 통합한 사내 업무 자동화 플랫폼입니다. 단일 Cloudflare Worker가 MCP 서버 · 채팅 업무봇 · 통합 웹에 76개 도구를 공통 제공하며, 코드 강제 권한 통제와 사람 승인 기반의 아침 자동화 파이프라인으로 운영합니다.',
+      '직원 7명 규모 제조사의 근태 · 결재 · 회계 · 자료 관리를 5일 만에 통합한 사내 업무 자동화 플랫폼입니다. 단일 Cloudflare Worker가 MCP 서버(79개) · 채팅 업무봇(76개) · 통합 웹에 단일 도구 계층을 공통 제공하며, 코드 강제 권한 통제와 사람 승인 기반의 아침 자동화 파이프라인으로 운영합니다.',
     tags: ['#MCP', '#LLMAgent', '#CloudflareWorkers', '#GoogleWorkspace', '#PromptCaching'],
     github: null,
     image: {

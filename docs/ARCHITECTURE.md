@@ -28,18 +28,20 @@ pargame.github.io/
 ├── src/
 │   ├── consts.ts                  # 사이트 이름, 상단 메뉴(NAV_ITEMS), GitHub 링크
 │   ├── data/
+│   │   ├── projects.ts            # 프로젝트 메타데이터 (SSOT, 목록과 홈 캐러셀 공용)
 │   │   ├── tracks.json            # 스터디 트랙/토픽 메타데이터 (SSOT)
 │   │   └── decks.ts               # 슬라이드 덱 목록 (SSOT)
 │   ├── lib/posts.ts               # 포스트 목록 수집·정렬 (frontmatter 기반)
 │   ├── layouts/                   # BaseLayout(전역 헤더·푸터·테마), PostLayout, SlideDeckLayout
 │   ├── components/
 │   │   ├── ThemeInit.astro        # 테마 초기화 (Base·SlideDeck 레이아웃 공용)
+│   │   ├── home/                  # 홈 전용 부품 (대표 프로젝트 캐러셀)
 │   │   ├── posts/                 # 포스트 전용 시각 자료 컴포넌트
 │   │   ├── charts/                # 여러 글이 함께 쓰는 차트 컴포넌트
 │   │   ├── projects/              # 프로젝트 문서 공용 부품
 │   │   └── cpp-notes/             # C++ 스터디 노트 단원
 │   ├── pages/
-│   │   ├── index.astro            # 홈 (히어로, 최신 포스트)
+│   │   ├── index.astro            # 홈 (히어로, 대표 프로젝트 캐러셀, 최신 포스트)
 │   │   ├── projects/              # 프로젝트 목록·프로젝트 홈·프로젝트 문서
 │   │   ├── learn/                 # 스터디 노트 허브와 토픽 페이지
 │   │   ├── posts/                 # 독립 포스트 (.mdx) 및 목록
@@ -61,7 +63,9 @@ pargame.github.io/
 
 **목록 → 프로젝트 홈 → 프로젝트 문서** 3단 구조입니다.
 
-- **프로젝트 목록** (`src/pages/projects/index.astro`): 프로젝트 메타데이터 배열(slug, 상태, 규모 라벨, 요약, 태그, 대표 이미지, GitHub·라이브 링크, 시작일·종료일)이 이 파일 안에 있으며 카드 렌더링, 정렬, 격자·리스트 보기 전환의 원본입니다.
+- **프로젝트 메타데이터** (`src/data/projects.ts`): slug, 상태, 규모 라벨, 요약, 태그, 대표 이미지, GitHub·라이브 링크, 시작일·종료일 배열의 원본입니다. 목록 페이지와 홈 캐러셀이 함께 읽습니다.
+- **프로젝트 목록** (`src/pages/projects/index.astro`): 메타데이터를 읽어 카드 렌더링, 정렬, 격자·리스트 보기 전환을 맡습니다.
+- **홈 대표 프로젝트 캐러셀** (`src/components/home/FeaturedProjects.astro`): 상태가 `COMPLETED`이고 대표 이미지가 있는 프로젝트를 종료일 최신순으로 모아 자동으로 넘깁니다. 마우스를 올리거나 포커스가 들어오면 멈추지 않고 느려지며, 화면 밖이나 탭이 숨겨지면 멈추고, `prefers-reduced-motion`이면 자동으로 넘기지 않습니다. 따로 고를 필요 없이 메타데이터만 고치면 반영됩니다.
 - **프로젝트 홈** (`projects/<slug>/index.astro`): 이동 경로, 상태·메타 배지, 소개, 태그, 그리고 **그 프로젝트 문서의 카드 목록**을 둡니다. 문서 카드는 `DOC 01`, `DOC 02` 순번과 문서 종류를 표시하며, 설계 문서가 있으면 설계 문서가 앞 번호, 개발 기록이 뒤 번호입니다.
 - **프로젝트 문서** (`projects/<slug>/<doc>.astro`): 그 프로젝트에 딸린 문서만 둡니다.
   - 설계 문서: 기획서(GDD)·언어/기능 명세·아키텍처 명세
@@ -86,7 +90,7 @@ pargame.github.io/
 
 ## 4. 확장 절차
 
-- **새 프로젝트**: `projects/index.astro` 메타데이터 배열에 항목 추가 → `projects/<slug>/index.astro` 홈 작성 → 문서 페이지 추가 후 홈 카드 목록에 연결.
+- **새 프로젝트**: `src/data/projects.ts` 메타데이터 배열에 항목 추가 → `projects/<slug>/index.astro` 홈 작성 → 문서 페이지 추가 후 홈 카드 목록에 연결.
 - **새 스터디 토픽**: `tracks.json`의 해당 트랙 `topics`에 추가하고, 준비되면 토픽 페이지를 만든 뒤 `ready: true`.
 - **새 트랙**: `tracks.json`에 트랙 객체(`id`, `name`, `koreanName`, `description`, `accent`, `topics`) 추가.
 - **새 포스트**: `src/pages/posts/`에 `.mdx` 추가. 목록 반영은 자동입니다.

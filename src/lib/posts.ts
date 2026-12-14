@@ -4,6 +4,7 @@ export interface PostMeta {
   description: string;
   date: string;
   tags: string[];
+  readTime?: string;
 }
 
 interface PostModule {
@@ -20,4 +21,3 @@ export const posts: PostMeta[] = Object.entries(modules)
   }))
   .sort((a, b) => b.date.localeCompare(a.date));
 
-export const latestPost = posts[0];

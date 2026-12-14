@@ -1,0 +1,236 @@
+---
+import Carousel from './Carousel.astro';
+import { posts } from '../../lib/posts';
+
+interface Props {
+  limit?: number;
+}
+
+const { limit = 6 } = Astro.props;
+const slides = posts.slice(0, limit);
+// 포스트에는 대표 이미지가 없어 표지 그래픽 강조색을 순서대로 돌려 쓴다.
+const ACCENTS = ['var(--accent)', 'var(--accent-2)', 'var(--success)', 'var(--warn)', 'var(--info)', 'var(--danger)'];
+const slugOf = (url: string) => url.split('/').pop();
+---
+
+{slides.length > 0 && (
+  <Carousel label="최근 포스트" badge="RECENT POSTS · 최신순" titles={slides.map((p) => p.title)}>
+    {slides.map((post, i) => (
+      <article
+        class:list={['rp-slide', { 'is-active': i === 0 }]}
+        style={`--slide-accent: ${ACCENTS[i % ACCENTS.length]}`}
+        data-carousel-slide
+        aria-roledescription="slide"
+        aria-label={`${i + 1} / ${slides.length}: ${post.title}`}
+        inert={i !== 0}
+      >
+        <a href={post.url} class="rp-cover" tabindex="-1" aria-hidden="true">
+          <span class="rp-bar">
+            <span class="rp-lights"><i></i><i></i><i></i></span>
+            <span class="rp-path">~/posts/{slugOf(post.url)}.mdx</span>
+          </span>
+          <span class="rp-body">
+            <span class="rp-prompt">$ open post --latest={i + 1}</span>
+            <span class="rp-tag">#{post.tags[0] ?? 'post'}</span>
+            <span class="rp-sub">{post.date}{post.readTime && ` · ${post.readTime}`}</span>
+            <span class="rp-tags">
+              {post.tags.slice(1, 4).map((tag) => <span>#{tag}</span>)}
+            </span>
+          </span>
+        </a>
+
+        <div class="rp-copy">
+          <div class="rp-meta">
+            <span class="rp-status">
+              <span class="rp-dot"></span>
+              {i === 0 ? 'LATEST POST' : 'POST'}
+            </span>
+            <span class="rp-date">{post.date}</span>
+          </div>
+          <h3><a href={post.url}>{post.title}</a></h3>
+          <p class="rp-desc">{post.description}</p>
+          <a href={post.url} class="rp-btn">글 읽기 →</a>
+        </div>
+      </article>
+    ))}
+  </Carousel>
+)}
+
+<style>
+  .rp-slide {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 1.8rem;
+    align-items: center;
+  }
+
+  .rp-cover {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    aspect-ratio: 16 / 8;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    text-decoration: none;
+    border: 1px solid color-mix(in srgb, var(--slide-accent) 35%, var(--border));
+    background:
+      radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--slide-accent) 22%, transparent), transparent 60%),
+      linear-gradient(var(--border-subtle) 1px, transparent 1px) 0 0 / 100% 24px,
+      linear-gradient(90deg, var(--border-subtle) 1px, transparent 1px) 0 0 / 24px 100%,
+      var(--code-bg);
+  }
+  .rp-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.55rem 0.8rem;
+    background: color-mix(in srgb, var(--surface-2) 85%, transparent);
+    border-bottom: 1px solid var(--border-subtle);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-3);
+  }
+  .rp-lights {
+    display: inline-flex;
+    gap: 0.3rem;
+  }
+  .rp-lights i {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--border-strong);
+  }
+  .rp-lights i:first-child {
+    background: var(--slide-accent);
+  }
+  .rp-path {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rp-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 1rem 1.4rem 1.2rem;
+    min-width: 0;
+  }
+  .rp-prompt {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--text-3);
+  }
+  .rp-tag {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(1.6rem, 1.1rem + 2vw, 2.4rem);
+    line-height: 1.1;
+    color: var(--slide-accent);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rp-sub {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-2);
+  }
+  .rp-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.2rem;
+  }
+  .rp-tags span {
+    font-size: 0.72rem;
+    padding: 0.12rem 0.45rem;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--slide-accent) 12%, transparent);
+    color: var(--text-2);
+    border: 1px solid color-mix(in srgb, var(--slide-accent) 25%, transparent);
+  }
+
+  .rp-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    min-width: 0;
+  }
+  .rp-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.8rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+  }
+  .rp-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--slide-accent);
+    font-weight: 700;
+  }
+  .rp-dot {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: var(--slide-accent);
+    box-shadow: 0 0 8px var(--slide-accent);
+  }
+  .rp-date {
+    color: var(--text-3);
+  }
+  .rp-copy h3 {
+    margin: 0;
+    font-size: 1.3rem;
+    line-height: var(--lh-tight);
+  }
+  .rp-copy h3 a {
+    color: var(--text-1);
+    text-decoration: none;
+  }
+  .rp-copy h3 a:hover {
+    color: var(--accent);
+  }
+  .rp-desc {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--text-2);
+    line-height: 1.6;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .rp-btn {
+    align-self: flex-start;
+    margin-top: 0.3rem;
+    padding: 0.6rem 1.2rem;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-1);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: all var(--dur-fast);
+  }
+  .rp-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  @media (max-width: 768px) {
+    .rp-slide {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1rem;
+      align-items: start;
+    }
+    .rp-cover {
+      aspect-ratio: auto;
+    }
+  }
+</style>

@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import FeaturedProjects from '../components/home/FeaturedProjects.astro';
-import { latestPost } from '../lib/posts';
+import RecentPosts from '../components/home/RecentPosts.astro';
 ---
 
 <BaseLayout title="Home" description="pargame - 소프트웨어 시스템 공학 및 개인 스터디 아카이브">
@@ -76,14 +76,7 @@ import { latestPost } from '../lib/posts';
   <section class="recent-highlight">
     <FeaturedProjects />
 
-    <div class="highlight-box">
-      <div class="highlight-info">
-        <span class="badge">LATEST POST</span>
-        <h3><a href={latestPost.url}>{latestPost.title}</a></h3>
-        <p>{latestPost.description}</p>
-      </div>
-      <a href={latestPost.url} class="highlight-btn">글 읽기 →</a>
-    </div>
+    <RecentPosts />
   </section>
 </BaseLayout>
 
@@ -258,63 +251,5 @@ import { latestPost } from '../lib/posts';
     flex-direction: column;
     gap: 1.2rem;
   }
-  .highlight-box {
-    background: var(--surface-1);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 1.6rem 2rem;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 2rem;
-  }
-  .highlight-info .badge {
-    display: inline-block;
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    font-weight: 700;
-    color: var(--accent-2);
-    margin-bottom: 0.5rem;
-  }
-  .highlight-info h3 {
-    margin: 0 0 0.5rem;
-    font-size: 1.2rem;
-  }
-  .highlight-info h3 a {
-    color: var(--text-1);
-    text-decoration: none;
-  }
-  .highlight-info h3 a:hover {
-    color: var(--accent);
-  }
-  .highlight-info p {
-    margin: 0;
-    font-size: 0.92rem;
-    color: var(--text-3);
-    line-height: 1.5;
-  }
-  .highlight-btn {
-    white-space: nowrap;
-    padding: 0.6rem 1.2rem;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    color: var(--text-1);
-    text-decoration: none;
-    font-size: 0.9rem;
-    font-weight: 600;
-    transition: all var(--dur-fast);
-  }
-  .highlight-btn:hover {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-
-  @media (max-width: 768px) {
-    .highlight-box {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 1rem;
-    }
-  }
 </style>
+

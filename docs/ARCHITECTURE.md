@@ -35,13 +35,13 @@ pargame.github.io/
 │   ├── layouts/                   # BaseLayout(전역 헤더·푸터·테마), PostLayout, SlideDeckLayout
 │   ├── components/
 │   │   ├── ThemeInit.astro        # 테마 초기화 (Base·SlideDeck 레이아웃 공용)
-│   │   ├── home/                  # 홈 전용 부품 (대표 프로젝트 캐러셀)
+│   │   ├── home/                  # 홈 전용 부품 (캐러셀 공용 틀, 대표 프로젝트·최근 포스트 캐러셀)
 │   │   ├── posts/                 # 포스트 전용 시각 자료 컴포넌트
 │   │   ├── charts/                # 여러 글이 함께 쓰는 차트 컴포넌트
 │   │   ├── projects/              # 프로젝트 문서 공용 부품
 │   │   └── cpp-notes/             # C++ 스터디 노트 단원
 │   ├── pages/
-│   │   ├── index.astro            # 홈 (히어로, 대표 프로젝트 캐러셀, 최신 포스트)
+│   │   ├── index.astro            # 홈 (히어로, 대표 프로젝트·최근 포스트 캐러셀)
 │   │   ├── projects/              # 프로젝트 목록·프로젝트 홈·프로젝트 문서
 │   │   ├── learn/                 # 스터디 노트 허브와 토픽 페이지
 │   │   ├── posts/                 # 독립 포스트 (.mdx) 및 목록
@@ -65,7 +65,7 @@ pargame.github.io/
 
 - **프로젝트 메타데이터** (`src/data/projects.ts`): slug, 상태, 규모 라벨, 요약, 태그, 대표 이미지, GitHub·라이브 링크, 시작일·종료일 배열의 원본입니다. 목록 페이지와 홈 캐러셀이 함께 읽습니다.
 - **프로젝트 목록** (`src/pages/projects/index.astro`): 메타데이터를 읽어 카드 렌더링, 정렬, 격자·리스트 보기 전환을 맡습니다.
-- **홈 대표 프로젝트 캐러셀** (`src/components/home/FeaturedProjects.astro`): 상태가 `COMPLETED`이고 대표 이미지가 있는 프로젝트를 종료일 최신순으로 모아 자동으로 넘깁니다. 마우스를 올리거나 포커스가 들어오면 멈추지 않고 느려지며, 화면 밖이나 탭이 숨겨지면 멈추고, `prefers-reduced-motion`이면 자동으로 넘기지 않습니다. 따로 고를 필요 없이 메타데이터만 고치면 반영됩니다.
+- **홈 대표 프로젝트 캐러셀** (`src/components/home/FeaturedProjects.astro`): 상태가 `COMPLETED`이고 대표 이미지가 있는 프로젝트를 종료일 최신순으로 모아 보여 줍니다. 따로 고를 필요 없이 메타데이터만 고치면 반영됩니다. 넘기는 동작은 홈 캐러셀 공용 틀(`src/components/home/Carousel.astro`)이 맡으며, 마우스를 올리거나 포커스가 들어오면 멈추지 않고 느려지고, 화면 밖이나 탭이 숨겨지면 멈추며, `prefers-reduced-motion`이면 자동으로 넘기지 않습니다.
 - **프로젝트 홈** (`projects/<slug>/index.astro`): 이동 경로, 상태·메타 배지, 소개, 태그, 그리고 **그 프로젝트 문서의 카드 목록**을 둡니다. 문서 카드는 `DOC 01`, `DOC 02` 순번과 문서 종류를 표시하며, 설계 문서가 있으면 설계 문서가 앞 번호, 개발 기록이 뒤 번호입니다.
 - **프로젝트 문서** (`projects/<slug>/<doc>.astro`): 그 프로젝트에 딸린 문서만 둡니다.
   - 설계 문서: 기획서(GDD)·언어/기능 명세·아키텍처 명세
@@ -83,7 +83,7 @@ pargame.github.io/
 ### 3-3. Posts — 혼자 서는 글
 
 - 프로젝트 문서를 몰라도 처음부터 끝까지 읽히도록 쓴 독립된 글입니다. 여러 프로젝트에 걸친 기록, 도구·워크플로 관찰, 블로그 자체에 대한 글, 그리고 한 프로젝트를 다루더라도 일반 독자를 위해 쓴 글(예: 비개발자용 도입 회고)이 여기에 옵니다. 포스트로 쓸지 프로젝트 문서로 쓸지는 글쓴이가 정하며, 에이전트가 임의로 옮기지 않습니다.
-- `src/pages/posts/<slug>.mdx` 한 파일이 한 포스트이며, frontmatter(`layout`, `title`, `description`, `date`, `tags`, 선택 `readTime`)를 `src/lib/posts.ts`가 모아 날짜 역순으로 목록과 홈의 최신 포스트를 만듭니다.
+- `src/pages/posts/<slug>.mdx` 한 파일이 한 포스트이며, frontmatter(`layout`, `title`, `description`, `date`, `tags`, 선택 `readTime`)를 `src/lib/posts.ts`가 모아 날짜 역순으로 목록과 홈의 최근 포스트 캐러셀(`src/components/home/RecentPosts.astro`, 최신 6개)을 만듭니다. 포스트에는 대표 이미지가 없어서 캐러셀 표지는 첫 태그·날짜·읽는 시간으로 그린 터미널 모양 그래픽을 씁니다.
 - 포스트 전용 시각 자료는 `src/components/posts/`에 컴포넌트로 둡니다.
 
 ---

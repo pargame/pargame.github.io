@@ -1,0 +1,312 @@
+---
+// 홈 캐러셀 공용 틀. 슬롯에 넣는 각 슬라이드는 data-carousel-slide를 달고,
+// 첫 슬라이드만 is-active, 나머지는 inert로 넘겨야 한다.
+interface Props {
+  label: string;
+  badge: string;
+  titles: string[];
+  intervalMs?: number;
+}
+
+const { label, badge, titles, intervalMs = 6500 } = Astro.props;
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+
+<section class="carousel" data-carousel data-interval={intervalMs} aria-roledescription="carousel" aria-label={label}>
+  <div class="carousel-head">
+    <span class="carousel-badge">{badge}</span>
+    <span class="carousel-count" aria-hidden="true">
+      <span data-carousel-index>01</span> / {pad(titles.length)}
+    </span>
+  </div>
+
+  <div class="carousel-stage" data-carousel-stage>
+    <slot />
+  </div>
+
+  {titles.length > 1 && (
+    <div class="carousel-controls">
+      <button type="button" class="carousel-arrow" data-carousel-prev aria-label="이전">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M10 3 5 8l5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+      <div class="carousel-dots" role="group" aria-label={`${label} 선택`}>
+        {titles.map((title, i) => (
+          <button
+            type="button"
+            class="carousel-pick"
+            data-carousel-dot={i}
+            aria-pressed={i === 0 ? 'true' : 'false'}
+            aria-label={`${i + 1}번: ${title}`}
+            title={title}
+          >
+            <span class="carousel-bar"><span class="carousel-fill"></span></span>
+          </button>
+        ))}
+      </div>
+      <button type="button" class="carousel-arrow" data-carousel-next aria-label="다음">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="m6 3 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+    </div>
+  )}
+</section>
+
+<style>
+  .carousel {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.4rem 2rem 0.9rem;
+  }
+  .carousel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+  .carousel-badge {
+    color: var(--accent-2);
+    letter-spacing: 0.04em;
+  }
+  .carousel-count {
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .carousel-count [data-carousel-index] {
+    color: var(--text-1);
+  }
+
+  /* 모든 슬라이드를 한 칸에 겹쳐 두어, 가장 긴 슬라이드 높이로 영역이 고정되게 한다. */
+  .carousel-stage {
+    display: grid;
+    touch-action: pan-y;
+  }
+  .carousel-stage > :global([data-carousel-slide]) {
+    grid-area: 1 / 1;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(14px);
+    transition: opacity 520ms var(--ease), transform 520ms var(--ease), visibility 0s linear 520ms;
+  }
+  .carousel-stage > :global([data-carousel-slide].is-active) {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: opacity 520ms var(--ease), transform 520ms var(--ease), visibility 0s;
+  }
+
+  .carousel-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    margin-top: 0.8rem;
+  }
+  .carousel-arrow {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-2);
+    cursor: pointer;
+    transition: all var(--dur-fast);
+  }
+  .carousel-arrow:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .carousel-dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 0 0.35rem;
+  }
+  /* 눈에 보이는 막대는 얇아도 누르는 영역은 48x44px로 넉넉하게 둔다. */
+  .carousel-pick {
+    flex: 0 1 auto;
+    width: 48px;
+    min-width: 32px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    border-radius: var(--radius-sm);
+    transition: width 300ms var(--ease);
+  }
+  .carousel-pick[aria-pressed='true'] {
+    width: 76px;
+  }
+  .carousel-bar {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--border-strong);
+    overflow: hidden;
+    transition: background var(--dur-fast), height var(--dur-fast);
+  }
+  .carousel-pick:hover .carousel-bar {
+    background: var(--text-3);
+    height: 10px;
+  }
+  .carousel-pick[aria-pressed='true'] .carousel-bar {
+    background: color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+  .carousel-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    transform-origin: left center;
+    transform: scaleX(0);
+  }
+  .carousel-pick[aria-pressed='true'] .carousel-fill {
+    transform: scaleX(var(--progress, 1));
+  }
+
+  @media (max-width: 768px) {
+    .carousel {
+      padding: 1.2rem 1.2rem 0.6rem;
+    }
+    .carousel-arrow {
+      width: 40px;
+      height: 40px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .carousel-stage > :global([data-carousel-slide]),
+    .carousel-stage > :global([data-carousel-slide].is-active) {
+      transition: none;
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-carousel]').forEach((root) => {
+    const stage = root.querySelector<HTMLElement>('[data-carousel-stage]')!;
+    const slides = [...stage.querySelectorAll<HTMLElement>('[data-carousel-slide]')];
+    if (slides.length < 2) return;
+    const dots = [...root.querySelectorAll<HTMLButtonElement>('[data-carousel-dot]')];
+    const indexEl = root.querySelector<HTMLElement>('[data-carousel-index]');
+    const interval = Math.max(3000, Number(root.dataset.interval) || 6500);
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // 마우스를 올리거나 포커스가 들어오면 멈추지 않고 이 배율로 천천히 흐른다.
+    const SLOW_RATE = 0.25;
+
+    let current = 0;
+    let elapsed = 0;
+    let rate = 1;
+    let targetRate = 1;
+    let inView = true;
+    let last = 0;
+    let raf = 0;
+
+    const setProgress = (p: number) => {
+      dots[current]?.style.setProperty('--progress', String(Math.min(1, p)));
+    };
+
+    const goTo = (next: number) => {
+      const target = (next + slides.length) % slides.length;
+      if (target !== current) {
+        slides[current].classList.remove('is-active');
+        slides[current].inert = true;
+        dots[current]?.style.removeProperty('--progress');
+        slides[target].classList.add('is-active');
+        slides[target].inert = false;
+        dots.forEach((d, i) => d.setAttribute('aria-pressed', String(i === target)));
+        if (indexEl) indexEl.textContent = String(target + 1).padStart(2, '0');
+        current = target;
+      }
+      elapsed = 0;
+      setProgress(reduced ? 1 : 0);
+    };
+
+    const tick = (now: number) => {
+      const dt = Math.min(100, now - last);
+      last = now;
+      rate += (targetRate - rate) * Math.min(1, dt / 160);
+      elapsed += dt * rate;
+      if (elapsed >= interval) goTo(current + 1);
+      else setProgress(elapsed / interval);
+      raf = requestAnimationFrame(tick);
+    };
+
+    const sync = () => {
+      const shouldRun = !reduced && inView && !document.hidden;
+      if (shouldRun && !raf) {
+        last = performance.now();
+        raf = requestAnimationFrame(tick);
+      } else if (!shouldRun && raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    };
+
+    dots.forEach((dot, i) => dot.addEventListener('click', () => goTo(i)));
+    root.querySelector('[data-carousel-prev]')?.addEventListener('click', () => goTo(current - 1));
+    root.querySelector('[data-carousel-next]')?.addEventListener('click', () => goTo(current + 1));
+
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') goTo(current - 1);
+      else if (e.key === 'ArrowRight') goTo(current + 1);
+    });
+
+    const slowDown = () => { targetRate = SLOW_RATE; };
+    const resume = () => {
+      if (!root.matches(':hover') && !root.contains(document.activeElement)) targetRate = 1;
+    };
+    root.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') slowDown(); });
+    root.addEventListener('pointerleave', resume);
+    root.addEventListener('focusin', slowDown);
+    root.addEventListener('focusout', () => setTimeout(resume));
+
+    // 터치 스와이프로 넘기고, 스와이프 직후의 링크 클릭은 무시한다.
+    let startX = 0;
+    let startY = 0;
+    let swiped = false;
+    stage.addEventListener('pointerdown', (e) => {
+      startX = e.clientX;
+      startY = e.clientY;
+      swiped = false;
+    });
+    stage.addEventListener('pointerup', (e) => {
+      const dx = e.clientX - startX;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - startY) * 1.5) {
+        swiped = true;
+        goTo(current + (dx < 0 ? 1 : -1));
+      }
+    });
+    stage.addEventListener('click', (e) => {
+      if (swiped) {
+        e.preventDefault();
+        swiped = false;
+      }
+    }, true);
+
+    new IntersectionObserver((entries) => {
+      inView = entries.some((e) => e.isIntersecting);
+      sync();
+    }, { threshold: 0.15 }).observe(root);
+    document.addEventListener('visibilitychange', sync);
+
+    goTo(0);
+    sync();
+  });
+</script>

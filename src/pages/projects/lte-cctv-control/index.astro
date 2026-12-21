@@ -1,0 +1,74 @@
+---
+import '../../../styles/projects/hub-design.css';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="LTE 현장 CCTV 통합관제 솔루션 — 프로젝트 홈"
+  description="동료 개발자가 구축한 저장소 4개를 넘겨받아 단일 저장소로 통합하고 아키텍처를 재설계한 LTE 현장 카메라 통합관제 솔루션 프로젝트 홈입니다."
+>
+  <div class="design-hub" style="--theme-dark-d-accent: #38bdf8; --theme-light-d-accent: #0369a1">
+    <nav class="design-breadcrumb" aria-label="이동 경로">
+      <a href="/projects">Projects</a>
+      <span>/</span>
+      <span class="current">LTE 현장 CCTV 통합관제</span>
+    </nav>
+
+    <header class="design-hero">
+      <div class="design-pills">
+        <span class="design-pill status">
+          <span class="design-dot"></span>
+          IN PROGRESS · PILOT
+        </span>
+        <span class="design-pill private">PRIVATE REPO</span>
+      </div>
+
+      <h1>LTE 현장 CCTV 통합관제 솔루션</h1>
+      <p class="design-desc">
+        LTE 회선으로 분산된 현장 카메라를 출고, QR 소유 등록, 웹 앱(PWA) 실시간 관제, 알림까지 일관된 파이프라인으로 운영하는 자체 서버 기반 관제 솔루션입니다. 영상 스트림은 제조사 클라우드를 경유하지 않고 자체 서버로만 수신합니다. 동료 개발자가 작성한 저장소 4개(관제 서버, 출고 도구, 테스트, PC 관제 프로그램)를 2026년 12월 17일부터 21일까지 인계받아 단일 저장소로 통합하고, 권한·소유권 모델과 기종 프로파일 구조, 연결 경로를 재설계했습니다. 현재는 실물 카메라 1대로 검증한 시범 단계이며 기종 프로파일은 모두 초안(draft) 상태입니다. 사내 비공개 저장소 특성상 소스 코드는 공개하지 않으며 회사 식별 정보는 익명 처리했습니다.
+      </p>
+
+      <div class="design-tags">
+        <span>#TypeScript</span>
+        <span>#WebRTC</span>
+        <span>#MediaMTX</span>
+        <span>#ONVIF</span>
+        <span>#AccessControl</span>
+        <span>#Monorepo</span>
+      </div>
+
+      <div class="design-actions">
+        <a href="/projects" class="design-btn ghost">
+          ← 프로젝트 목록
+        </a>
+      </div>
+    </header>
+
+    <section class="posts-section">
+      <div class="section-head">
+        <span class="eyebrow">DOCUMENTS IN THIS PROJECT</span>
+        <h2>프로젝트 문서</h2>
+        <p>저장소 통합 경과, 전체 아키텍처, 기기 수명 주기, 연결 경로 변천, 핵심 설계 판단과 검증 결과, 현재 한계를 정리한 기술 개발기입니다.</p>
+      </div>
+
+      <div class="post-cards">
+        <a href="/projects/lte-cctv-control/portfolio" class="post-card">
+          <div class="post-top">
+            <span class="post-type">DOC 01 · 기술 개발기</span>
+            <span class="post-arrow">→</span>
+          </div>
+          <h3>LTE 현장 CCTV 통합관제 솔루션 기술 개발기</h3>
+          <p>
+            저장소 4개의 커밋 이력 보존 통합, 고정 공인 IP 직접 접속으로의 연결 경로 전환, 온디맨드 스트리밍, 작업 × 역할 단일 권한 표와 접근 세대 기반 즉시 회수, 기종 차이의 데이터화, 출고 자동화, 단일 알림 경로의 설계 판단을 정리했습니다.
+          </p>
+          <div class="post-tags">
+            <span>#포트폴리오</span>
+            <span>#통합관제</span>
+            <span>#권한모델</span>
+            <span>#구조재설계</span>
+          </div>
+        </a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

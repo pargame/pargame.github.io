@@ -1,0 +1,1338 @@
+---
+import '../../../styles/projects/doc-showcase.css';
+import '../../../styles/projects/nav-breadcrumb.css';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import DocLightbox from '../../../components/projects/DocLightbox.astro';
+import { Code } from 'astro:components';
+
+const codeEngine = `// src/diagnosis/engine.ts — 계산기는 업종·가격을 모르고, 회사 고유 규칙은 설정 객체 하나로 주입받는다
+export interface DiagnosisDomainConfig {
+  slots: Record<string, RoleSlotSpec>;
+  groupBandsManwon: Record<string, readonly [number, number]>;
+  installRatesManwon: InstallCostRatesManwon;
+  buildDemands: (state: DiagnosisState) => SlotDemand[];
+  buildRisks: (state: DiagnosisState) => RiskEntry[];
+}
+
+// src/diagnosis/rules.ts — 장비 슬롯·가격 범위·설치비 단가·수요/위험 산출 함수 (값은 비공개)
+export const SHOP_DIAGNOSIS_CONFIG: DiagnosisDomainConfig = {
+  slots: SHOP_SLOTS,
+  groupBandsManwon: SHOP_PRICE_BANDS_MANWON,
+  installRatesManwon: SHOP_INSTALL_RATES_MANWON,
+  buildDemands: buildShopDemands,
+  buildRisks: buildShopRisks,
+};`;
+
+const codeQuote = `// src/pages/api/quotes.ts — 브라우저가 보낸 선택값만 받아 품목과 금액은 서버에서 다시 계산한다
+async function readDiagnosis(v: any): Promise<DiagnosisRecord | null> {
+  const code = str(v?.code, 6001);
+  if (!code || code.length > 6000) return null;
+  try {
+    const state = decodeDiagnosisHash(\`d=\${code}\`, createPresetState());
+    if (!state || !INDUSTRIES.some((i) => i.slug === state.industry)) return null;
+    const known = Object.entries(state.overrides).filter(([slotId]) => Object.hasOwn(SHOP_DIAGNOSIS_CONFIG.slots, slotId));
+    state.overrides = Object.fromEntries(known);
+    const catalog = (await listProducts()).map(toCatalogItem);
+    return buildDiagnosisRecord(state, evaluateDiagnosis(state, catalog, SHOP_DIAGNOSIS_CONFIG), moodOf(v.mood));
+  } catch (e) {
+    console.error("diagnosis unreadable", String(e));
+    return null; // 진단만 버리고 문의 자체는 접수한다
+  }
+}
+// ...
+const evaluated = kind === "quote" && body.diagnosis ? await readDiagnosis(body.diagnosis) : null;
+const diagnosis: DiagnosisRecord | null = evaluated && { ref, savedAt: new Date().toISOString(), ...evaluated };`;
+
+const codeRecord = `// src/diagnosis/record.ts — 가격표나 제품이 바뀌어도 고객이 본 값을 알 수 있게 계산 결과까지 담는다
+export interface DiagnosisRecord {
+  version: 1;
+  ref?: string;
+  savedAt?: string;
+  path: string;
+  conditions: { industry: string; area: string; workers: number; environment: string;
+                existingCctv: number; patrolRobots: number; package: string; budget: string };
+  hazards: { key: string; label: string; detail: string }[];
+  items: { productId: number | null; name: string; qty: number; reason: string; hazards: string[]; changedByCustomer: boolean }[];
+  excludedItems: string[];
+  costsWon: { equipment: [number, number]; install: [number, number]; total: [number, number] };
+  state: DiagnosisState;
+}
+
+// 조건은 path의 코드에서 다시 풀어 범위를 맞추고, 금액과 품목은 파일에 적힌 접수 당시 값을 그대로 쓴다
+export function parseDiagnosisRecord(text: string) {
+  const raw = JSON.parse(text.replace(/^\\uFEFF/, ""));
+  const url = new URL(raw.path, "https://example.com");
+  const state = decodeDiagnosisHash(url.hash, createPresetState());
+  const ok = raw.version === 1 && url.pathname === "/diagnosis" && state !== null && /* …형태 검사… */;
+  if (!ok) throw new Error("shape");
+  // ...
+}
+
+// src/diagnosis/layout.ts — 조명 추첨을 없앤 뒤에도 난수 소비 자리를 남겨 기존 시드의 배치를 유지
+decorRng(); // 예전 무드 추첨 자리. 빼면 이미 나간 시드의 배치가 바뀐다`;
+
+const codeLayout = `// src/diagnosis/layout.ts — 16비트 시드 하나에서 용도별 난수 흐름을 분리한다
+function mulberry32(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+// …
+export function buildDiagnosisLayout(spec: DiagnosisLayoutSpec): DiagnosisLayout {
+  const seed = spec.seed & 0xffff;
+  const structRng = mulberry32((seed ^ hashSceneSeed(\`\${spec.industry}:\${spec.area}:struct\`)) >>> 0);
+  const decorRng = mulberry32((seed ^ hashSceneSeed(\`\${spec.industry}:\${spec.area}:decor\`)) >>> 0);
+  const workerRng = mulberry32((seed ^ hashSceneSeed(\`\${spec.industry}:\${spec.area}:workers\`)) >>> 0);
+  const hazardRng = (key: string) => mulberry32((seed ^ hashSceneSeed(\`\${spec.industry}:\${spec.area}:hz:\${key}\`)) >>> 0);
+  // ...`;
+
+const codeVerify = `// scripts/verify_diagnosis_layout.mjs — esbuild로 layout.ts를 번들해 Node에서 실행 (발췌)
+for (const industry of industries) {
+  for (const area of areas) {
+    const structSigs = new Set();
+    const archetypes = new Set();
+    for (const infra of infras) {
+      for (let si = 0; si < 10; si++) {
+        const seed = ((si + 1) * 4099 + industry.length * 97) & 0xffff;
+        // … 경계 이탈 · 구조물 겹침 · 작업자 겹침 · 지게차/순찰 경로 충돌 검사 …
+        if (si === 0 && infra === "field") {
+          const layout2 = buildDiagnosisLayout({ /* 같은 조건 */ hazards: { ...allHazards, fire: false }, seed });
+          // 위험 하나를 꺼도 주변 작업자 절반 이상은 같은 자리여야 한다
+          if (same < Math.floor(w1.length / 2)) failures.push(\`\${tag} ambient workers scrambled (\${same}/\${w1.length})\`);
+        }
+      }
+    }
+    if (structSigs.size < 2 || archetypes.size < 2) failures.push(\`\${industry}/\${area} insufficient variety …\`);
+  }
+}
+// 실행 결과: CHECKED: 480 layouts, FAILURES: 0`;
+
+const codeKit = `# scripts/blender/build_diagnosis_kit.py — AO를 텍스처 대신 정점 색으로 굽는다
+    scene.cycles.samples = 64
+    world.light_settings.distance = 2.2
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in kit_objs:
+        if "ao" not in o.data.color_attributes:
+            o.data.color_attributes.new("ao", "BYTE_COLOR", "CORNER")
+        o.data.color_attributes.active_color = o.data.color_attributes["ao"]
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = kit_objs[0]
+    bpy.ops.object.bake(type="AO", target="VERTEX_COLORS")
+    for o in kit_objs:
+        ca = o.data.color_attributes["ao"]
+        for d in ca.data:
+            v = 0.45 + 0.55 * d.color[0]
+            d.color = (v, v, v, 1)`;
+
+const codeGlb = `// src/diagnosis/scene3d.ts — 키트 원본을 Group으로 감싸 복제해 meshopt 양자화 오프셋을 보존한다
+const kitUrl = import.meta.env.DEV ? "/scene/diagnosis-kit.glb" : \`/s/diagnosis-kit.glb?v=\${__BUILD_ID__}\`;
+// …
+const cloneKit = (name: string): THREE.Group | null => {
+  const src = kitMap.get(name);
+  if (!src) return null;
+  const wrap = new THREE.Group();
+  const c = src.clone(true);
+  c.traverse((o) => { o.userData.__fromKit = true; });
+  wrap.add(c);
+  return wrap;
+};
+
+// src/pages/s/diagnosis-kit.glb.ts — 정적 자산 서빙이 압축하지 않는 glb를 gzip으로 다시 내보낸다
+export const GET: APIRoute = async ({ request }) => {
+  const r = await (env as any).ASSETS.fetch(new Request(new URL("/scene/diagnosis-kit.glb", request.url)));
+  if (!r.ok) return new Response("Not found", { status: 404 });
+  return new Response(r.body, {
+    headers: {
+      "content-type": "model/gltf-binary",
+      "content-encoding": "gzip",
+      "cache-control": "public, max-age=31536000, immutable",
+    },
+  });
+};`;
+
+const codeSync = `// 사내 업무 자동화 플랫폼 src/shop/sync.ts — 매분 cron 한 번의 흐름
+async function run(env: Env, force: boolean): Promise<ShopSyncResult | undefined> {
+  const token = await botGoogleToken(env, SCOPES);
+  const file = await new DriveClient(token).getFile(env.PRODUCT_SHEET_ID!);
+  const modified = file.modifiedTime ?? "";
+  if (!force && (await env.OAUTH_KV.get(SEEN_KEY)) === modified) return undefined; // 바뀐 것이 없으면 종료
+  if (Date.now() - Date.parse(modified) < SETTLE_MS) return undefined;               // 저장 직후 15초는 대기
+
+  const [sheet, photos, shop, categories] = await Promise.all([
+    readSheet(token, file.id),
+    listPhotos(token, file.driveId!, file.parents![0]),
+    readShop(env.SHOP_DB!),
+    env.SHOP_DB!.prepare("SELECT slug, name FROM categories").all<Category>(),
+  ]);
+  const changes = planShop(sheet, photos, shop, categories.results); // 외부 호출 없는 순수 함수
+  for (const change of changes) {
+    const image = change.photo ? await storePhoto(/* … */) : change.fields.includes("photo_key") ? null : undefined;
+    await env.SHOP_DB!.batch(statements(env.SHOP_DB!, change, image));
+  }
+  await env.OAUTH_KV.put(SEEN_KEY, modified);
+  return { changes: changes.map(({ action, id, fields, reason }) => ({ action, id, fields, reason })) };
+}
+
+// src/shop/plan.ts
+// 원가·대리점가·가격 설명·비고는 읽지도 않는다. 홈페이지로 나갈 길을 두지 않기 위해서다.
+if (hide.length > MAX_HIDE) throw new ShopSyncError(\`홈페이지 제품 \${hide.length}개가 한꺼번에 내려가게 되어 반영을 멈췄습니다. …\`);`;
+
+const codeTaxonomy = `// src/pages/taxonomy.json.ts — 분류·위험 유형·설치 방식의 원본을 내보낸다
+export const GET: APIRoute = async () => {
+  const categories = await listCategories();
+  return Response.json(
+    {
+      cats: categories.map((c) => [c.slug, c.name]),
+      haz: Object.entries(HAZARDS).map(([key, h]) => [key, h.label]),
+      inst: Object.entries(INSTALL),
+    },
+    { headers: { "cache-control": "public, max-age=60" } },
+  );
+};
+
+// 제품 앱 빌드 스크립트 — 받지 못하거나 비어 있으면 빌드를 실패시킨다
+async function siteOptions() {
+  const res = await fetch(\`\${vars.SHOP_ORIGIN}/taxonomy.json\`);
+  if (!res.ok) throw new Error(\`홈페이지 분류를 받지 못했습니다(\${res.status})\`);
+  const options = await res.json();
+  for (const key of ["cats", "haz", "inst"]) if (!options[key]?.length) throw new Error(\`홈페이지 분류에 \${key}가 없습니다\`);
+  return options;
+}`;
+
+const codeCatalog = `// src/scripts/catalog-export.ts — 실제 넘침을 재서 줄이고, 그래도 넘치면 정해진 순서로 뺀다
+function shrink(el: HTMLElement, prop: string, min: number, step: number) {
+  el.style.removeProperty(prop);
+  const read = () => parseFloat(prop === "--sz" ? getComputedStyle(el).getPropertyValue(prop) : getComputedStyle(el).fontSize);
+  for (let size = read(); overflows(el) && size - step >= min; ) el.style.setProperty(prop, \`\${(size -= step)}px\`);
+}
+
+function fit() {
+  const spec = page.querySelector<HTMLElement>("[data-fit-var]");
+  const drops = [...page.querySelectorAll<HTMLElement>("[data-drop]")].sort((a, b) => Number(a.dataset.drop) - Number(b.dataset.drop));
+  page.querySelectorAll("[data-dropped]").forEach((el) => el.removeAttribute("data-dropped"));
+  const run = () => {
+    page.querySelectorAll<HTMLElement>("[data-fit]").forEach((el) => shrink(el, "font-size", Number(el.dataset.fit), 0.5));
+    if (spec) shrink(spec, "--sz", Number(spec.dataset.fitVar), 0.25);
+  };
+  run();                                     // ① 각 요소를 하한까지 축소
+  for (const el of drops) {                  // ② 사양표가 넘치면 data-drop 순서대로 부가 내용 제거
+    if (!spec || !overflows(spec)) return;
+    el.setAttribute("data-dropped", "");
+    run();
+  }
+  if (spec && overflows(spec)) shrink(spec, "--sz", 8, 0.25); // ③ 그래도 넘칠 때만 하한 아래로
+}
+
+// 버린 고정 규칙: const roomy = rows.length <= 10;  — 제원이 많으면 위험 설명 카드를 무조건 제거`;
+
+const codeLint = `// scripts/lint-design.mjs — 토큰 밖 값을 줄 단위로 찾는 정규식 9종 (발췌)
+const rules = [
+  { id: "raw-hex", re: /#[0-9a-fA-F]{3,8}\\b(?![\\w-])/g, msg: "원시 hex 색상 대신 global.css의 semantic 토큰을 쓰세요" },
+  { id: "raw-rgba", re: /(?:^|[^a-zA-Z0-9-])rgba?\\(\\s*\\d+\\s*,/g, msg: "rgba(...) 대신 토큰 또는 rgb(var(--shade) / a)를 쓰세요" },
+  { id: "text-scale", /* text-sm·text-base·text-[15px] 등 */ msg: "글자 크기는 text-display·h1·h2·h3·lead·large·body·small·caption만 씁니다" },
+  { id: "css-font-size", re: /font-size:\\s*[\\d.]/g, msg: "CSS의 font-size는 var(--text-*) 토큰으로 쓰세요" },
+  { id: "btn-size", /* .btn에 h-*·text-* 덮어쓰기 */ msg: "버튼 크기는 btn-sm·btn-md·btn-lg로만 정합니다" },
+  { id: "radius", /* rounded·rounded-3xl·rounded-[8px] */ msg: "모서리는 rounded-xs·sm·md·lg·xl·2xl·full만 씁니다" },
+  { id: "shadow", /* shadow-sm·lg 등 */ msg: "그림자는 shadow-card·float·raised·overlay·header만 씁니다" },
+  { id: "default-color", /* bg-gray-100 등 */ msg: "Tailwind 기본 색은 꺼져 있습니다. semantic 토큰을 쓰세요" },
+  { id: "legacy-token", /* 없어진 토큰 이름 */ msg: "없어진 토큰입니다. 지금 토큰을 쓰세요" },
+];
+
+// 예외는 파일·규칙 단위 허용 목록으로만 둔다
+const allow = [
+  { file: "src/styles/tokens.css", id: "raw-hex" },
+  // 카탈로그는 A4 고정 크기 화면이라 글자 크기를 px로 둔다.
+  { file: "src/styles/catalog.css", id: "css-font-size" },
+  // ...
+];
+
+// package.json — 수동 배포도 린트를 먼저 통과해야 진행
+"deploy": "node scripts/lint-design.mjs && astro build && wrangler deploy && node scripts/indexnow.mjs"`;
+
+const codeEdgeCache = `// src/middleware.ts — 캐시 키에 빌드 ID를 붙여 배포 즉시 새 HTML로 전환한다
+const edge = (globalThis as any).caches?.default as Cache | undefined;
+const cacheable = edge && ctx.request.method === "GET" && !url.pathname.startsWith("/api") && !url.pathname.startsWith("/quote");
+const cacheKey = cacheable ? new Request(\`\${url.origin}\${url.pathname}\${url.search}\${url.search ? "&" : "?"}__b=\${__BUILD_ID__}\`) : null;
+if (cacheKey) {
+  const hit = await edge!.match(cacheKey);
+  if (hit) return hit;
+}
+
+const res = await next();
+if (isPreviewHost) res.headers.set("X-Robots-Tag", "noindex, nofollow");
+res.headers.set("X-Content-Type-Options", "nosniff");
+res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+res.headers.set("X-Frame-Options", "SAMEORIGIN");
+if (cacheKey && res.status === 200 && /s-maxage=\\d+/.test(res.headers.get("Cache-Control") ?? ""))
+  ctx.locals.cfContext?.waitUntil?.(edge!.put(cacheKey, res.clone()));
+return res;
+
+// astro.config.mjs — 빌드 ID는 빌드 시각
+vite: { plugins: [tailwindcss()], define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36)) } },
+
+// 버린 첫 버전: 요청 자체를 키로 사용 → 배포 직후에도 s-maxage 동안 옛 HTML 응답
+// const hit = await edge.match(ctx.request);`;
+
+const codeSeo = `// src/lib/seo.ts — 모든 페이지에 들어가는 회사·사이트 정보. 페이지별 항목은 같은 @graph에 붙는다 (값 치환)
+export function siteGraph(site: URL): Node[] {
+  const home = new URL("/", site).href;
+  return [
+    { "@type": "Organization", ...orgRef(site), name: COMPANY.name, url: home /* logo, description, contactPoint … */ },
+    { "@type": "WebSite", "@id": \`\${home}#website\`, url: home, /* … */ publisher: orgRef(site) },
+  ];
+}
+
+// src/layouts/Base.astro
+const graph = [...siteGraph(Astro.site!), ...(jsonld ? [jsonld].flat() : [])];
+// <script type="application/ld+json" set:html={JSON.stringify({ "@context": "https://schema.org", "@graph": graph })} />`;
+---
+
+<BaseLayout
+  title="산업 안전 장비 자사몰 — 기술 개발기"
+  description="산업 현장 안전 장비 B2B 회사의 자사몰을 Cloudflare Workers 기반 Astro SSR로 13일간 구축한 기술 개발기입니다. 도메인 규칙 주입형 진단 엔진, 서버 재계산 견적, 결정적 시드 기반 3D 배치와 불변식 검사, 제품 원본 단일화, 디자인 토큰 린트 배포 검증 체계를 정리했습니다."
+>
+  <div class="wp-page" style="--theme-dark-wp-border: color-mix(in srgb, var(--wp-coral) 26%, var(--border)); --theme-dark-wp-coral: #fb923c; --theme-dark-wp-glow: 0 18px 44px -18px rgba(249, 115, 22, 0.36); --theme-dark-wp-peach: #60a5fa; --theme-dark-wp-surface: color-mix(in srgb, var(--surface-1) 92%, #f97316 8%); --theme-dark-wp-surface-soft: color-mix(in srgb, var(--surface-2) 90%, #3b82f6 10%); --theme-light-wp-border: rgba(194, 65, 12, 0.22); --theme-light-wp-coral: #c2410c; --theme-light-wp-glow: 0 16px 36px -18px rgba(194, 65, 12, 0.24); --theme-light-wp-peach: #1d4ed8; --theme-light-wp-surface: #fff7f2; --theme-light-wp-surface-soft: #f3f7ff">
+    <nav class="wp-breadcrumb" aria-label="이동 경로">
+      <a href="/projects">Projects</a>
+      <span>/</span>
+      <a href="/projects/safety-storefront">산업 안전 장비 자사몰</a>
+      <span>/</span>
+      <span class="current">기술 개발기</span>
+    </nav>
+
+    <header class="wp-hero">
+      <div class="wp-hero-top">
+        <div class="wp-hero-copy">
+          <div class="wp-pills">
+            <span class="wp-pill status">
+              <span class="wp-dot"></span>
+              COMPLETED · LIVE
+            </span>
+            <span class="wp-pill theme-tag">DOC 01 · ENGINEERING PORTFOLIO</span>
+            <span class="wp-pill wave-tag">ASTRO SSR · THREE.JS · EDGE</span>
+          </div>
+
+          <h1>산업 안전 장비 자사몰: 현장 진단 시뮬레이터 구축기</h1>
+          <p class="wp-lead">
+            산업 현장 안전 장비를 판매하는 B2B 회사의 웹사이트를 호스팅형 쇼핑몰 솔루션에서 Cloudflare Workers 기반 Astro SSR 자사몰로 13일간 이전한 기술 개발기입니다. 고객이 업종·면적·위험 유형을 선택하면 3D 현장과 추천 장비 구성, 예시 견적을 즉시 산출하는 현장 진단 시뮬레이터를 중심으로 <strong>화면과 분리된 순수 계산 엔진, 브라우저 값을 신뢰하지 않는 서버 재계산 견적, 결정적 난수 시드 기반 3D 배치와 불변식 검사, 사내 제품 앱을 단일 진실 공급원(SSOT)으로 둔 단방향 동기화, 디자인 토큰 린트를 적용한 배포 검증 체계</strong>의 설계 판단과 검증 결과를 기록했습니다. 회사 식별 정보는 모두 익명 처리했으며, 상세 구현과 코드 발췌는 각 절 하단의 접기 영역에 수록했습니다.
+          </p>
+
+          <div class="wp-hero-actions">
+            <a href="#arch" class="wp-btn primary">시스템 구조도 ↓</a>
+            <a href="#limitations" class="wp-btn ghost">현재 한계 ↓</a>
+            <a href="/projects/safety-storefront" class="wp-btn ghost">← 프로젝트 홈</a>
+          </div>
+        </div>
+
+        <figure class="media-card hero-shot">
+          <img
+            src="/images/projects/safety-storefront/diagnosis-hazard.webp"
+            alt="현장 진단 시뮬레이터 3단계(위험 선택) 화면. 상단에 업종·규모·위험·조건·견적 5단계 진행 표시가 있고 3단계 위험이 선택되어 있다. 왼쪽 3D 무대에는 건설현장·대형 조건으로 생성된 공사장(철골 비계 건물 2동, 타워크레인, 굴착기, 컨테이너, 트럭, 펜스, 작업자)과 추락×8·협착·충돌·보호구 미착용×2 위험 핀, 바닥의 빨간·파란 위험 구역 원, 주간·야간 전환과 배치 변경 버튼, 확대·축소·회전 버튼이 있다. 무대 아래에 예시 견적 범위가 0,000만 ~ 0,000만원으로 가려져 표시된다. 오른쪽에는 추락·협착·충돌·보호구가 선택된 위험 유형 9개 카드와 이전·바로 견적·다음 버튼이 있다."
+            width="1800"
+            height="1125"
+            class="zoomable-img"
+            loading="eager"
+            fetchpriority="high"
+          />
+          <figcaption>
+            <strong>In-App Capture · 현장 진단 3단계(위험 선택)</strong> — 업종·면적·환경과 난수 시드로 생성한 건설 현장 배치 위에 선택한 위험 유형별 핀과 위험 구역을 표시하고, 하단에 실시간 예시 견적 범위를 제공합니다. 브랜드는 SHOP으로 치환했으며 전화번호·협력사 명칭·제품 모델 코드·가격 수치는 가림 처리했습니다(금액은 0,000으로 표기).
+          </figcaption>
+        </figure>
+      </div>
+
+      <div class="wp-exec-grid" aria-label="핵심 엔지니어링 요약">
+        <div class="exec-card coral">
+          <span class="exec-k">LAYOUT INVARIANTS</span>
+          <strong class="exec-v">480개 배치 · 실패 0</strong>
+          <span class="exec-d">6업종 × 4면적 × 2환경 × 시드 10개 조합의 3D 배치를 경계 이탈·겹침·경로 충돌·다양성 기준으로 CI에서 매회 검증합니다.</span>
+        </div>
+        <div class="exec-card peach">
+          <span class="exec-k">DIAGNOSIS ENGINE</span>
+          <strong class="exec-v">7개 모듈 · 3,769줄</strong>
+          <span class="exec-d">계산·규칙·배치·렌더링·무대·기록·캡처로 책임을 분리한 진단 엔진입니다. 장비 슬롯 29개, 업종 프리셋 6개, 위험 유형 9개를 규칙 설정 객체로 주입합니다.</span>
+        </div>
+        <div class="exec-card mint">
+          <span class="exec-k">DESIGN LINT GATE</span>
+          <strong class="exec-v">규칙 9종 · 55개 파일 통과</strong>
+          <span class="exec-d">토큰에 정의되지 않은 색상·글자 크기·모서리·그림자를 줄 단위로 탐지하는 린트를 CI와 수동 배포의 첫 단계에 배치했습니다.</span>
+        </div>
+        <div class="exec-card coral">
+          <span class="exec-k">GLB DELIVERY</span>
+          <strong class="exec-v">gzip −62% · −58%</strong>
+          <span class="exec-d">홈 장면 1.73MB → 0.66MB, 진단 키트 1.29MB → 0.54MB로 경량화했습니다. meshopt 압축 자산에 Worker 경로에서 gzip 압축을 추가 적용했습니다(로컬 gzip 측정값).</span>
+        </div>
+        <div class="exec-card peach">
+          <span class="exec-k">SINGLE PRODUCT SOURCE</span>
+          <strong class="exec-v">D1 표 6개 · 1분 단방향 반영</strong>
+          <span class="exec-d">제품 데이터의 단일 원본은 사내 제품 앱이며, 동기화 Worker가 매분 변경 여부를 점검해 단방향 반영합니다. 동기화 규칙 테스트 18건으로 내부 필드 비노출을 검증합니다.</span>
+        </div>
+        <div class="exec-card mint">
+          <span class="exec-k">SERVER RECOMPUTE</span>
+          <strong class="exec-v">조건 코드만 전송 · 금액은 서버 계산</strong>
+          <span class="exec-d">견적 문의 시 클라이언트는 조건 코드·조명·캡처 이미지만 전송하며, 최종 품목과 금액은 서버가 D1의 현재 제품 목록으로 재계산합니다.</span>
+        </div>
+        <div class="exec-card coral">
+          <span class="exec-k">SURFACE</span>
+          <strong class="exec-v">화면 15개 · 엔드포인트 9개</strong>
+          <span class="exec-d">홈·솔루션·제품·진단·자료실·문의·A4 카탈로그 화면과 견적 접수·미디어 프록시·glb·분류·검색 노출용 엔드포인트로 구성했습니다.</span>
+        </div>
+        <div class="exec-card peach">
+          <span class="exec-k">BUILD PERIOD</span>
+          <strong class="exec-v">13일 · 커밋 131개</strong>
+          <span class="exec-d"><code>src/</code> 80개 파일 12,444줄, Blender 빌드 스크립트 3개 1,523줄 규모입니다. 수치는 12월 21일 오후 기준 시점의 저장소에서 측정했습니다.</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="wp-section" id="arch">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">00 // SYSTEM ARCHITECTURE</span>
+        <h2>전체 시스템 아키텍처</h2>
+      </div>
+
+      <figure class="arch-figure" aria-labelledby="archDiagramTitle">
+        <div class="arch-diagram">
+          <div id="archDiagramTitle" class="arch-row-label">REQUEST FLOW (방문자 브라우저 → 엣지 Worker → Cloudflare 저장소)</div>
+          <div class="arch-pipeline">
+            <div class="arch-node accent-coral">
+              <div class="node-tag">BROWSER</div>
+              <div class="node-title">방문자 브라우저</div>
+              <ul class="node-list">
+                <li>Astro 페이지 · Three.js 3D 무대</li>
+                <li>견적 목록(localStorage)</li>
+                <li>진단 → 견적 인계(sessionStorage)</li>
+                <li>카탈로그 PNG · PDF 생성</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">모든 요청</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-mint">
+              <div class="node-tag">MIDDLEWARE</div>
+              <div class="node-title">Worker 미들웨어</div>
+              <ul class="node-list">
+                <li>하위 호스트 → 기본 도메인 301</li>
+                <li>옛 쇼핑몰 주소 301</li>
+                <li>HTML 엣지 캐시(빌드 ID 키)</li>
+                <li>보안 헤더 · 미리보기 noindex</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">캐시 미적중</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-peach">
+              <div class="node-tag">ASTRO SSR</div>
+              <div class="node-title">페이지 · 엔드포인트</div>
+              <ul class="node-list">
+                <li>화면 15개(진단 · 카탈로그 포함)</li>
+                <li><code>/api/quotes</code> 재계산 · 접수</li>
+                <li><code>/s/*.glb</code> gzip · <code>/media/*</code> 프록시</li>
+                <li><code>/taxonomy.json</code> · 검색 노출 출구</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">바인딩</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-coral">
+              <div class="node-tag">CLOUDFLARE</div>
+              <div class="node-title">저장소 · 서비스</div>
+              <ul class="node-list">
+                <li>D1 표 6개 · R2 이미지</li>
+                <li>KV 세션 · 정적 자산</li>
+                <li>Turnstile 봇 방지</li>
+                <li>Email Sending · 채팅 웹훅</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="arch-row-label sub">PRODUCT DATA (자사몰 밖의 제품 원본과 단방향 반영)</div>
+          <div class="arch-bottom-grid">
+            <div class="arch-node compact accent-mint">
+              <div class="node-tag">SOURCE OF TRUTH</div>
+              <div class="node-title">사내 제품 앱</div>
+              <p class="node-desc">스프레드시트와 Apps Script로 구성된 제품 제원표가 제품 정보의 단일 원본입니다. "사이트에 올리기"로 지정된 항목만 공개 대상에 포함됩니다.</p>
+            </div>
+            <div class="arch-node compact accent-peach">
+              <div class="node-tag">SYNC WORKER</div>
+              <div class="node-title">동기화 Worker (매분 cron)</div>
+              <p class="node-desc">사내 업무 자동화 플랫폼의 Worker가 시트 수정 시각을 감지해 변경이 발생한 경우에만 변경 계획을 산출하고, D1 제품 테이블과 R2 이미지를 갱신한 뒤 감사 로그를 기록합니다.</p>
+            </div>
+            <div class="arch-node compact accent-coral">
+              <div class="node-tag">TAXONOMY</div>
+              <div class="node-title">분류 체계 원본(자사몰)</div>
+              <p class="node-desc">제품 분류·위험 유형·설치 방식의 원본은 자사몰에 둡니다. <code>/taxonomy.json</code>으로 노출하면 제품 앱이 빌드 시점에 수신해 선택지로 고정합니다.</p>
+            </div>
+          </div>
+
+          <div class="arch-row-label sub">BUILD &amp; DELIVERY (오프라인 파이프라인과 배포)</div>
+          <div class="arch-bottom-grid">
+            <div class="arch-node compact accent-mint">
+              <div class="node-tag">3D PIPELINE</div>
+              <div class="node-title">Blender 헤드리스 빌드</div>
+              <p class="node-desc">장면 정의 스크립트 → Blender(bpy) 모델링·AO 베이크 → gltf-transform(meshopt·WebP) 파이프라인을 거쳐 홈 장면과 진단 키트 glb를 정적 자산으로 생성합니다.</p>
+            </div>
+            <div class="arch-node compact accent-peach">
+              <div class="node-tag">ONE-TIME MIGRATION</div>
+              <div class="node-title">기존 쇼핑몰 이관</div>
+              <p class="node-desc">기존 쇼핑몰 백업에서 상품과 게시글을 추출해 시드 SQL과 WebP 이미지로 변환하고 D1 초기 데이터로 적재했습니다. 이후 제품 원본은 사내 제품 앱으로 이관했습니다.</p>
+            </div>
+            <div class="arch-node compact accent-coral">
+              <div class="node-tag">CI / CD</div>
+              <div class="node-title">GitHub Actions</div>
+              <p class="node-desc">디자인 린트 → 타입 검사 → 레이아웃 테스트 → 빌드 → (main 브랜치 한정) 배포 → 사이트맵 주소 IndexNow 제출 순으로 파이프라인을 실행합니다.</p>
+            </div>
+          </div>
+        </div>
+        <figcaption>
+          <strong>시스템 아키텍처</strong> — 별도 상시 서버 없이 단일 Cloudflare Worker가 리다이렉트, HTML 엣지 캐시, SSR, 견적 접수, 3D 자산 전송을 일괄 처리합니다. 제품 데이터는 사내 제품 앱에서 자사몰로 단방향 유입되며, 분류 체계는 자사몰에서 제품 앱으로 역방향 공급됩니다. 3D 자산은 런타임 생성이 아닌 오프라인 Blender 빌드 산출물을 정적 자산으로 배포합니다.
+        </figcaption>
+      </figure>
+
+      <nav class="wp-toc" aria-label="문서 목차">
+        <a href="#case-01"><span>01</span> 진단 엔진 분리</a>
+        <a href="#case-02"><span>02</span> 서버 재계산 · 진단 기록</a>
+        <a href="#case-03"><span>03</span> 시드 기반 3D 배치</a>
+        <a href="#case-04"><span>04</span> 3D 자산 빌드 · 전송</a>
+        <a href="#case-05"><span>05</span> 제품 원본 · 분류 체계</a>
+        <a href="#case-06"><span>06</span> A4 카탈로그 자동 맞춤</a>
+        <a href="#case-07"><span>07</span> 디자인 토큰 · 린트 관문</a>
+        <a href="#case-08"><span>08</span> 전환 · 캐시 · 검색 노출</a>
+        <a href="#verification"><span>09</span> 검증 · CI</a>
+      </nav>
+    </section>
+
+    <section class="wp-section" id="case-01">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">CASE 01 // RULE-INJECTED DIAGNOSIS ENGINE</span>
+        <h2>도메인 규칙 주입형 진단 엔진 분리</h2>
+      </div>
+
+      <div class="case-grid">
+        <article class="case-card intent">
+          <span class="case-badge">PROBLEM &amp; CHOSEN STRUCTURE</span>
+          <h3>순수 계산기와 회사 고유 규칙의 분리</h3>
+          <p>
+            초기에는 진단 계산, 회사 고유 규칙, 3D 배치·렌더링·캡처·기록 로직이 라이브러리 폴더와 화면 스크립트에 분산되어 있었습니다. 이후 동일한 계산을 브라우저(진단 화면)와 서버(견적 재계산) 양쪽에서, 동일한 3D 무대를 진단 화면과 진단 파일 보기 화면 양쪽에서 재사용해야 하는 요구가 생기면서 진단 관련 코드를 단일 도메인 모듈로 집약하고 책임별로 분리했습니다.
+          </p>
+          <ul class="wp-bullet-list">
+            <li><strong>계산 엔진</strong>: 업종과 가격 정보에 의존하지 않는 순수 계산기로, 입력 조건을 받아 품목·수량·금액 범위를 산출하고 공유 코드를 인코딩·디코딩합니다.</li>
+            <li><strong>규칙 주입</strong>: 장비 슬롯 29개, 장비군 가격 범위, 설치비 단가, 수요·위험 산출 함수 같은 회사 고유 규칙은 단일 설정 객체로 엔진에 주입합니다.</li>
+            <li><strong>배치 · 렌더링 · 무대</strong>: 배치 계산은 DOM 의존성이 없는 순수 TypeScript로, 렌더링은 Three.js 모듈로 분리했으며, 핀·조명·확대·캡처를 묶은 무대 모듈을 두 화면이 공유하도록 구성했습니다. 기록 형식과 캡처 역시 독립 모듈로 분리했습니다.</li>
+          </ul>
+        </article>
+
+        <article class="case-card troubleshoot">
+          <div class="ts-step problem">
+            <span class="ts-tag">REJECTED ALTERNATIVE</span>
+            <h3>화면 스크립트 내 계산·렌더링 결합 구조</h3>
+            <p>
+              화면 스크립트에 계산과 렌더링이 결합되어 있으면 서버에서 계산 로직을 재사용할 수 없고, 두 번째 화면에서 3D 무대를 중복 구현해야 합니다. 모듈 분리 과정에서 진단 화면 스크립트는 262줄 감소했으며, 두 화면이 공유하는 무대 모듈(223줄)을 신설했습니다.
+            </p>
+          </div>
+          <div class="ts-step solution">
+            <span class="ts-tag">VERIFICATION</span>
+            <h3>Node 단독 실행과 서버·브라우저 동일 함수 호출</h3>
+            <p>
+              배치 모듈에서 DOM 의존성을 제거함으로써 Node 환경에 번들해 480개 배치를 자동 검증할 수 있게 되었습니다(CASE 03). 견적 접수 서버 역시 브라우저와 동일한 계산 함수를 호출하므로 클라이언트와 서버 간 계산 규칙이 어긋나는 문제를 원천 차단했습니다.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <figure class="media-card case-shot">
+        <img
+          src="/images/projects/safety-storefront/diagnosis-result.webp"
+          alt="현장 진단 시뮬레이터 5단계(견적) 화면. 상단 진행 표시에서 업종·규모·위험·조건 단계가 완료 표시되고 5단계 견적이 선택되어 있다. 왼쪽에는 같은 건설 현장 3D 무대와 예시 견적 범위가 있고, 오른쪽에는 현장 조건별 예시 견적 제목 아래 실속(핵심만)·표준(추천)·통합(전체 구성) 3개 구성 선택지가 각각의 금액 범위와 함께 표시되며 표준이 선택되어 있다. 그 아래 어두운 상자에 예상 도입 비용(VAT 별도) 합계 범위, 장비와 설치·관제 금액 범위, 이 구성으로 견적 문의 버튼, PDF 저장과 링크 공유 버튼이 있고, 하단에 희망 예산 비교 선택지가 있다. 모든 금액은 0,000으로 가려져 있다."
+          width="1800"
+          height="1250"
+          class="zoomable-img"
+          loading="lazy"
+        />
+        <figcaption>
+          <strong>In-App Capture · 진단 5단계(예시 견적)</strong> — 동일 조건에 대해 실속·표준·통합 3개 구성을 산출하고, 합계를 장비 비용과 설치·관제 비용 범위로 나누어 제시합니다. 결과는 PDF로 저장하거나 조건 코드가 포함된 링크로 공유할 수 있으며, 가격 수치는 모두 0,000으로 가림 처리했습니다.
+        </figcaption>
+      </figure>
+
+      <details class="wp-code-details">
+        <summary>구현 디테일 보기 — 진단 모듈 구성 · 규칙 주입 인터페이스</summary>
+        <div class="detail-body">
+          <ul>
+            <li><strong>모듈 구성(7개 · 3,769줄)</strong>: <code>engine</code> 524줄, <code>rules</code> 913줄, <code>layout</code> 1,071줄, <code>scene3d</code> 861줄, <code>stage</code> 223줄, <code>record</code> 122줄, <code>capture</code> 55줄로 구성했습니다.</li>
+            <li><strong>규칙 규모</strong>: 장비 슬롯 29개, 업종 프리셋 6개(건설·제조·물류 등), 위험 유형 9개(추락·협착·화재 등), 면적 4단계, 설치 환경 2종, 구성 3단계입니다. 가격 범위와 설치 단가는 내부 영업 정보이므로 수록하지 않았습니다.</li>
+            <li><strong>클라이언트 스크립트</strong>: 진단 화면 상호작용(981줄), 장면 애니메이션(665줄), 3D 공통 코어(332줄) 등 10개 파일 2,915줄이 화면 계층을 담당합니다.</li>
+          </ul>
+        </div>
+        <div class="code-wrap">
+          <Code code={codeEngine} lang="ts" theme="github-dark" />
+        </div>
+      </details>
+    </section>
+
+    <section class="wp-section" id="case-02">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">CASE 02 // SERVER-SIDE RECOMPUTE &amp; DIAGNOSIS RECORD</span>
+        <h2>서버 재계산 견적 접수와 진단 기록 보존</h2>
+      </div>
+
+      <figure class="arch-figure" aria-labelledby="handoffTitle">
+        <div class="arch-diagram">
+          <div id="handoffTitle" class="arch-row-label">DIAGNOSIS → QUOTE HANDOFF (진단 화면 → 견적 문의 → 서버 재계산 → 기록 · 알림)</div>
+          <div class="arch-pipeline">
+            <div class="arch-node accent-coral">
+              <div class="node-tag">DIAGNOSIS</div>
+              <div class="node-title">진단 화면</div>
+              <ul class="node-list">
+                <li>조건 → 시드 배치 → 3D 무대</li>
+                <li>조건 코드(공유 링크와 동일)</li>
+                <li>3D 캡처 JPEG · 조건 요약</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">sessionStorage</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-mint">
+              <div class="node-tag">QUOTE FORM</div>
+              <div class="node-title">견적 문의 화면</div>
+              <ul class="node-list">
+                <li>"진단 결과를 함께 보냅니다" 카드</li>
+                <li>전송: 조건 코드 · 조명 · 이미지만</li>
+                <li>봇 방지 · 입력 길이 제한</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">POST</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-peach">
+              <div class="node-tag">/api/quotes</div>
+              <div class="node-title">서버 재계산</div>
+              <ul class="node-list">
+                <li>Turnstile 검증</li>
+                <li>코드 디코딩 · 범위 제한 · 화이트리스트</li>
+                <li>D1 현재 제품으로 다시 계산</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">기록 생성</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-coral">
+              <div class="node-tag">RECORD &amp; NOTIFY</div>
+              <div class="node-title">저장 · 알림</div>
+              <ul class="node-list">
+                <li>D1 문의 표에 진단 JSON 저장</li>
+                <li>메일: 본문 + JSON + 캡처 첨부</li>
+                <li>채팅: 요약 + 다시 여는 링크</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="arch-row-label sub">TWO WAYS TO REOPEN (담당자가 진단을 다시 여는 두 경로)</div>
+          <div class="arch-bottom-grid">
+            <div class="arch-node compact accent-mint">
+              <div class="node-tag">LINK</div>
+              <div class="node-title">링크 = 지금 가격</div>
+              <p class="node-desc">공유 링크는 조건 코드만 포함하므로 열람 시점의 현재 제품 목록과 가격을 기준으로 재계산합니다.</p>
+            </div>
+            <div class="arch-node compact accent-peach">
+              <div class="node-tag">JSON FILE</div>
+              <div class="node-title">파일 = 접수 당시 값</div>
+              <p class="node-desc">진단 파일 보기 화면은 3D 장면만 파일의 조건 코드로 재구성하고, 금액과 품목은 재계산 없이 파일에 기록된 접수 당시 값을 그대로 표시합니다. 파일은 브라우저 내부에서만 파싱합니다.</p>
+            </div>
+            <div class="arch-node compact accent-coral">
+              <div class="node-tag">CAPTURE</div>
+              <div class="node-title">캡처 = 메일 첨부 한정</div>
+              <p class="node-desc">캡처 이미지는 파일 형식과 용량만 검증해 메일에 첨부하며 서버에는 저장하지 않습니다. 첨부 전송이 실패하면 본문만 재전송합니다.</p>
+            </div>
+          </div>
+        </div>
+        <figcaption>
+          <strong>진단 → 견적 인계 흐름</strong> — 브라우저는 산출된 금액을 전송하지 않고 고객이 선택한 조건만 전달합니다. 서버가 동일한 엔진으로 재계산한 결과를 기록으로 보존하며, 담당자는 현재 가격 기준(링크)과 접수 당시 기준(JSON 파일)을 구분해 열람할 수 있습니다.
+        </figcaption>
+      </figure>
+
+      <div class="case-grid">
+        <article class="case-card intent">
+          <span class="case-badge">PROBLEM &amp; CHOSEN STRUCTURE</span>
+          <h3>조건 기반 견적 접수와 버전 관리 기록 형식</h3>
+          <p>
+            진단 결과를 견적 문의에 포함할 때 브라우저가 전송한 금액과 품목을 그대로 저장하면 변조된 값이나 구버전 가격이 기록될 위험이 있습니다. 반면 담당자는 추후 고객이 문의 시점에 확인한 금액을 정확히 대조해야 하지만, 가격표와 제품 구성은 수시로 변경되며 이미 발송된 메일 첨부는 회수할 수 없습니다.
+          </p>
+          <ul class="wp-bullet-list">
+            <li><strong>서버 재계산</strong>: 브라우저는 선택 조건 코드·조명·캡처 이미지만 전송하고, 서버가 코드를 디코딩해 업종과 장비 슬롯을 화이트리스트로 검증한 뒤 D1의 현재 제품 목록으로 재계산합니다. 조건 코드가 손상된 경우에도 진단 정보만 제외하고 문의 접수는 정상 완료해 고객 문의를 유실하지 않도록 했습니다.</li>
+            <li><strong>입력 방어</strong>: 캡처 이미지는 JPEG 매직 바이트와 2MB 용량 상한을 검증하며, Turnstile·숨은 입력 필드·2.5초 미만 제출 차단으로 봇 요청을 걸러내고 모든 입력 항목에 길이 제한을 적용했습니다.</li>
+            <li><strong>진단 기록</strong>: 조건 라벨·위험 항목·품목·제외 품목·장비/설치/합계 금액 범위와 원본 상태를 함께 저장하고 <code>version</code> 필드를 부여했습니다. 스키마 변경 시 버전을 상향하되 이전 형식에 대한 하위 호환 파싱을 유지한다는 원칙을 문서화했습니다.</li>
+          </ul>
+        </article>
+
+        <article class="case-card troubleshoot">
+          <div class="ts-step problem">
+            <span class="ts-tag">REJECTED ALTERNATIVE</span>
+            <h3>문의 화면의 진단 제외 버튼</h3>
+            <p>
+              초기 연동 버전에서는 문의 화면에서 진단 결과를 선택적으로 제외할 수 있는 버튼을 제공했습니다. 그러나 진단을 거친 문의에서 조건 정보가 누락되면 담당자가 현장 맥락을 다시 확인해야 하는 비효율이 발생하므로, 제외 버튼을 제거하고 진단을 경유한 문의에는 결과를 항상 첨부하도록 변경했습니다.
+            </p>
+          </div>
+          <div class="ts-step solution">
+            <span class="ts-tag">VERIFICATION</span>
+            <h3>범위 제한 디코딩과 실제 호환성 유지 사례</h3>
+            <p>
+              조건 코드 디코더는 모든 수치를 허용 범위 내로 제한합니다(예: 인원 1~5,000명, 기존 CCTV 0~256대). 파일 파서는 금액 쌍·배열·경로·업종 유효성을 검증합니다. 조명 프리셋 하나를 제거할 때는 알 수 없는 조명 값을 주간으로 대체해 기존 파일의 열람 호환성을 유지했으며, 배치 난수의 기존 추첨 호출 자리를 보존해 기발행 시드의 배치가 변동되지 않도록 처리했습니다. 다만 서버 접수 경로에는 자동 테스트가 없어 검증은 코드 리뷰 수준에 머물러 있습니다.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <figure class="media-card case-shot">
+        <img
+          src="/images/projects/safety-storefront/quote-with-diagnosis.webp"
+          alt="견적 문의 화면. 왼쪽 카드 제목은 현장 진단 결과를 함께 보냅니다이며, 고른 조건과 3D 화면이 담당자에게 그대로 전달된다는 안내 아래 추락×8·협착·충돌×4·보호구 미착용×2 라벨이 붙은 건설 현장 3D 캡처가 있다. 캡처 아래에는 현장 조건(건설현장, 면적, 상시 45명, 야외·가설 현장), 기존 CCTV 없음·순찰 로봇 없음, 선택 구성 표준·희망 예산 미지정, 대응 위험 세부 내역, 예시 견적(VAT 별도) 금액 범위가 요약되어 있고 조건 다시 고르기 링크가 있다. 오른쪽에는 문의 내용 폼(회사·기관명, 담당자, 연락처, 이메일, 현장 유형 건설현장, 도입 희망 시기, 현장 위치, 현장 상황·요청 사항 입력란)이 있다. 면적과 금액은 0으로 가려져 있다."
+          width="1800"
+          height="938"
+          class="zoomable-img"
+          loading="lazy"
+        />
+        <figcaption>
+          <strong>In-App Capture · 진단 결과가 인계된 견적 문의</strong> — 진단 화면에서 견적 문의로 이동하면 sessionStorage로 전달된 3D 캡처와 조건 요약이 좌측 카드로 표시됩니다. 화면에 노출되는 금액은 안내용이며 서버는 조건 코드를 기반으로 재계산합니다. 면적과 가격 수치는 0으로 가림 처리했습니다.
+        </figcaption>
+      </figure>
+
+      <details class="wp-code-details">
+        <summary>구현 디테일 보기 — 서버 재계산 · 기록 형식 · 시드 호환 처리</summary>
+        <div class="detail-body">
+          <ul>
+            <li><strong>저장 위치</strong>: 서버가 재계산한 기록은 접수번호 및 저장 시각과 함께 D1 문의 테이블의 <code>diagnosis_json</code> 열에 저장합니다. 별도의 문의 관리 화면은 두지 않고 메일과 채팅 알림으로 접수 내역을 수신합니다.</li>
+            <li><strong>메일 구성</strong>: 담당 메일함으로 발송하되 회신(Reply-To) 주소는 고객 이메일로 지정합니다. 본문, 진단 JSON 파일, 캡처 JPEG 이미지를 함께 첨부하며, 첨부 발송이 실패할 경우 본문만 재발송합니다. 사내 채팅방에는 요약 정보와 재열람 링크만 전송합니다.</li>
+            <li><strong>파일 열람</strong>: 담당자가 메일의 JSON 파일을 진단 파일 보기 화면에 불러오면 브라우저 로컬에서만 파싱해 접수 당시 값과 3D 장면을 재현합니다. 서버 업로드 경로는 두지 않았으며, 해당 화면은 검색 색인에서 제외했습니다.</li>
+            <li><strong>버전 규칙 현황</strong>: 현재 기록 형식은 <code>version: 1</code> 단일 버전이며 파서 역시 버전 1만 허용합니다. 버전 마이그레이션 경로는 규칙으로만 정의되어 있으며 실제 적용 이력은 없습니다.</li>
+          </ul>
+        </div>
+        <div class="code-wrap">
+          <Code code={codeQuote} lang="ts" theme="github-dark" />
+        </div>
+        <div class="code-wrap">
+          <Code code={codeRecord} lang="ts" theme="github-dark" />
+        </div>
+      </details>
+    </section>
+
+    <section class="wp-section" id="case-03">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">CASE 03 // DETERMINISTIC SEEDED LAYOUT</span>
+        <h2>결정적 난수 시드 기반 3D 배치와 레이아웃 불변식 검사</h2>
+      </div>
+
+      <div class="case-grid">
+        <article class="case-card intent">
+          <span class="case-badge">PROBLEM &amp; CHOSEN STRUCTURE</span>
+          <h3>조건과 시드 기반 현장 배치 재현</h3>
+          <p>
+            진단 장면은 업종·면적·환경·위험 조건에 따라 동적으로 구성되어야 하는 동시에, 공유 링크나 진단 파일로 다시 열었을 때 동일한 장면을 재현할 수 있어야 합니다. 전체 장면 데이터를 직렬화해 저장하는 대신, 조건과 난수 시드만으로 배치를 결정적으로 재계산하는 구조를 채택했습니다.
+          </p>
+          <ul class="wp-bullet-list">
+            <li><strong>16비트 시드</strong>: 배치 모듈이 업종·면적·환경·위험 조건과 16비트 시드를 입력받아 구조물·장식·작업자·위험 지점의 좌표를 산출합니다. 조건과 시드가 동일하면 항상 같은 배치가 생성되며, 시드 값은 공유 코드와 진단 JSON에 포함됩니다.</li>
+            <li><strong>난수 스트림 분리</strong>: mulberry32 의사난수 생성기를 구조·장식·작업자·위험 유형별로 독립 인스턴스로 생성합니다. 특정 위험 유형을 활성화하거나 해제하더라도 다른 스트림의 난수 소비 순서에 영향을 주지 않으므로 주변 배치가 유지됩니다.</li>
+            <li><strong>배치 재추첨</strong>: "배치 변경" 기능은 시드 값만 교체하므로 입력 조건을 유지한 채 다른 현장 구성을 탐색할 수 있습니다. 주간·야간 조명은 배치 난수와 독립된 표현 옵션으로 분리했습니다.</li>
+          </ul>
+        </article>
+
+        <article class="case-card troubleshoot">
+          <div class="ts-step problem">
+            <span class="ts-tag">REJECTED ALTERNATIVE</span>
+            <h3>단일 난수 스트림과 기본 도형 장면</h3>
+            <p>
+              단일 난수 스트림으로 모든 요소를 순차 배치하면 위험 유형 하나만 해제해도 후속 난수 소비가 밀려 장면 전체가 재구성됩니다. 또한 초기 시드 장면은 박스와 원기둥 같은 기본 도형으로 구성했으나, 이후 Blender로 제작한 모듈 키트를 복제 배치하는 방식으로 전환했습니다(CASE 04).
+            </p>
+          </div>
+          <div class="ts-step solution">
+            <span class="ts-tag">VERIFICATION</span>
+            <h3>480개 배치 불변식 검사</h3>
+            <p>
+              6업종 × 4면적 × 2환경 × 시드 10개 조합의 총 480개 배치를 대상으로 상자·원기둥·키트·핀의 경계 이탈, 위험 지점과 구조물 겹침, 지붕 작업자 겹침, 주변 작업자 겹침, 지게차 이동 반경과 순찰 경로 충돌 여부를 검증합니다. 아울러 위험 유형 하나를 해제했을 때 주변 작업자의 절반 이상이 기존 좌표를 유지하는지(난수 스트림 분리)와 업종·면적별 구조 배치 및 아키타입이 2종 이상 도출되는지(다양성)를 함께 점검합니다. 기준 시점과 이후 작업 트리 모두에서 실패 0건을 확인했습니다.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <figure class="media-card case-shot">
+        <img
+          src="/images/projects/safety-storefront/diagnosis-night.webp"
+          alt="현장 진단 시뮬레이터 3단계 화면의 야간 조명 상태. 주간·야간 전환에서 야간이 선택되어 있고, 남색 어두운 배경 위에 주간 화면과 같은 위치의 철골 비계 건물 2동, 타워크레인, 굴착기, 컨테이너, 트럭, 작업자가 있으며 가로등 불빛이 켜져 있다. 추락×8, 협착·충돌, 보호구 미착용×2 위험 핀과 바닥의 빨간·파란 위험 구역 원도 그대로이다. 오른쪽 위험 유형 선택 패널과 하단 예시 견적 영역은 주간 화면과 같고 금액은 0,000으로 가려져 있다."
+          width="1800"
+          height="1125"
+          class="zoomable-img"
+          loading="lazy"
+        />
+        <figcaption>
+          <strong>In-App Capture · 동일 조건·시드의 야간 조명</strong> — 상단 히어로 캡처와 동일한 조건 및 시드에서 조명 프리셋만 야간으로 전환한 화면입니다. 조명이 배치 난수를 소비하지 않도록 분리했기 때문에 구조물·작업자·위험 핀의 좌표가 동일하게 유지됩니다. 가격 수치는 0,000으로 가림 처리했습니다.
+        </figcaption>
+      </figure>
+
+      <details class="wp-code-details">
+        <summary>구현 디테일 보기 — 시드 · 난수 스트림 분리 · 불변식 테스트</summary>
+        <div class="detail-body">
+          <ul>
+            <li><strong>시드 해시</strong>: 각 난수 스트림은 16비트 시드와 <code>업종:면적:용도</code> 문자열 해시의 XOR 연산 값으로 초기화합니다. 위험 지점은 위험 유형 키마다 독립된 스트림을 할당합니다.</li>
+            <li><strong>테스트 실행 방식</strong>: <code>npm run test:layout</code> 명령이 배치 모듈을 esbuild로 번들해 Node 환경에서 실행합니다. DOM과 무관한 순수 TypeScript 모듈이므로 브라우저나 WebGL 없이 불변식을 검증할 수 있습니다.</li>
+            <li><strong>호환성 제약</strong>: 배치 계산 순서나 난수 소비 방식을 변경하면 기발행된 공유 링크와 진단 JSON의 3D 배치가 달라집니다. 이를 문서에 주의 사항으로 명시했으며, 조명 추첨을 제거할 때 기존 호출 자리를 남겨 호환성을 유지한 사례가 1건 있습니다. 시드별 스냅숏 회귀 테스트는 아직 구축하지 않았습니다.</li>
+          </ul>
+        </div>
+        <div class="code-wrap">
+          <Code code={codeLayout} lang="ts" theme="github-dark" />
+        </div>
+        <div class="code-wrap">
+          <Code code={codeVerify} lang="js" theme="github-dark" />
+        </div>
+      </details>
+    </section>
+
+    <section class="wp-section" id="case-04">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">CASE 04 // REPRODUCIBLE 3D ASSET PIPELINE</span>
+        <h2>스크립트 기반 Blender 3D 자산 빌드 및 전송</h2>
+      </div>
+
+      <div class="case-grid">
+        <article class="case-card intent">
+          <span class="case-badge">PROBLEM &amp; CHOSEN STRUCTURE</span>
+          <h3>헤드리스 Blender 빌드와 공통 3D 코어</h3>
+          <p>
+            홈 화면의 위험 지도와 현장 진단 시뮬레이터 모두 3D 시각화가 핵심이지만, 웹 전송 용량과 자산 라이선스 준수, 그리고 실행 환경에 관계없이 동일한 결과를 얻는 빌드 재현성을 동시에 확보해야 했습니다. 이를 위해 3D 자산을 수작업 모델 파일이 아닌 저장소의 빌드 스크립트에서 생성하는 파이프라인으로 구성했습니다.
+          </p>
+          <ul class="wp-bullet-list">
+            <li><strong>홈 위험 지도</strong>: 장면 정의 스크립트가 21×16 타일, 사고 구역 9개, 작업자·장비 배치의 단일 원본 역할을 하며 2D 포스터 SVG·핫스팟 JSON·3D 명령 JSON을 함께 생성합니다. 헤드리스 Blender로 CC0 자산과 절차적 모델을 조립해 AO(Ambient Occlusion)를 베이크한 뒤 정적 물체를 단일 메시로 병합하고, gltf-transform(meshopt·WebP)으로 경량화합니다.</li>
+            <li><strong>진단 모듈 키트</strong>: 차량·크레인·컨테이너·랙·설비·가로등·캐노피·비계를 단일 키트로 구성하고, AO를 텍스처 대신 정점 색(Vertex Color)으로 베이크해 텍스처 부하 없이 음영을 구현했습니다. 브라우저에서는 이 키트를 복제해 시드 배치 좌표에 배치합니다.</li>
+            <li><strong>전송 및 공통 코어</strong>: 정적 자산 서빙이 glb 파일을 압축하지 않는 제약을 보완하기 위해 Worker 경로에서 gzip으로 재압축해 전송하며, URL에 빌드 ID를 부착해 1년 immutable 캐시를 적용했습니다. 렌더러·조명 프리셋·카메라 제어·glb 로더는 홈·제품 상세·진단 세 화면이 단일 3D 코어 모듈을 공유합니다.</li>
+          </ul>
+        </article>
+
+        <article class="case-card troubleshoot">
+          <div class="ts-step problem">
+            <span class="ts-tag">REJECTED ALTERNATIVE</span>
+            <h3>원시 도형 장면 · 크기 축소 애니메이션 · 외부 제작 도구</h3>
+            <p>
+              홈 3D는 Three.js 원시 도형 장면에서 출발해 Blender glb 시험판을 쿼리 옵션으로 병행 검증한 뒤 원근 glb를 기본값으로 전환했으며, 원시 도형 장면은 glb 로딩 실패 시의 대체(fallback) 장면으로만 유지했습니다. 조명 프리셋은 주간·노을·야간 3종에서 주간·야간 2종으로 단순화했고, 작업자 등장·퇴장 효과는 크기 축소에서 투명도 페이드 방식으로 변경했습니다. 노코드 3D 도구, 라이선스가 불명확하거나 웹 배포를 제한하는 생성·에셋 도구, 인증 없는 소켓으로 연결되는 커뮤니티 Blender 연동 방식은 채택 대상에서 제외했습니다.
+            </p>
+          </div>
+          <div class="ts-step solution">
+            <span class="ts-tag">TROUBLESHOOTING &amp; VERIFICATION</span>
+            <h3>양자화 과정의 회전 피벗 왜곡 수정</h3>
+            <p>
+              gltf-transform 양자화 단계가 리프 메시의 translation과 scale을 덮어쓰면서 회전 애니메이션의 기준축이 어긋나는 문제가 발생했습니다. 피벗 전용 빈 노드(Empty)와 자식 메시로 계층을 분리하고, 키트 원본을 Group 객체로 감싸 복제함으로써 meshopt 양자화 오프셋이 보존되도록 수정했습니다. 로컬 <code>gzip -6</code> 측정 기준 전송 크기는 홈 장면 −62%, 진단 키트 −58% 감소했으며, 실제 Cloudflare 엣지 압축률과는 차이가 있을 수 있습니다.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <figure class="media-card case-shot">
+        <img
+          src="/images/projects/safety-storefront/home-hazard-map.webp"
+          alt="자사몰 홈의 3D 위험 지도. 상단 머리글에 SHOP 로고와 솔루션·제품·현장 진단·자료실·회사소개 메뉴, 견적 목록과 도입 문의 버튼이 있다. 본문의 아이소메트릭 3D 장면에는 타워크레인과 인양 자재, 비계에 오른 작업자가 있는 콘크리트 골조 건물, 굴착기와 흙 둔덕, 적재된 컨테이너와 화재 구역, 발전기, 쓰러진 작업자, 가스 배관, 출입 게이트, 관제 모니터, 4족 순찰 로봇, 나무와 펜스가 배치되어 있다. 각 사고 구역 위에 주황색 원형 아이콘 핫스팟 9개가 떠 있고, 오른쪽 위에 주간·야간 전환, 왼쪽 아래에 끌어서 돌려 보고 점을 누르면 확대된다는 안내, 오른쪽 아래에 확대·축소·회전 버튼이 있다."
+          width="1800"
+          height="1250"
+          class="zoomable-img"
+          loading="lazy"
+        />
+        <figcaption>
+          <strong>In-App Capture · 홈 3D 위험 지도</strong> — 장면 정의 스크립트와 헤드리스 Blender 빌드로 생성한 glb 장면입니다. 위험 유형 9종에 대응하는 사고 구역 핫스팟을 선택하면 해당 구역으로 카메라를 확대하고 설명 카드를 표시하며, 주간·야간 조명 전환을 지원합니다. 로딩 중이거나 WebGL을 지원하지 않는 환경에서는 2D 포스터를 표시합니다. 브랜드는 SHOP으로 치환했으며 전화번호·협력사 명칭 등 식별 정보는 가림 처리했습니다.
+        </figcaption>
+      </figure>
+
+      <details class="wp-code-details">
+        <summary>구현 디테일 보기 — AO 정점 색 베이크 · 키트 복제 · glb 전송 경로</summary>
+        <div class="detail-body">
+          <ul>
+            <li><strong>빌드 스크립트 규모</strong>: Blender 빌드 스크립트 3개 1,523줄, 장면 정의 스크립트 439줄로 구성됩니다. 자산 재빌드에는 로컬 Blender 설치본과 저장소에 포함하지 않은 CC0 자산이 필요합니다.</li>
+            <li><strong>캐시 정책</strong>: <code>/s/*.glb</code> 경로는 빌드 ID 쿼리와 함께 1년 immutable로 캐시하며, 개발 서버에서는 <code>/scene/*.glb</code>를 직접 조회합니다. 정적 장면 파일 경로에는 1일 및 stale-while-revalidate 정책을 적용했습니다.</li>
+            <li><strong>대체 경로</strong>: 로딩 중이거나 WebGL을 사용할 수 없는 환경에서는 포스터 이미지를, glb 로딩 실패 시에는 원시 도형 장면을 표시합니다. 직교 카메라는 쿼리 옵션으로만 유지했습니다.</li>
+            <li><strong>기준 시점 이후 변경 사항</strong>: 이후 커밋에서 그림자 범위 자동 보정, 고사양 기기 한정 MSAA·GTAO·야간 블룸, 홈과 진단이 공유하는 작업자 관절 리그 모듈, 파티클 기반 불꽃·연기·가스 및 위험 구역 바닥 표시 모듈, 절차적 생성 타워크레인(외부 에셋 팩 의존 제거)이 추가되었습니다. 해당 내역은 커밋 메시지 기준이며 소스 코드의 상세 검증은 수행하지 않았습니다.</li>
+          </ul>
+        </div>
+        <div class="code-wrap">
+          <Code code={codeKit} lang="python" theme="github-dark" />
+        </div>
+        <div class="code-wrap">
+          <Code code={codeGlb} lang="ts" theme="github-dark" />
+        </div>
+      </details>
+    </section>
+
+    <section class="wp-section" id="case-05">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">CASE 05 // SINGLE PRODUCT SOURCE &amp; TAXONOMY</span>
+        <h2>제품 원본 단일화와 분류 체계의 역방향 공급</h2>
+      </div>
+
+      <figure class="arch-figure" aria-labelledby="syncFlowTitle">
+        <div class="arch-diagram">
+          <div id="syncFlowTitle" class="arch-row-label">PRODUCT SYNC (제품 앱 → 변경 감지 → 변경 계획 · 게이트 → D1 · R2 반영)</div>
+          <div class="arch-pipeline">
+            <div class="arch-node accent-coral">
+              <div class="node-tag">PRODUCT APP</div>
+              <div class="node-title">제품 제원표 저장</div>
+              <ul class="node-list">
+                <li>스프레드시트 + Apps Script</li>
+                <li>저장 시 공개 규칙 게이트</li>
+                <li>원가 등 내부 열 포함</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">매분 cron</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-mint">
+              <div class="node-tag">DETECT</div>
+              <div class="node-title">변경 감지</div>
+              <ul class="node-list">
+                <li>수정 시각이 바뀐 경우만</li>
+                <li>마지막 저장 뒤 15초 대기</li>
+                <li>공개 열만 읽음</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">순수 함수</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-peach">
+              <div class="node-tag">PLAN &amp; GATE</div>
+              <div class="node-title">변경 계획 · 안전장치</div>
+              <ul class="node-list">
+                <li>같은 게이트 파일 재검사</li>
+                <li>10개 초과 동시 숨김 시 중단</li>
+                <li>열 누락 · 모르는 분류 시 중단</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">일괄 반영</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-coral">
+              <div class="node-tag">APPLY</div>
+              <div class="node-title">자사몰 반영</div>
+              <ul class="node-list">
+                <li>D1 제품 · 분류 연결 표</li>
+                <li>R2 사진(변경 시에만)</li>
+                <li>감사 로그 기록</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <figcaption>
+          <strong>제품 동기화 흐름</strong> — 데이터 흐름은 사내 제품 앱에서 자사몰로 향하는 단방향으로 고정했습니다. 동기화는 <a href="/projects/work-automation">사내 업무 자동화 플랫폼</a>의 Worker가 수행하며, 동일한 공개 규칙 게이트 파일을 제품 앱 저장 시점과 Worker 반영 시점 양쪽에서 실행합니다.
+        </figcaption>
+      </figure>
+
+      <div class="case-grid">
+        <article class="case-card intent">
+          <span class="case-badge">PROBLEM &amp; CHOSEN STRUCTURE</span>
+          <h3>제품 정보와 분류 체계의 원본 분리</h3>
+          <p>
+            초기에는 기존 쇼핑몰 이관 시드가 D1 제품의 원본 역할을 했으며 자사몰 내부 관리자 화면에서 데이터를 수정했습니다. 그러나 사내에서는 이미 스프레드시트 기반 제품 제원표를 운영하고 있어 원본이 이원화되었고, 제원표에는 원가 등 내부 민감 정보가 혼재되어 있었습니다. 반대로 분류·위험 유형·설치 방식은 자사몰 필터·3D·진단 규칙·카탈로그 코드가 직접 참조하므로 양쪽 선택지가 불일치하면 동기화가 깨지는 문제가 있었습니다.
+          </p>
+          <ul class="wp-bullet-list">
+            <li><strong>제품 원본 단일화</strong>: 제품 데이터의 단일 진실 공급원(SSOT)을 사내 제품 앱으로 확정하고, 동기화 Worker가 외부 호출 없는 순수 함수로 변경 계획을 산출한 뒤 D1·R2에 반영합니다. 원가·대리점가·비고 등의 내부 열은 조회 단계에서부터 제외해 외부 유출 경로를 원천 차단했습니다.</li>
+            <li><strong>주소 안정성</strong>: 제품명이 변경되어도 기존 제품 URL과 식별 번호를 유지하며, 추천 제품으로 지정된 항목이 비공개로 전환되면 동일 조건을 충족하는 다른 제품으로 자동 대체합니다.</li>
+            <li><strong>분류 역방향 공급</strong>: 분류·위험 유형·설치 방식의 원본은 자사몰에 두고 <code>/taxonomy.json</code> 엔드포인트로 제공합니다. 제품 앱은 빌드 시점에 이 데이터를 수신해 선택지로 고정하며, 수신에 실패하거나 값이 비어 있으면 빌드를 중단합니다. 공개된 제품이 없는 분류는 자사몰 목록에서 자동으로 숨깁니다.</li>
+          </ul>
+        </article>
+
+        <article class="case-card troubleshoot">
+          <div class="ts-step problem">
+            <span class="ts-tag">REJECTED ALTERNATIVE</span>
+            <h3>자사몰 관리자 화면과 제품 앱 개별 분류 체계</h3>
+            <p>
+              자사몰 내부의 관리자 화면과 접근 제어 로그인 기능을 제거했습니다(18개 파일, −431줄). 문의는 메일·채팅으로 수신하고 제품 정보는 사내 제품 앱에서만 수정하도록 일원화했으며, 제품 앱이 독자적으로 유지하던 분류 명칭 역시 자사몰 기준으로 통일했습니다.
+            </p>
+          </div>
+          <div class="ts-step solution">
+            <span class="ts-tag">VERIFICATION &amp; TRADE-OFF</span>
+            <h3>동기화 규칙 테스트 18건과 반영 지연</h3>
+            <p>
+              사내 업무 자동화 플랫폼 저장소의 동기화 테스트 18건으로 내부 필드 비노출, 가격 비공개 시 금액·옵션 추가금 비노출, 대량 숨김 시 중단, 이미지 변경 시에만 업로드, 분류 명칭 매핑, 미정의 분류 감지 시 중단을 검증합니다. 이 구조의 트레이드오프로 D1 데이터를 직접 수정하더라도 다음 동기화 주기에 덮어쓰여지며, HTML 엣지 캐시로 인해 제품 변경 사항이 사용자 화면에 반영되기까지 최대 약 10분이 소요될 수 있습니다.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <details class="wp-code-details">
+        <summary>구현 디테일 보기 — 동기화 주기 흐름 · 분류 내보내기</summary>
+        <div class="detail-body">
+          <ul>
+            <li><strong>동기화 코드 규모</strong>: 사내 업무 자동화 플랫폼 저장소의 동기화 모듈 4개 파일 490줄로 구성됩니다.</li>
+            <li><strong>오류 알림</strong>: 필수 열 누락, 제원 탭 공백, 미정의 분류, 대량 숨김 등의 중단 사유가 발생하면 담당자에게 통지하되, 동일 오류에 대해서는 6시간 동안 중복 알림을 억제합니다.</li>
+            <li><strong>공개 규칙 게이트</strong>: 내부 식별 정보가 공개 화면에 노출되지 않도록 차단하는 검증 규칙을 단일 파일로 통합하고, 제품 앱 저장 시점과 Worker 반영 시점 모두에서 동일 파일을 실행합니다.</li>
+            <li><strong>검색 재제출</strong>: 제품 데이터만 변경되는 경우에는 배포 파이프라인이 실행되지 않으므로 IndexNow 재제출은 수동 명령으로 수행합니다.</li>
+          </ul>
+        </div>
+        <div class="code-wrap">
+          <Code code={codeSync} lang="ts" theme="github-dark" />
+        </div>
+        <div class="code-wrap">
+          <Code code={codeTaxonomy} lang="ts" theme="github-dark" />
+        </div>
+      </details>
+    </section>
+
+    <section class="wp-section" id="case-06">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">CASE 06 // FIXED-SIZE A4 CATALOG</span>
+        <h2>고정 크기 A4 카탈로그의 실측 기반 레이아웃 맞춤</h2>
+      </div>
+
+      <div class="case-grid">
+        <article class="case-card intent">
+          <span class="case-badge">PROBLEM &amp; CHOSEN STRUCTURE</span>
+          <h3>실측 기반 축소 및 순차 요소 제거</h3>
+          <p>
+            제품별 제원 행 수와 요약 텍스트 길이 편차가 커 고정된 A4 가로 단면에 배치할 경우 영역이 넘치거나 글자 크기가 과도하게 축소되는 문제가 발생합니다. 카탈로그 정적 파일을 별도로 저장하지 않고 열람 시점마다 동일한 D1 데이터로 동적 렌더링하는 방식을 채택했습니다.
+          </p>
+          <ul class="wp-bullet-list">
+            <li><strong>서버 렌더링</strong>: 제원 항목에서 수치와 단위 조합을 최대 4개 추출해 핵심 수치 카드로 구성하고, 요약의 첫 문장을 표제로 배치하며 위험 설명·적용 업종·상세 페이지 QR 코드를 함께 렌더링합니다.</li>
+            <li><strong>브라우저 레이아웃 맞춤</strong>: 웹 글꼴과 이미지 로드가 완료된 뒤 실제 오버플로를 측정해 ① 각 요소를 지정 하한(약 12px)까지 축소하고, ② 사양표가 여전히 넘치면 위험 설명 카드 → 요약 둘째 문장 이하 → 적용 현장 순으로 부가 요소를 하나씩 제외하며 재계산하고, ③ 모든 제외 이후에도 넘치는 경우에만 하한 아래(8px)까지 추가 축소합니다.</li>
+            <li><strong>내보내기</strong>: PNG 이미지는 html-to-image 3배 해상도로, PDF 문서는 jsPDF로 브라우저에서 직접 생성합니다. 사내 제품 앱의 내려받기 버튼은 전용 쿼리 파라미터를 통해 카탈로그를 즉시 다운로드합니다.</li>
+          </ul>
+        </article>
+
+        <article class="case-card troubleshoot">
+          <div class="ts-step problem">
+            <span class="ts-tag">REJECTED ALTERNATIVE</span>
+            <h3>행 수 기준 고정 규칙과 카탈로그 전용 색상</h3>
+            <p>
+              "제원이 10줄을 넘으면 위험 설명 카드를 뺀다"는 고정 분기 규칙은 텍스트 길이가 짧은 제품에서는 정보를 불필요하게 삭제하고, 길이가 긴 제품에서는 여전히 오버플로를 막지 못했습니다. 이에 실제 렌더링 영역의 넘침을 측정해 정해진 우선순위로 요소를 제거하는 방식으로 대체했으며, 카탈로그 전용 색상 값 역시 사이트 공통 원시 팔레트로 통합했습니다.
+            </p>
+          </div>
+          <div class="ts-step solution">
+            <span class="ts-tag">VERIFICATION</span>
+            <h3>수동 검증과 수치 의미 보존 규칙</h3>
+            <p>
+              카탈로그 자동 맞춤 로직에는 자동 테스트를 두지 않았으며 주요 제품군을 대상으로 수동 검증을 수행했습니다. 범위(~)나 치수(가로×세로)처럼 단일 수치로 축약할 경우 의미가 왜곡되는 값은 핵심 수치 카드 추출 대상에서 제외하는 규칙을 코드에 반영했습니다.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <details class="wp-code-details">
+        <summary>구현 디테일 보기 — 축소 및 순차 요소 제거 구현</summary>
+        <div class="detail-body">
+          <ul>
+            <li><strong>표시 속성</strong>: <code>data-fit</code>은 글자 크기 하한, <code>data-fit-var</code>는 사양표 크기 변수의 하한, <code>data-drop</code>은 제거 우선순위를 지정합니다. 그룹 내 하위 항목이 모두 제외되면 해당 그룹의 제목도 함께 숨깁니다.</li>
+            <li><strong>단위 정책</strong>: 색상은 사이트 공통 원시 팔레트를 참조하되, A4 고정 규격 출력 화면이므로 글자 크기 단위만 px를 사용합니다. 해당 스타일 파일은 디자인 린트의 허용 목록에 명시적으로 등록했습니다.</li>
+            <li><strong>검색 노출 제어</strong>: 카탈로그 화면에는 noindex 지시어를 적용해 검색엔진 색인 대상에서 제외했습니다.</li>
+          </ul>
+        </div>
+        <div class="code-wrap">
+          <Code code={codeCatalog} lang="ts" theme="github-dark" />
+        </div>
+      </details>
+    </section>
+
+    <section class="wp-section" id="case-07">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">CASE 07 // DESIGN TOKENS AS A DEPLOY GATE</span>
+        <h2>디자인 토큰과 린트 기반 배포 검증 체계</h2>
+      </div>
+
+      <div class="case-grid">
+        <article class="case-card intent">
+          <span class="case-badge">PROBLEM &amp; CHOSEN STRUCTURE</span>
+          <h3>2계층 토큰 체계, 기본값 비활성화, 줄 단위 린트</h3>
+          <p>
+            단기간에 디자인 시안을 여러 차례 수정하는 과정에서 페이지마다 임의의 색상·글자 크기·모서리 반경이 누적되었고, 3D 화면·입력 폼·카탈로그의 색상 체계도 서로 분리되었습니다. 토큰에 정의되지 않은 값이 코드에 유입되는 경로를 스타일 설정과 정적 린트 양쪽에서 동시에 차단했습니다.
+          </p>
+          <ul class="wp-bullet-list">
+            <li><strong>2계층 토큰</strong>: 원시 팔레트 파일을 hex 색상 값을 선언하는 유일한 위치로 한정하고, 그 상위 계층에 시맨틱(semantic) 토큰을 배치했습니다. <code>data-tone</code> 속성 기반 캐스케이드를 통해 어두운 배경 섹션 내부의 컴포넌트가 별도 prop 전달 없이 색상을 자동 전환합니다.</li>
+            <li><strong>기본값 비활성화</strong>: Tailwind의 기본 색상·글자 크기·모서리 반경·그림자 스케일을 <code>initial</code>로 비활성화해 토큰 외부의 유틸리티 클래스가 스타일로 생성되지 않도록 강제했습니다.</li>
+            <li><strong>린트 규칙 9종</strong>: 원시 hex·rgba, 정의 스케일 외 글자 크기, CSS 리터럴 font-size, 버튼 크기 덮어쓰기, 미정의 모서리·그림자, 기본 색상, 폐기된 구버전 토큰의 재유입을 줄 단위로 검출합니다. 3D 재질과 좌표 표기용 색상은 검사 대상에서 제외해 UI 시각 토큰 변경과 3D 렌더링 로직의 결합을 방지했습니다.</li>
+          </ul>
+        </article>
+
+        <article class="case-card troubleshoot">
+          <div class="ts-step problem">
+            <span class="ts-tag">REJECTED ALTERNATIVE</span>
+            <h3>참고 사이트 기반 디자인 문서와 버튼 형태 변경 이력</h3>
+            <p>
+              참고 사이트 기반 디자인 문서와 모노스페이스 eyebrow 스타일에서 시작해 시맨틱 토큰·공통 UI 컴포넌트·린트 도입, 알약형 버튼, 미세 라운드 사각 버튼을 거쳐 최종적으로 단일 토큰 세트 정리·기본값 비활성화·대화면 rem 배율 적용, 3D 부품·폼·카탈로그 색상 통합 순으로 체계를 수렴했습니다. 폐기된 구버전 토큰 명칭은 전용 린트 규칙으로 재유입을 차단했습니다.
+            </p>
+          </div>
+          <div class="ts-step solution">
+            <span class="ts-tag">VERIFICATION</span>
+            <h3>CI 첫 단계 배치와 수동 배포 선행 조건</h3>
+            <p>
+              디자인 린트는 CI 파이프라인의 최우선 검사 단계이며, 수동 배포 스크립트 역시 린트 통과를 빌드 진입 조건으로 강제합니다. 기준 시점에서 대상 55개 파일 모두 린트를 통과했습니다. 예외는 파일·규칙 단위의 허용 목록과 인라인 주석으로만 허용해 모든 예외 지점이 코드에 명시적으로 남도록 관리합니다.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <details class="wp-code-details">
+        <summary>구현 디테일 보기 — 린트 규칙 · 허용 목록 · 배포 명령</summary>
+        <div class="detail-body">
+          <ul>
+            <li><strong>스타일 규모</strong>: 스타일 파일 4개 총 1,158줄(원시 팔레트 39줄, 전역 471줄, 컨트롤 528줄, 카탈로그 120줄)이며, 컴포넌트는 총 20개(공통 UI 컴포넌트 6개 포함)입니다.</li>
+            <li><strong>예외 처리</strong>: 파일·규칙 단위의 허용 목록과 줄 단위 주석 <code>lint-design-ignore</code> 외의 우회 수단은 허용하지 않습니다.</li>
+          </ul>
+        </div>
+        <div class="code-wrap">
+          <Code code={codeLint} lang="js" theme="github-dark" />
+        </div>
+      </details>
+    </section>
+
+    <section class="wp-section" id="case-08">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">CASE 08 // CUTOVER, EDGE CACHE &amp; DISCOVERABILITY</span>
+        <h2>운영 전환, 빌드 ID 기반 캐시 키, 검색·AI 노출</h2>
+      </div>
+
+      <div class="case-grid">
+        <article class="case-card intent">
+          <span class="case-badge">PROBLEM &amp; CHOSEN STRUCTURE</span>
+          <h3>무중단 전환과 배포 연동 엣지 캐시 갱신</h3>
+          <p>
+            운영 중인 기존 쇼핑몰 도메인을 사내 메일 설정에 영향 없이 이전하고 장애 발생 시 수 분 내에 원복할 수 있어야 했으며, 기존 상품 및 게시판 URL로 유입되는 외부 링크도 유지해야 했습니다. 전환 이후에는 SSR 페이지의 D1 조회 부하를 줄이기 위해 엣지 캐시를 적용하되, 신규 배포 직후 구버전 HTML이 제공되지 않도록 캐시 무효화 구조를 설계했습니다.
+          </p>
+          <ul class="wp-bullet-list">
+            <li><strong>2단계 전환</strong>: 네임서버 이전과 Worker 커스텀 도메인 연결을 두 단계로 분리하고 단계별 롤백 절차를 런북에 명문화했습니다. 기존 쇼핑몰 계정은 비상 롤백 용도로 유지했으며, 전환 후 HSTS를 활성화함에 따라 롤백 대상 역시 HTTPS 응답을 지원해야 한다는 제약을 기록했습니다.</li>
+            <li><strong>기존 주소 301 리다이렉트</strong>: 구 상품 번호는 D1의 이전 상품 번호 열을 조회해 신규 경로로 연결하고, 게시판·분류·정적 페이지는 매핑 테이블로 처리하며, 주문 및 회원 경로는 견적 문의 화면으로 리다이렉트합니다.</li>
+            <li><strong>빌드 ID 캐시 키</strong>: 미들웨어가 견적 API와 문의 화면을 제외한 GET 요청을 엣지 캐시에서 조회하되, 원본 URL에 빌드 ID를 결합한 키를 사용합니다. 신규 배포 시 키가 즉시 변경되어 새 HTML이 제공되며, <code>s-maxage</code> 헤더가 포함된 200 응답만 캐시에 저장합니다.</li>
+            <li><strong>공개 사실 단일화</strong>: 회사 공개 정보와 FAQ 데이터를 단일 소스로 통합해 <code>/llms.txt</code>, 회사소개 FAQ, JSON-LD가 공통 참조하도록 구성했습니다. 모든 페이지의 <code>@graph</code>에 Organization과 WebSite 노드를 포함하고, 제품의 Product/Offer 스키마는 가격이 공개된 항목에만 출력합니다.</li>
+          </ul>
+        </article>
+
+        <article class="case-card troubleshoot">
+          <div class="ts-step problem">
+            <span class="ts-tag">REJECTED ALTERNATIVE</span>
+            <h3>요청 URL 단독 캐시 키</h3>
+            <p>
+              초기 캐시 구현은 요청 객체 자체를 키로 사용해, 배포 직후에도 <code>s-maxage</code> 만료 전까지 구버전 HTML이 신규 정적 자산 해시와 불일치한 상태로 응답될 수 있었습니다. 같은 날 빌드 ID를 포함한 키 구조로 교체했으며, 캐시 적중 응답에 보안 헤더를 중복 복사하던 로직도 단일 지점에서 한 번만 설정하도록 정비했습니다.
+            </p>
+          </div>
+          <div class="ts-step solution">
+            <span class="ts-tag">VERIFICATION &amp; TRADE-OFF</span>
+            <h3>런북 체크리스트와 원본 헤더 존중 설정</h3>
+            <p>
+              운영 전환은 런북 체크리스트(테스트 견적 1건 접수·수신 확인 후 삭제, 기존 상품 URL 301 동작 확인, 기본 도메인 noindex 미포함 확인)로 검증했습니다. 도메인 존의 기본 브라우저 캐시 TTL 설정이 HTML <code>max-age</code>를 덮어쓰고 있어 "기존 헤더 존중" 정책으로 변경했습니다. 트레이드오프로 배포 없이 갱신되는 제품 데이터는 최대 10분의 반영 지연이 발생하며, IndexNow 제출 단계는 실패하더라도 배포 성공 여부를 차단하지 않습니다.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <details class="wp-code-details">
+        <summary>구현 디테일 보기 — 캐시 키 · 보안 헤더 · 구조화 데이터</summary>
+        <div class="detail-body">
+          <ul>
+            <li><strong>캐시 계층</strong>: 해시가 부여된 정적 자산은 1년 immutable, 3D 장면 파일은 1일 + stale-while-revalidate, 이미지 자산은 7일 + stale-while-revalidate로 설정했습니다. 개발 서버에서도 캐시로 인해 변경분이 가려질 수 있어 쿼리 파라미터로 우회합니다.</li>
+            <li><strong>미리보기 호스트 제어</strong>: Worker 기본 미리보기 호스트에는 <code>X-Robots-Tag: noindex</code> 헤더를 부여하고, 진단 파일 보기·카탈로그·404 화면 역시 검색 색인에서 제외했습니다.</li>
+            <li><strong>IndexNow 연동</strong>: main 브랜치 배포 완료 후 CI가 검증 키 파일의 실제 배포 여부를 최대 12회 확인한 뒤 사이트맵의 전체 URL을 제출합니다.</li>
+          </ul>
+        </div>
+        <div class="code-wrap">
+          <Code code={codeEdgeCache} lang="ts" theme="github-dark" />
+        </div>
+        <div class="code-wrap">
+          <Code code={codeSeo} lang="ts" theme="github-dark" />
+        </div>
+      </details>
+    </section>
+
+    <section class="wp-section" id="verification">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">09 // VERIFICATION &amp; CI</span>
+        <h2>검증 범위와 CI 파이프라인</h2>
+      </div>
+
+      <figure class="arch-figure" aria-labelledby="ciFlowTitle">
+        <div class="arch-diagram">
+          <div id="ciFlowTitle" class="arch-row-label">CI PIPELINE (PR · main 푸시 · 수동 실행)</div>
+          <div class="arch-pipeline">
+            <div class="arch-node accent-coral">
+              <div class="node-tag">STATIC CHECKS</div>
+              <div class="node-title">정적 검사</div>
+              <ul class="node-list">
+                <li>Workers 타입 생성</li>
+                <li>디자인 린트 9종</li>
+                <li><code>astro check</code> 타입 검사</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">통과</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-mint">
+              <div class="node-tag">LAYOUT TEST</div>
+              <div class="node-title">레이아웃 불변식</div>
+              <ul class="node-list">
+                <li>480개 배치</li>
+                <li>경계 · 겹침 · 경로 충돌</li>
+                <li>난수 흐름 분리 · 다양성</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">통과</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-peach">
+              <div class="node-tag">BUILD</div>
+              <div class="node-title">Astro 빌드</div>
+              <ul class="node-list">
+                <li>Cloudflare 어댑터 SSR</li>
+                <li>빌드 ID 주입</li>
+                <li>PR은 이전 실행 취소</li>
+              </ul>
+            </div>
+
+            <div class="arch-conn" aria-hidden="true">
+              <span class="conn-fn">main 한정</span>
+              <span class="conn-arrow">→</span>
+            </div>
+
+            <div class="arch-node accent-coral">
+              <div class="node-tag">DEPLOY</div>
+              <div class="node-title">배포 · 검색 제출</div>
+              <ul class="node-list">
+                <li>배포 토큰이 있을 때만 배포</li>
+                <li>IndexNow 제출</li>
+                <li>제출 실패는 계속 진행</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <figcaption>
+          <strong>CI 파이프라인</strong> — 디자인 린트와 레이아웃 불변식 테스트를 빌드 이전 단계에 배치해 토큰 위반이나 배치 결함이 배포 단계로 넘어가지 않도록 차단합니다. D1 스키마 마이그레이션은 CI 배포 과정에 포함하지 않습니다.
+        </figcaption>
+      </figure>
+
+      <div class="wp-grid-3">
+        <article class="wp-card">
+          <span class="wp-card-tag">RUN DIRECTLY</span>
+          <h3>직접 실행 검증 항목</h3>
+          <p>레이아웃 불변식 테스트는 기준 시점 사본과 이후 작업 트리 양쪽에서 <strong>480개 배치 · 실패 0</strong>을, 디자인 린트는 <strong>55개 파일 통과</strong>를 직접 실행해 확인했습니다. 사내 업무 자동화 플랫폼 저장소에는 동기화 규칙 테스트 18건이 구축되어 있습니다.</p>
+        </article>
+        <article class="wp-card">
+          <span class="wp-card-tag">NOT RUN</span>
+          <h3>미실행 항목</h3>
+          <p>본 문서를 작성하는 과정에서 <code>astro check</code>와 프로덕션 빌드는 직접 실행하지 않았으며 CI 실행 이력 또한 확인하지 못했습니다. 이에 따라 본문에서는 해당 두 단계의 통과 여부를 단정하지 않습니다.</p>
+        </article>
+        <article class="wp-card">
+          <span class="wp-card-tag">NO AUTOMATED TEST</span>
+          <h3>자동 테스트 미적용 영역</h3>
+          <p>견적 계산 로직, 조건 코드 인코딩·디코딩, 견적 접수 API, 진단 기록 파싱, A4 카탈로그 레이아웃 맞춤에는 단위 및 E2E 테스트가 없습니다. 해당 영역은 코드 리뷰와 수동 테스트로 검증했습니다.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="wp-section" id="limitations">
+      <div class="wp-section-head">
+        <span class="wp-eyebrow">10 // KNOWN LIMITATIONS</span>
+        <h2>현재 한계</h2>
+      </div>
+
+      <div class="limit-grid">
+        <article class="limit-card">
+          <div class="limit-head"><span class="limit-tag">NO CHECKOUT</span></div>
+          <h3>결제 흐름 미구현</h3>
+          <p>
+            결제 활성화 설정은 UI 배지 문구만 전환하며 실제 주문·결제 기능은 구현되어 있지 않습니다. 현재는 견적 목록 구성과 견적 문의 접수 흐름으로 운영하며, 온라인 결제는 PG 가맹 완료 이후의 후속 과제로 런북에 남겨 두었습니다.
+          </p>
+        </article>
+
+        <article class="limit-card">
+          <div class="limit-head"><span class="limit-tag">NO INQUIRY CONSOLE</span></div>
+          <h3>문의 관리 화면 부재와 캡처 이미지 비저장</h3>
+          <p>
+            문의 내역은 D1에 저장한 뒤 메일과 채팅으로 통지하며 별도의 열람·상태 관리 화면은 제거했습니다. 3D 캡처 이미지는 서버에 저장하지 않으므로 수신 메일이 유실되면 원본 캡처 이미지도 함께 소실됩니다. 다만 진단 JSON 기록이 남아 있다면 3D 장면 자체는 재현할 수 있습니다.
+          </p>
+        </article>
+
+        <article class="limit-card">
+          <div class="limit-head"><span class="limit-tag">NARROW TEST SCOPE</span></div>
+          <h3>제한적인 자동 테스트 범위</h3>
+          <p>
+            자사몰 저장소에 구축된 자동 테스트는 3D 레이아웃 불변식 검사 하나뿐입니다. 금액을 산출하는 견적 계산 엔진과 서버 재계산 경로에 자동 회귀 테스트가 부재하다는 점이 가장 큰 검증 공백입니다.
+          </p>
+        </article>
+
+        <article class="limit-card">
+          <div class="limit-head"><span class="limit-tag">SEED &amp; RECORD COMPAT</span></div>
+          <h3>시드·기록 호환성 회귀 테스트 부재</h3>
+          <p>
+            배치 계산 순서나 난수 소비 방식을 변경하면 기발행된 공유 링크와 진단 JSON의 3D 배치가 달라집니다. 이를 감지할 시드별 스냅숏 회귀 테스트가 아직 없으며, 진단 기록의 버전 마이그레이션 경로 역시 규칙으로만 정의되어 있고 실제 검증 이력은 없습니다.
+          </p>
+        </article>
+
+        <article class="limit-card">
+          <div class="limit-head"><span class="limit-tag">ESTIMATE ACCURACY</span></div>
+          <h3>예시 견적의 추정 한계</h3>
+          <p>
+            가격 비공개 제품은 장비군별 가격 범위를 적용해 산출하므로, 진단 결과는 확정 견적이 아닌 VAT 별도 "예시 견적"으로만 안내합니다.
+          </p>
+        </article>
+
+        <article class="limit-card">
+          <div class="limit-head"><span class="limit-tag">PROPAGATION DELAY</span></div>
+          <h3>제품 변경 반영 지연</h3>
+          <p>
+            1분 주기의 동기화 지연에 최대 10분의 HTML 엣지 캐시 만료 시간이 더해집니다. 또한 제품 정보만 변경되는 경우에는 배포가 실행되지 않으므로 검색엔진 재제출을 수동으로 수행해야 합니다.
+          </p>
+        </article>
+
+        <article class="limit-card">
+          <div class="limit-head"><span class="limit-tag">SHARED SCHEMA</span></div>
+          <h3>수동 D1 마이그레이션과 저장소 간 스키마 결합</h3>
+          <p>
+            배포 파이프라인이 D1 스키마를 자동 변경하지 않으므로 마이그레이션은 푸시 전에 원격 환경에 수동 적용해야 합니다. 사내 업무 자동화 플랫폼 역시 동일한 D1 테이블을 참조하므로 스키마 변경 시 두 저장소를 함께 수정해야 합니다.
+          </p>
+        </article>
+
+        <article class="limit-card">
+          <div class="limit-head"><span class="limit-tag">3D REBUILD DEPS</span></div>
+          <h3>3D 자산 재빌드 환경 의존성</h3>
+          <p>
+            3D 자산을 재빌드하려면 로컬 Blender 설치본과 저장소에 포함하지 않은 CC0 에셋이 필요합니다. 빌드 출력 디렉터리를 공유하는 구조이므로 복수 인원이 3D 빌드를 병행하지 않도록 작업 규칙을 정했습니다.
+          </p>
+          <div class="limit-fix"><strong>현재 대응</strong>: 브라우저가 WebGL을 지원하지 않거나 glb 로딩에 실패하면 2D 포스터 이미지나 원시 도형 장면으로 대체해 화면 공백을 방지합니다.</div>
+        </article>
+      </div>
+
+      <footer class="wp-bottom-nav">
+        <a href="/projects/safety-storefront" class="wp-btn ghost">← 프로젝트 홈</a>
+        <div class="wp-bottom-right">
+          <a href="#arch" class="wp-btn primary">구조도로 돌아가기 ↑</a>
+        </div>
+      </footer>
+    </section>
+  </div>
+
+  <DocLightbox />
+</BaseLayout>

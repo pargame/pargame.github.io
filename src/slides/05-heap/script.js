@@ -398,7 +398,7 @@ function simRender() {
             `;
         } else if (simStep === 4) {
             simRenderCodeView(5);
-            anchor.innerText = "Step 4: delete[] b1, delete[] b3 실행 → 양 끝 해제로 총 128B 빈 공간 형성 (가운데 b2로 단편화!)";
+            anchor.innerHTML = "Step 4: <code>delete[] b1</code>, <code>delete[] b3</code> 실행 → 양 끝 해제로 총 128B 빈 공간 형성 (가운데 b2로 단편화!)";
             badge.innerText = "단편화";
             badge.style.color = "var(--d-amber)";
             hudPc.innerHTML = '<span class="addr-chip addr-code">@1516</span>';
@@ -406,7 +406,7 @@ function simRender() {
             hudUsage.innerText = "64 B (b2만 점유)";
             gauge.style.width = "25%";
             tag.innerText = "64 B 할당 (빈 128 B는 조각남)";
-            desc.innerText = "delete[] 연산자로 b1과 b3이 해제되어 힙에 총 128바이트의 여유 공간이 생겼지만, 가운데 b2(64B)가 버티고 있어 64B짜리 두 조각으로 분리되었습니다.";
+            desc.innerHTML = "<code>delete[]</code> 연산자로 b1과 b3이 해제되어 힙에 총 128바이트의 여유 공간이 생겼지만, 가운데 b2(64B)가 버티고 있어 64B짜리 두 조각으로 분리되었습니다.";
             rack.innerHTML = `
                 <div class="heap-block-box free-block"><span>FREE: 64B (@3000)</span><span>빈 조각 1</span></div>
                 <div class="heap-block-box"><span>b2: 64B (@3064)</span><span>가운데 점유 중</span></div>

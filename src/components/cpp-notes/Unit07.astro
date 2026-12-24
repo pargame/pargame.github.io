@@ -95,7 +95,7 @@
         </table>
       </div>
 
-      <h4>첨자 연산자([])와 sizeof 원소 개수 계산 규약</h4>
+      <h4>첨자 연산자 <code>[]</code>와 <code>sizeof</code> 원소 개수 계산 규약</h4>
       <p>
         C++에서 배열 인덱싱 연산자 <code>arr[i]</code>는 표준에 의해 <code>*(arr + i)</code>로 완벽히 치환됩니다.
         덧셈의 교환법칙에 의해 <code>i[arr]</code> 역시 문법적으로 <code>*(i + arr)</code>이 되어 유효하지만, 가독성을 해치므로 실무에서는 절대 사용하지 않습니다.

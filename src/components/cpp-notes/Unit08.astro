@@ -267,7 +267,7 @@ int main() &#123;
     </section>
 
     <section class="lesson-section" id="sec-8-3">
-      <h3>8.3 동적 배열 할당: new[]와 delete[]의 쿠키(Cookie) 오버헤드</h3>
+      <h3>8.3 동적 배열 할당: <code>new[]</code>와 <code>delete[]</code>의 쿠키(Cookie) 오버헤드</h3>
 
       <p>
         복수 개의 객체를 연속된 힙 메모리에 동적으로 생성할 때는 <code>new T[N]</code>과 <code>delete[] ptr</code>을 사용합니다.
@@ -276,7 +276,7 @@ int main() &#123;
 
       <div class="memory-figure">
         <div class="memory-title">
-          new[] 힙 할당 시 숨겨진 배열 쿠키(Cookie / Header) 메커니즘
+          <code>new[]</code> 힙 할당 시 숨겨진 배열 쿠키(Cookie / Header) 메커니즘
         </div>
         <div style="font-size: 0.8rem; margin-top: 0.2rem;">
           <code>Node* arr = new Node[3];</code> (원소 3개 + 숨겨진 크기 헤더)

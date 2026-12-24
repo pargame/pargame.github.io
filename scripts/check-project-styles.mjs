@@ -1,4 +1,4 @@
-// 디자인 배선 검사 (npm run build 전에 실행). 규칙의 뜻은 STYLE_SPEC.md 참고.
+// 디자인 배선 검사 (npm run build 전에 실행). 규칙의 뜻은 docs/site.json의 design 참고.
 // 1. 색은 토큰 파일에서만 정하고, 정의한 변수만 쓴다. 금지한 장식을 쓰지 않는다.
 // 2. 페이지와 부품은 공용 CSS의 선택자를 다시 정의하지 않는다.
 // 3. 같은 규칙(선택자 + 선언)이 두 파일 이상의 <style>에 있으면 복사로 본다.
@@ -152,7 +152,7 @@ for (const [sig, files] of seen) {
   }
 }
 
-// MDX 포스팅 마크다운 파싱 안전성 검사 (STYLE_SPEC.md의 MDX 함정)
+// MDX 포스팅 마크다운 파싱 안전성 검사 (docs/site.json의 mdx-traps)
 const postsDir = join(root, 'src/pages/posts');
 for (const name of readdirSync(postsDir).filter((n) => n.endsWith('.mdx'))) {
   const file = join(postsDir, name);

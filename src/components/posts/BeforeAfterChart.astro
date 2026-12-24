@@ -1,0 +1,72 @@
+---
+import PostFigure from './PostFigure.astro';
+
+/** 바꾸기 전(회색)과 뒤(글의 색)를 겹쳐 그린다. ticks는 눈금 자리이고 뒤에 단위를 붙인다. */
+interface Props {
+  title: string;
+  desc: string;
+  note: string;
+  label: string;
+  names: [string, string];
+  data: { from: number; step: number; old: number[]; new: number[] };
+  time: number[];
+  value: { range: [number, number]; ticks: number[]; unit: string };
+}
+
+const { title, desc, note, label, names, data, time, value } = Astro.props;
+const W = 640;
+const H = 260;
+const PAD = { left: 48, right: 14, top: 10, bottom: 32 };
+const end = data.from + data.step * (data.old.length - 1);
+const [low, high] = value.range;
+const x = (t: number) => PAD.left + ((t - data.from) / (end - data.from)) * (W - PAD.left - PAD.right);
+const y = (v: number) => H - PAD.bottom - ((v - low) / (high - low)) * (H - PAD.top - PAD.bottom);
+const line = (values: number[]) => values.map((v, i) => `${x(data.from + i * data.step).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+---
+
+<PostFigure title={title} desc={desc} note={note}>
+  <div class="fig-legend">
+    <span><i class="fig-key is-gray"></i>{names[0]}</span>
+    <span><i class="fig-key"></i>{names[1]}</span>
+  </div>
+  <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+    {value.ticks.map((v) => (
+      <>
+        <line class="grid" x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)} />
+        <text x={PAD.left - 8} y={y(v) + 4} text-anchor="end">{v}{value.unit}</text>
+      </>
+    ))}
+    {time.map((t) => <text x={x(t)} y={H - 6} text-anchor="middle">{t}초</text>)}
+    <polyline class="track is-gray" points={line(data.old)} />
+    <polyline class="track" points={line(data.new)} />
+  </svg>
+</PostFigure>
+
+<style>
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .grid {
+    stroke: var(--border-subtle);
+  }
+  text {
+    fill: var(--text-3);
+    font-size: 14px;
+  }
+  .track {
+    fill: none;
+    stroke: var(--tone, var(--fill-1));
+    stroke-width: 3;
+    stroke-linejoin: round;
+  }
+  @media (max-width: 760px) {
+    text {
+      font-size: 24px;
+    }
+    .track {
+      stroke-width: 5;
+    }
+  }
+</style>

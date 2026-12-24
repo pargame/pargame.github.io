@@ -1,0 +1,37 @@
+---
+import PostFigure from './PostFigure.astro';
+
+const SHEET = '/images/posts/hand-shapes.webp';
+/** 그림(3칸 x 3줄)에 놓인 차례와 같다. */
+const SHAPES = ['힘을 뺀 손', '반쯤 오므린 손', '편 손', '활짝 편 손', '가리키는 손', '집은 손', '자루를 쥔 손', '전화를 얹은 손', '태블릿을 받친 손'];
+---
+
+<PostFigure title="동작에 맞춰 고르는 손 모양 9종" note="화면에 쓰는 작업자 모형의 오른손을 손바닥 쪽에서 본 모습입니다.">
+  <ul class="shapes">
+    {SHAPES.map((name, i) => (
+      <li>
+        <div role="img" aria-label={name} style={`background-image: url(${SHEET}); background-position: ${(i % 3) * 50}% ${Math.floor(i / 3) * 50}%`}></div>
+        {name}
+      </li>
+    ))}
+  </ul>
+</PostFigure>
+
+<style>
+  .shapes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem 0.75rem;
+  }
+  li {
+    margin: 0;
+    text-align: center;
+    text-wrap: balance;
+  }
+  div {
+    aspect-ratio: 1;
+    margin-bottom: 0.5rem;
+    border-radius: var(--radius);
+    background-size: 300%;
+  }
+</style>

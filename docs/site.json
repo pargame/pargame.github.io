@@ -191,7 +191,7 @@
               0
             ],
             "body": [
-              "포스트는 src/pages/posts/<slug>.mdx 파일 하나가 글 한 편에 대응합니다. src/lib/posts.ts가 모든 파일의 머리 정보를 모아 날짜 역순으로 정렬합니다.",
+              "포스트는 src/pages/posts/<slug>.mdx 파일 하나가 글 한 편에 대응합니다. src/lib/posts.ts가 모든 파일의 머리 정보를 모아 날짜 역순으로 정렬하고, 날짜가 같은 글은 파일 이름순으로 놓습니다.",
               "글 틀은 PostLayout이 맡고, 포스트 전용 그림 부품은 src/components/posts/에 둡니다. 차트와 비교 그림의 공통 모양은 src/styles/post-figure.css에서 정의합니다.",
               "글 끝에는 목록에서 바로 이어지는 두 편을 표지와 함께 보여 주고, 전체 목록으로 가는 버튼을 둡니다. 글이 늘어나면 저절로 바뀝니다."
             ]
@@ -591,10 +591,10 @@
               0
             ],
             "body": [
-              "src/pages/posts/ 아래에 <slug>.mdx 파일을 만들고 앞부분에 머리 정보를 적습니다.",
-              "파일을 추가하면 src/lib/posts.ts가 자동으로 읽어 포스트 목록과 홈의 최근 포스트에 반영합니다.",
+              "src/pages/posts/ 아래에 <slug>.mdx 파일을 만들고 앞부분에 머리 정보를 적습니다. 날짜는 글자 그대로 비교해 정렬하므로 2026. 01. 31처럼 월과 일을 두 자리로 쓰는 형식을 지킵니다.",
+              "파일을 추가하면 src/lib/posts.ts가 자동으로 읽어 포스트 목록과 홈의 최근 포스트에 반영합니다. 글에 쓰는 그림은 public/images/posts/에 두며, 프로젝트 문서와 같은 그림이면 public/images/projects/의 것을 그대로 씁니다.",
               {
-                "code": "---\nlayout: ../../layouts/PostLayout.astro\ntitle: \"글 제목\"\ndescription: \"한두 문장 소개\"\ndate: \"2026-01-31\"\nreadTime: \"약 5분\"\ntags: [\"태그\"]\ncover: { tone: blue, text: \"크게 쓸 글자\" }\n---",
+                "code": "---\nlayout: ../../layouts/PostLayout.astro\ntitle: \"글 제목\"\ndescription: \"한두 문장 소개\"\ndate: \"2026. 01. 31\"\nreadTime: \"약 5분\"\ntags: [\"태그\"]\ncover: { tone: blue, text: \"크게 쓸 글자\" }\n---",
                 "lang": "yaml"
               }
             ]

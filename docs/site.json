@@ -622,7 +622,7 @@
             ],
             "body": [
               "새 학습 주제는 src/data/tracks.json의 해당 분야에 등록합니다. src/pages/learn/<분야>/<주제>.astro 페이지를 만든 뒤 cover를 정하고 ready를 true로 바꾸면 목록에 표지와 링크가 열립니다.",
-              "새 슬라이드는 src/data/decks.ts에 등록하고 src/slides/<slug>/에 slides.html, style.css, script.js 세 파일을 둔 뒤 주제 페이지에서 링크합니다.",
+              "새 슬라이드는 src/data/decks.ts에 등록하고 src/slides/<slug>/에 slides.html, style.css, script.js 세 파일을 둔 뒤 주제 페이지에서 링크합니다. 시뮬레이터를 넣으려면 script.js에서 defineSim을 부르고, slides.html의 조작 버튼 id를 sim-prev-btn, sim-next-btn, sim-auto-btn으로 맞춥니다. 공용 스크립트가 이 이름으로 버튼을 찾습니다.",
               "새 분야는 tracks.json에 id, name, koreanName, description, topics를 갖춘 항목으로 추가합니다."
             ]
           },

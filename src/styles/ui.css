@@ -130,25 +130,26 @@
 /* data-tone과 함께 쓰면 그 안의 강조색과 도표가 그 색을 따른다. */
 .toned {
   --accent: var(--tone-text);
-  --accent-strong: color-mix(in srgb, var(--tone-text) 75%, var(--text-1));
   --accent-muted: color-mix(in srgb, var(--tone-text) 18%, transparent);
   --info: var(--tone-text);
-  --tint: color-mix(in srgb, var(--tone-bg) var(--tint-mix), var(--bg));
+  --tint: oklch(from var(--tone-bg) var(--tint-l) calc(min(c, 0.05) * 0.55) h);
+  --tint-strong: oklch(from var(--tone-bg) var(--tint-strong-l) min(c, 0.06) h);
   --data-1: var(--tone-text);
+  --fill-1: oklch(from var(--tone-bg) var(--fill-l) calc(min(c, 0.065) * 1.9) h);
 }
 /* 도표의 다른 색이 바탕색과 겹치면 비켜 준다. */
-.toned:is([data-tone="yellow"], [data-tone="orange"]) { --data-2: var(--blue-text); }
-.toned[data-tone="green"] { --data-3: var(--purple-text); }
+.toned:is([data-tone="yellow"], [data-tone="orange"]) { --data-2: var(--blue-text); --fill-2: var(--blue-bg); }
+.toned[data-tone="green"] { --data-3: var(--purple-text); --fill-3: var(--purple-bg); }
 .toned:is([data-tone="pink"], [data-tone="orange"]) { --data-4: var(--purple-text); }
-/* 색으로 꽉 찬 면. 안의 글자와 버튼도 그 색에 맞춘다. 버튼 바탕은 글자와 대비가 커지는 쪽(--lift)으로 옮긴다. */
+/* 색으로 꽉 찬 면. 안의 글자와 버튼도 그 색에 맞춘다. 버튼 바탕은 더 밝게 띄운다. */
 :is(.solid, .arch-pipeline > .arch-node, .lesson-header) {
   --text-1: var(--tone-ink);
   --text-2: var(--tone-ink);
   --text-3: var(--tone-ink);
   --accent: var(--tone-ink);
   --bg: var(--tone-bg);
-  --surface-2: color-mix(in srgb, var(--lift) 24%, var(--tone-bg));
-  --surface-3: color-mix(in srgb, var(--lift) 38%, var(--tone-bg));
+  --surface-2: color-mix(in srgb, var(--lift) 45%, var(--tone-bg));
+  --surface-3: color-mix(in srgb, var(--lift) 70%, var(--tone-bg));
   --code-inline-bg: var(--surface-2);
   background: var(--tone-bg);
   color: var(--tone-ink);

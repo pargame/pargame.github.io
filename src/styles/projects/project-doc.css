@@ -312,7 +312,7 @@
   fill: var(--bg);
 }
 .flow-svg .box.accent {
-  fill: color-mix(in srgb, var(--accent) 30%, var(--bg));
+  fill: var(--tint-strong);
 }
 .flow-svg .box.legacy {
   fill: none;

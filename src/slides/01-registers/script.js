@@ -42,7 +42,7 @@ function getStageCenter(stageId, elId) {
     };
 }
 
-function launchFloatingPacket(packetId, stageId, fromId, toId, text, bg, color, onComplete) {
+function launchFloatingPacket(packetId, stageId, fromId, toId, text, tone, onComplete) {
     const p = document.getElementById(packetId);
     if (!p) return;
     const from = getStageCenter(stageId, fromId);
@@ -51,8 +51,7 @@ function launchFloatingPacket(packetId, stageId, fromId, toId, text, bg, color, 
     p.style.transition = 'none';
     p.style.left = from.x + 'px';
     p.style.top = from.y + 'px';
-    p.style.background = bg;
-    p.style.color = color;
+    p.style.setProperty('--tone', tone);
     p.innerText = text;
     p.style.opacity = '0';
     void p.offsetWidth; // Force reflow
@@ -82,8 +81,7 @@ const simSteps = [
         fromId: "line-main",
         toId: "regbox-pc",
         packetText: "Entry",
-        packetBg: "var(--d-blue)",
-        packetColor: "var(--d-on-accent)",
+        packetTone: "var(--d-blue)",
         markTarget: "regbox-pc",
         markClass: "mark-blue",
         desc: "진입점(Step 0): 프로그램 진입점 _main 머리에 도달했습니다. PC는 첫 번째 기계어 번지(@1000)를 가리킵니다."
@@ -97,8 +95,7 @@ const simSteps = [
         fromId: "line-0",
         toId: "regbox-w0",
         packetText: "5",
-        packetBg: "var(--d-green)",
-        packetColor: "var(--d-on-accent)",
+        packetTone: "var(--d-green)",
         markTarget: "regbox-w0",
         markClass: "mark-green",
         desc: "1단계: mov w0, #5 실행! 상수 5가 W0 레지스터에 기록되고, PC는 다음 명령어 번지(@1004)로 4바이트 전진합니다."
@@ -112,8 +109,7 @@ const simSteps = [
         fromId: "line-1",
         toId: "regbox-w1",
         packetText: "7",
-        packetBg: "var(--d-amber)",
-        packetColor: "var(--d-on-accent)",
+        packetTone: "var(--d-amber)",
         markTarget: "regbox-w1",
         markClass: "mark-amber",
         desc: "2단계: mov w1, #7 실행! 두 번째 인자 7이 W1 레지스터에 기록되고, PC는 @1008로 전진합니다."
@@ -127,8 +123,7 @@ const simSteps = [
         fromId: "line-2",
         toId: "regbox-lr",
         packetText: "LR ← @1012",
-        packetBg: "var(--d-blue)",
-        packetColor: "var(--d-on-accent)",
+        packetTone: "var(--d-blue)",
         markTarget: "regbox-lr",
         markClass: "mark-blue",
         desc: "3단계: bl _add_numbers 함수 호출! 복귀 주소(@1012)가 LR(X30)에 보관되고, PC는 함수 시작 번지(@2000)로 점프합니다."
@@ -142,8 +137,7 @@ const simSteps = [
         fromId: "line-6",
         toId: "regbox-w0",
         packetText: "12 (5+7)",
-        packetBg: "var(--d-green)",
-        packetColor: "var(--d-on-accent)",
+        packetTone: "var(--d-green)",
         markTarget: "regbox-w0",
         markClass: "mark-green",
         desc: "4단계: add w0, w0, w1 ALU 덧셈! W0(5) + W1(7) = 12 결과가 반환값 레지스터 W0에 저장됩니다."
@@ -157,8 +151,7 @@ const simSteps = [
         fromId: "regbox-lr",
         toId: "regbox-pc",
         packetText: "PC ← @1012",
-        packetBg: "var(--d-rose)",
-        packetColor: "var(--d-on-accent)",
+        packetTone: "var(--d-rose)",
         markTarget: "regbox-pc",
         markClass: "mark-rose",
         desc: "5단계: ret 함수 복귀! LR에 저장되어 있던 복귀 주소 @1012를 PC에 다시 장착하여 호출자로 안전하게 복귀합니다."
@@ -172,8 +165,7 @@ const simSteps = [
         fromId: "regbox-w0",
         toId: "stack-slot-sp8",
         packetText: "12 (결과)",
-        packetBg: "var(--d-purple)",
-        packetColor: "var(--d-on-accent)",
+        packetTone: "var(--d-purple)",
         markTarget: "stack-slot-sp8",
         markClass: "mark-purple",
         desc: "6단계: str w0, [sp, #8] 스택 저장! 반환값 12가 스택 프레임 @8008 번지에 영구 저장되었습니다! 전체 사이클 완료."
@@ -247,7 +239,7 @@ function renderSimState(idx, triggerPacket = true) {
     updateSimButtons();
 
     if (triggerPacket && s.fromId && s.toId && idx > 0) {
-        launchFloatingPacket('sim-packet', 's5-sim-grid', s.fromId, s.toId, s.packetText, s.packetBg, s.packetColor, () => {
+        launchFloatingPacket('sim-packet', 's5-sim-grid', s.fromId, s.toId, s.packetText, s.packetTone, () => {
             const markEl = document.getElementById(s.markTarget);
             if (markEl) markEl.classList.add(s.markClass);
         });

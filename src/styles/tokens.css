@@ -32,9 +32,22 @@
   --dur-fast: 150ms;
   --dur: 250ms;
 
-  /* 브랜드 색. 로고와 홈 글자 표식, 선택된 큰 면에만 쓴다. */
-  --brand: #2f5cff;
-  --on-brand: #ffffff;
+  /* 표지와 색 면의 바탕, 그 위에 놓는 글자. 밝은 화면과 어두운 화면이 같은 파스텔색을 쓴다. */
+  --blue-bg: #c9dcff;     --blue-ink: #27407f;
+  --green-bg: #c3ecd5;    --green-ink: #1f5540;
+  --yellow-bg: #fbe7a1;   --yellow-ink: #5c4a12;
+  --pink-bg: #fcd0df;     --pink-ink: #7c2e50;
+  --purple-bg: #dcd3fb;   --purple-ink: #4a3a8c;
+  --orange-bg: #fdd6bd;   --orange-ink: #7d3f1c;
+  --gray-bg: #e3e3e8;     --gray-ink: #3d3d44;
+  /* 차트의 막대. --fill-1은 물든 구역에서 그 색을 따른다. */
+  --fill-1: #9dbdff;
+  --fill-2: #f3d27a;
+  --fill-3: #98d8b5;
+  --fill-gray: #b9b9c2;
+  --on-fill: #2a2a2e;
+  /* 색 면 위의 버튼과 코드 바탕에 섞는 색 */
+  --lift: #ffffff;
 
   /* 화면 테마와 상관없이 늘 어두운 곳(코드, 사진 확대) */
   --code-bg-dark: #1b1d20;
@@ -56,39 +69,34 @@
   --text-1: #f7f7f7;
   --text-2: #c9c9cd;
   --text-3: #98989f;
-  --text-inverse: #111112;
 
-  --accent: #86a5ff;
-  --accent-strong: #b3c6ff;
-  --accent-muted: rgb(110 145 255 / 0.18);
+  --accent: var(--blue-text);
+  --accent-muted: rgb(169 200 255 / 0.16);
 
-  --info: #86a5ff;
-  --success: #7dbd92;
-  --warn: #d9ae62;
-  --danger: #e08a80;
+  --info: var(--blue-text);
+  --success: #a8dcbd;
+  --warn: #f0d596;
+  --danger: #f3b3ac;
 
   --code-bg: var(--code-bg-dark);
   --code-inline-bg: #27272a;
-  --selection: rgb(110 145 255 / 0.35);
-
-  --blue-bg: #2347cf;     --blue-ink: #d6e0ff;
-  --green-bg: #0f6b49;    --green-ink: #b5f5d6;
-  --yellow-bg: #e8b71a;   --yellow-ink: #3a2c00;
-  --pink-bg: #a82c60;     --pink-ink: #ffd9e7;
-  --purple-bg: #5a42c4;   --purple-ink: #e4dcff;
-  --orange-bg: #b0430c;   --orange-ink: #ffe2d0;
-  --gray-bg: #2b2b2f;     --gray-ink: #d6d6db;
+  --selection: rgb(169 200 255 / 0.32);
 
   /* 페이지 바탕 위에 쓰는 같은 계열의 글자색 */
-  --blue-text: #a3b9ff;
-  --green-text: #7fe3b8;
-  --yellow-text: #f4cd4e;
-  --pink-text: #ff9fc4;
-  --purple-text: #bfaeff;
-  --orange-text: #ffa878;
-  --gray-text: #d6d6db;
-  --tint-mix: 26%;
-  --lift: #000;
+  --blue-text: var(--blue-bg);
+  --green-text: var(--green-bg);
+  --yellow-text: var(--yellow-bg);
+  --pink-text: var(--pink-bg);
+  --purple-text: var(--purple-bg);
+  --orange-text: var(--orange-bg);
+  --gray-text: var(--gray-bg);
+  /* 옅은 면, 그 안에서 도드라지는 면, 차트 막대의 밝기 */
+  --tint-l: 0.27;
+  --tint-strong-l: 0.39;
+  --fill-l: 0.81;
+
+  /* 홈 글자 표식과 목록 페이지의 큰 제목 */
+  --brand: #a9c8ff;
 }
 
 [data-theme="light"] {
@@ -105,39 +113,32 @@
   --text-1: #111112;
   --text-2: #3d3d42;
   --text-3: #67676e;
-  --text-inverse: #ffffff;
 
-  --accent: #2450e6;
-  --accent-strong: #1636a8;
-  --accent-muted: rgb(47 92 255 / 0.1);
+  --accent: var(--blue-text);
+  --accent-muted: rgb(95 143 240 / 0.14);
 
-  --info: #2450e6;
-  --success: #2b7043;
-  --warn: #8a5a0c;
-  --danger: #ad3a2e;
+  --info: var(--blue-text);
+  --success: #2f6c49;
+  --warn: #775514;
+  --danger: #a2453d;
 
   --code-bg: #f4f4f5;
   --code-inline-bg: #ededef;
-  --selection: rgb(47 92 255 / 0.2);
-
-  --blue-bg: #cfdcff;     --blue-ink: #1636a8;
-  --green-bg: #bdf0d6;    --green-ink: #0b4a32;
-  --yellow-bg: #ffe27a;   --yellow-ink: #574000;
-  --pink-bg: #ffcadd;     --pink-ink: #7d1743;
-  --purple-bg: #ddd3ff;   --purple-ink: #3f2a96;
-  --orange-bg: #ffd0b0;   --orange-ink: #7a2d05;
-  --gray-bg: #e6e6e9;     --gray-ink: #35353a;
+  --selection: rgb(95 143 240 / 0.25);
 
   /* 페이지 바탕 위에 쓰는 같은 계열의 글자색 */
-  --blue-text: #2147d6;
-  --green-text: #0a6e48;
-  --yellow-text: #775800;
-  --pink-text: #ac2060;
-  --purple-text: #5a3fce;
-  --orange-text: #a83e08;
-  --gray-text: #45454b;
-  --tint-mix: 42%;
-  --lift: #fff;
+  --blue-text: #3557b8;
+  --green-text: #2c7454;
+  --yellow-text: #7d6216;
+  --pink-text: #a8446f;
+  --purple-text: #6a55bd;
+  --orange-text: #a2552a;
+  --gray-text: #4f4f57;
+  --tint-l: 0.965;
+  --tint-strong-l: 0.935;
+  --fill-l: 0.75;
+
+  --brand: #5f8ff0;
 }
 
 /* 그림·도표에서 서로 다른 항목을 구분하는 색 */
@@ -156,6 +157,3 @@
 [data-tone="purple"] { --tone-bg: var(--purple-bg); --tone-ink: var(--purple-ink); --tone-text: var(--purple-text); }
 [data-tone="orange"] { --tone-bg: var(--orange-bg); --tone-ink: var(--orange-ink); --tone-text: var(--orange-text); }
 [data-tone="gray"] { --tone-bg: var(--gray-bg); --tone-ink: var(--gray-ink); --tone-text: var(--gray-text); }
-/* 어두운 바탕에 노랑과 주황을 많이 섞으면 탁해져서 덜 섞는다. */
-[data-tone="yellow"]:not([data-theme="light"], [data-theme="light"] *) { --tint-mix: 11%; --lift: #fff; }
-[data-tone="orange"]:not([data-theme="light"], [data-theme="light"] *) { --tint-mix: 18%; }

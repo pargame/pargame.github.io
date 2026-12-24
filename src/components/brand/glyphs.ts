@@ -1,4 +1,4 @@
-// 로고 글자의 뼈대 선. 굵기는 stroke-width로 정한다. 가장 굵을 때(30) 곡선과 곧은 획의 끝이 1·99·143에서 만난다.
+// 홈 글자 표식의 뼈대 선. 굵기는 stroke-width로 정한다. 가장 굵을 때(30) 곡선과 곧은 획의 끝이 1·99·143에서 만난다.
 interface Glyph {
   char: string;
   width: number;
@@ -11,7 +11,7 @@ interface Glyph {
 const bowl = 'M68 50 A34 34 0 1 1 0 50 A34 34 0 1 1 68 50 Z';
 const a: Glyph = { char: 'a', width: 68, paths: [bowl, 'M68 1 V99'] };
 
-export const p: Glyph = { char: 'p', width: 68, paths: [bowl, 'M0 1 V143'] };
+const p: Glyph = { char: 'p', width: 68, paths: [bowl, 'M0 1 V143'] };
 
 export const wordmark: Glyph[] = [
   p,

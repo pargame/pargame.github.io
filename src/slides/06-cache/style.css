@@ -34,7 +34,6 @@
 }
 .lat-track {
     height: 10px;
-    background: var(--tone);
 }
 
 .cl-grid {
@@ -55,8 +54,7 @@
     text-align: center;
 }
 .cl-cell.target {
-    background: var(--d-amber);
-    color: var(--d-on-accent);
+    --tone: var(--d-amber);
     font-weight: 700;
 }
 
@@ -146,15 +144,14 @@
     text-align: center;
     transition: border-color 0.2s, background 0.2s;
 }
-.arr-cell.cached {
+.arr-cell.cached:not(.current-access) {
     border-color: color-mix(in srgb, var(--d-blue) 55%, transparent);
     background: color-mix(in srgb, var(--d-blue) 12%, transparent);
     color: var(--d-blue);
 }
 .arr-cell.current-access {
+    --tone: var(--d-amber);
     border-color: var(--d-amber);
-    background: var(--d-amber);
-    color: var(--d-on-accent);
     font-weight: 700;
 }
 .cached-legend::before {

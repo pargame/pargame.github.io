@@ -348,9 +348,21 @@ code {
 }
 .gauge-fill {
   width: 0;
+  --tone: var(--d-green);
   height: 100%;
-  background: var(--d-green);
   transition: width 0.3s ease;
+}
+
+/* 색이 꽉 찬 작은 면. 글자색으로 쓰는 --tone을 막대와 같은 파스텔색으로 밝힌다. */
+.packet,
+.gauge-fill,
+.latency-fill,
+.lat-track,
+.cl-cell.target,
+.arr-cell.current-access,
+.m-cell.current-cycle {
+  background: oklch(from var(--tone) 0.86 min(c, 0.09) h);
+  color: var(--on-fill);
 }
 
 .packet {
@@ -358,8 +370,6 @@ code {
   z-index: 100;
   padding: 3px 10px;
   border-radius: var(--radius-sm);
-  background: var(--d-accent);
-  color: var(--d-on-accent);
   font-family: var(--font-mono);
   font-size: 0.875rem;
   font-weight: 700;

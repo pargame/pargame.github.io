@@ -102,7 +102,7 @@ function simRender(triggerPacket = false) {
             stageTable.innerHTML = '<span class="val-card">RAM 순회 시작...</span>';
             desc.innerText = "MMU 내부 초고속 SRAM 캐시(TLB)에 Page 5 매핑이 없어 Miss가 발생합니다. DRAM 페이지 테이블 순회(Table Walk)를 시작합니다.";
             nextBtn.innerHTML = "다음 단계";
-            if (triggerPacket) launchPacket('box-va', 'box-tlb', 'VA @5120', 'var(--d-purple)', 'var(--d-on-accent)');
+            if (triggerPacket) launchPacket('box-va', 'box-tlb', 'VA @5120', 'var(--d-purple)');
         } else if (simStep === 2) {
             anchor.innerText = "2단계: RAM 페이지 테이블 순회 → Page 5는 물리 Frame 2에 매핑 확인 & TLB 캐시 등록!";
             badge.innerText = "테이블 적중";
@@ -112,7 +112,7 @@ function simRender(triggerPacket = false) {
             stageTlb.innerHTML = '<span class="val-card tone-blue">Page 5 → Frame 2 등록됨</span>';
             desc.innerText = "RAM 페이지 테이블 엔트리(PTE)에서 Page 5가 물리 Frame 2에 상주함을 확인했습니다. 이후 초고속 조회를 위해 MMU TLB에 기록합니다.";
             nextBtn.innerHTML = "다음 단계";
-            if (triggerPacket) launchPacket('box-tlb', 'box-table', 'Table Walk', 'var(--d-amber)', 'var(--d-on-accent)');
+            if (triggerPacket) launchPacket('box-tlb', 'box-table', 'Table Walk', 'var(--d-amber)');
         } else {
             anchor.innerText = "3단계: 최종 물리 주소 확정! Frame 2(@2000) + 120 = @2120 데이터 인출 완료";
             badge.innerText = "변환 완료";
@@ -121,7 +121,7 @@ function simRender(triggerPacket = false) {
             stagePa.innerHTML = '<span class="val-card">Frame 2</span> <span class="addr-chip addr-pa">PA @2120</span> <span class="muted">(Frame 2 + 120)</span>';
             desc.innerText = "물리 Frame 2의 시작 번지(@2000)에 오프셋 120이 결합되어 물리 RAM 주소 2,120번지(@2120)에서 데이터를 성공적으로 인출합니다.";
             nextBtn.innerHTML = "처음부터 다시";
-            if (triggerPacket) launchPacket('box-table', 'box-pa', 'PA @2120', 'var(--d-green)', 'var(--d-on-accent)');
+            if (triggerPacket) launchPacket('box-table', 'box-pa', 'PA @2120', 'var(--d-green)');
         }
     } else if (simScenario === 1) {
         // 시나리오 2: 요구 페이징 (Page Fault → 동적 프레임 할당)
@@ -150,7 +150,7 @@ function simRender(triggerPacket = false) {
             stageTable.innerHTML = '<span class="val-card tone-rose">Page Fault! (Valid=0)</span>';
             desc.innerText = "PTE의 Valid=0을 감지한 MMU가 명령어를 즉시 일시 중단하고 커널 Page Fault 핸들러로 제어권을 넘깁니다.";
             nextBtn.innerHTML = "다음 단계";
-            if (triggerPacket) launchPacket('box-va', 'box-tlb', 'VA @7120', 'var(--d-purple)', 'var(--d-on-accent)');
+            if (triggerPacket) launchPacket('box-va', 'box-tlb', 'VA @7120', 'var(--d-purple)');
         } else if (simStep === 2) {
             anchor.innerText = "2단계: OS 커널이 0으로 초기화된 빈 물리 Frame 4를 할당 및 PTE·TLB 갱신";
             badge.innerText = "프레임 할당";
@@ -159,7 +159,7 @@ function simRender(triggerPacket = false) {
             stageTlb.innerHTML = '<span class="val-card tone-blue">Page 7 → Frame 4 갱신됨</span>';
             desc.innerText = "OS는 정상적인 힙 접근임을 검증하고 빈 물리 Frame 4를 즉석 할당하여 페이지 테이블을 Valid=1로 갱신합니다.";
             nextBtn.innerHTML = "다음 단계";
-            if (triggerPacket) launchPacket('box-table', 'box-tlb', 'PTE 갱신', 'var(--d-green)', 'var(--d-on-accent)');
+            if (triggerPacket) launchPacket('box-table', 'box-tlb', 'PTE 갱신', 'var(--d-green)');
         } else {
             anchor.innerText = "3단계: 실패했던 명령어를 재실행하여 물리 주소 @4120에 쓰기 성공!";
             badge.innerText = "재실행 성공";
@@ -168,7 +168,7 @@ function simRender(triggerPacket = false) {
             stagePa.innerHTML = '<span class="val-card">Frame 4</span> <span class="addr-chip addr-pa">PA @4120</span> <span class="muted">(Frame 4 + 120)</span>';
             desc.innerText = "커널이 제어권을 복귀시키면 CPU는 방금 실패했던 명령어를 다시 실행하여 물리 메모리 4,120번지에 정상적으로 값을 기록합니다.";
             nextBtn.innerHTML = "처음부터 다시";
-            if (triggerPacket) launchPacket('box-table', 'box-pa', 'PA @4120', 'var(--d-green)', 'var(--d-on-accent)');
+            if (triggerPacket) launchPacket('box-table', 'box-pa', 'PA @4120', 'var(--d-green)');
         }
     } else {
         // 시나리오 3: 프로세스 격리 (동일 주소 @5120 분리 검증)
@@ -201,7 +201,7 @@ function simRender(triggerPacket = false) {
             stagePa.innerHTML = '<span class="addr-chip addr-pa">대기 중</span>';
             desc.innerText = "OS가 CPU 제어 레지스터(ARM64 TTBR0_EL1 / x86-64 CR3)를 프로세스 B의 페이지 테이블 주소로 갱신하여 주소 변환 기준점을 교체합니다.";
             nextBtn.innerHTML = "다음 단계";
-            if (triggerPacket) launchPacket('box-va', 'box-table', 'TTBR0/CR3 교체', 'var(--d-amber)', 'var(--d-on-accent)');
+            if (triggerPacket) launchPacket('box-va', 'box-table', 'TTBR0/CR3 교체', 'var(--d-amber)');
         } else if (simStep === 2) {
             anchor.innerText = "2단계: [Proc B] 동일 가상 주소에 99 쓰기 → 물리 Frame 7(@7120)에 안전 분리!";
             badge.innerText = "B 쓰기";
@@ -211,7 +211,7 @@ function simRender(triggerPacket = false) {
             stagePa.innerHTML = '<span class="val-card tone-amber">Frame 7</span> <span class="addr-chip addr-pa tone-amber">@7120</span>: 99 기록 (A의 42 보존)';
             desc.innerText = "B가 동일한 5,120번지에 99를 써도 교체된 페이지 테이블에 의해 A와 완전히 분리된 물리 Frame 7에 안전하게 기록됩니다.";
             nextBtn.innerHTML = "다음 단계";
-            if (triggerPacket) launchPacket('box-table', 'box-pa', 'B: 99 쓰기', 'var(--d-amber)', 'var(--d-on-accent)');
+            if (triggerPacket) launchPacket('box-table', 'box-pa', 'B: 99 쓰기', 'var(--d-amber)');
         } else {
             anchor.innerText = "3단계: [Proc A 복귀] 다시 읽어도 42 그대로! 완벽한 하드웨어 격리 증명";
             badge.innerText = "격리 확인";
@@ -224,7 +224,7 @@ function simRender(triggerPacket = false) {
             stagePa.innerHTML = '<span class="val-card">Frame 2</span> <span class="addr-chip addr-pa">@2120</span>: 42 그대로 불변!';
             desc.innerText = "다시 A로 복귀하여 값을 읽으면 42가 그대로 유지됩니다. 프로세스 B가 어떤 값을 쓰든 A의 메모리는 완벽하게 보호됩니다.";
             nextBtn.innerHTML = "처음부터 다시";
-            if (triggerPacket) launchPacket('box-table', 'box-pa', 'A: 42 불변', 'var(--d-green)', 'var(--d-on-accent)');
+            if (triggerPacket) launchPacket('box-table', 'box-pa', 'A: 42 불변', 'var(--d-green)');
         }
     }
 
@@ -272,7 +272,7 @@ function simStopAuto() {
     }
 }
 
-function launchPacket(fromId, toId, text, bg, color) {
+function launchPacket(fromId, toId, text, tone) {
     const p = document.getElementById('sim-packet');
     const stage = document.getElementById('paging-stage');
     const from = document.getElementById(fromId);
@@ -292,8 +292,7 @@ function launchPacket(fromId, toId, text, bg, color) {
     p.style.transition = 'none';
     p.style.left = fromX + 'px';
     p.style.top = fromY + 'px';
-    p.style.background = bg;
-    p.style.color = color;
+    p.style.setProperty('--tone', tone);
     p.innerText = text;
     p.style.opacity = '0';
     void p.offsetWidth;

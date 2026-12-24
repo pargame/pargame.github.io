@@ -1,7 +1,6 @@
 ---
 import '../styles/global.css';
 import { SITE_NAME, SITE_DESCRIPTION, NAV_ITEMS, GITHUB_URL } from '../consts';
-import Mark from '../components/brand/Mark.astro';
 import ThemeInit from '../components/ThemeInit.astro';
 import type { Tone } from '../data/projects';
 
@@ -38,7 +37,7 @@ const activeHref = NAV_ITEMS.map((item) => item.href)
   <body>
     <header class="header">
       <div class="header-inner">
-        <a href="/" class="logo" aria-label={`${SITE_NAME} 홈`}><Mark /><span>{SITE_NAME}</span></a>
+        <a href="/" class="logo" aria-label={`${SITE_NAME} 홈`}><img src="/favicon.svg" alt="" width="24" height="24" /><span>{SITE_NAME}</span></a>
 
         <nav class="nav" aria-label="주 메뉴">
           {NAV_ITEMS.map(({ href, label }) => (

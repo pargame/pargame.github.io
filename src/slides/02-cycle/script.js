@@ -122,7 +122,7 @@ function renderCycle(triggerPacket = false) {
         }
         desc.innerText = "L1 캐시에서 기계어(0x0B020020)를 인출하고, PC는 다음 명령어를 가리키기 위해 4바이트 전진(@1004)했습니다.";
         nextBtn.innerHTML = "다음 단계";
-        if (triggerPacket) launchPacket('node-pc', 'node-cache', '인출', 'var(--d-rose)', 'var(--d-on-accent)');
+        if (triggerPacket) launchPacket('node-pc', 'node-cache', '인출', 'var(--d-rose)');
     } else if (cycleStep === 2) {
         document.getElementById('step-card-2').classList.add('current');
         document.getElementById('step-pill-2').innerText = "진행 중";
@@ -142,7 +142,7 @@ function renderCycle(triggerPacket = false) {
         }
         desc.innerText = "디코더가 비트를 분석하여 덧셈(ADD) 연산임을 확인하고, Register File에서 소스 피연산자 W1(15)과 W2(27)를 판독했습니다.";
         nextBtn.innerHTML = "다음 단계";
-        if (triggerPacket) launchPacket('node-cache', 'node-dec', '해석', 'var(--d-amber)', 'var(--d-on-accent)');
+        if (triggerPacket) launchPacket('node-cache', 'node-dec', '해석', 'var(--d-amber)');
     } else if (cycleStep === 3) {
         document.getElementById('step-card-3').classList.add('current');
         document.getElementById('step-pill-3').innerText = "진행 중";
@@ -160,7 +160,7 @@ function renderCycle(triggerPacket = false) {
         }
         desc.innerText = "ALU의 가산 회로에 전기 신호가 인가되어 피연산자 15와 27의 덧셈 결과값 42가 계산되었습니다.";
         nextBtn.innerHTML = "다음 단계";
-        if (triggerPacket) launchPacket('node-reg', 'node-alu', '15 + 27', 'var(--d-green)', 'var(--d-on-accent)');
+        if (triggerPacket) launchPacket('node-reg', 'node-alu', '15 + 27', 'var(--d-green)');
     } else {
         document.getElementById('step-card-4').classList.add('current');
         document.getElementById('step-pill-4').innerText = "완료";
@@ -182,7 +182,7 @@ function renderCycle(triggerPacket = false) {
         }
         desc.innerText = "계산된 결과값 42가 피드백 버스를 통해 Register File 내부의 목적지 레지스터(W0)에 영구 기록(Latch)되었습니다. 1개 명령어 사이클이 완벽히 종료되었습니다!";
         nextBtn.innerHTML = "처음부터 다시";
-        if (triggerPacket) launchPacket('node-alu', 'node-reg', '피드백 버스: W0 ← 42', 'var(--d-purple)', 'var(--d-on-accent)');
+        if (triggerPacket) launchPacket('node-alu', 'node-reg', '피드백 버스: W0 ← 42', 'var(--d-purple)');
     }
 
     document.getElementById('sim-prev-btn').disabled = (cycleStep === 0);
@@ -243,7 +243,7 @@ function stopCycleAuto() {
     }
 }
 
-function launchPacket(fromId, toId, text, bg, color) {
+function launchPacket(fromId, toId, text, tone) {
     if (packetTimer) {
         clearTimeout(packetTimer);
         packetTimer = null;
@@ -267,8 +267,7 @@ function launchPacket(fromId, toId, text, bg, color) {
     p.style.transition = 'none';
     p.style.left = fromX + 'px';
     p.style.top = fromY + 'px';
-    p.style.background = bg;
-    p.style.color = color;
+    p.style.setProperty('--tone', tone);
     p.innerText = text;
     p.style.opacity = '0';
     void p.offsetWidth;

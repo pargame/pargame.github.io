@@ -229,7 +229,7 @@
   text-align: center;
 }
 .mem-cell.data {
-  background: color-mix(in srgb, var(--data-1) 22%, var(--bg));
+  background: var(--tint-strong);
   color: var(--text-1);
 }
 .mem-cell.padding {

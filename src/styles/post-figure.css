@@ -86,7 +86,7 @@
   flex: none;
   width: 0.65rem;
   height: 0.65rem;
-  background: var(--tone, var(--data-1));
+  background: var(--tone, var(--fill-1));
 }
 
 /* 이름 · 막대 · 값 한 줄 */
@@ -131,19 +131,19 @@
 }
 .fig-bar > * {
   height: 100%;
-  background: var(--tone, var(--data-1));
+  background: var(--tone, var(--fill-1));
 }
 .is-gray {
-  --tone: var(--text-3);
+  --tone: var(--fill-gray);
 }
 .is-pale {
-  --tone: color-mix(in srgb, var(--data-1) 60%, var(--bg));
+  --tone: color-mix(in srgb, var(--fill-1) 50%, var(--tint));
 }
 .is-second {
-  --tone: var(--data-2);
+  --tone: var(--fill-2);
 }
 .is-third {
-  --tone: var(--data-3);
+  --tone: var(--fill-3);
 }
 
 /* 항목 · 앞 · 뒤 비교 */

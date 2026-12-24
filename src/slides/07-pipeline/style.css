@@ -174,8 +174,6 @@
 }
 .m-cell.current-cycle {
     border-color: var(--tone);
-    background: var(--tone);
-    color: var(--d-on-accent);
     font-weight: 700;
 }
 .metrics-bar .gauge-track {

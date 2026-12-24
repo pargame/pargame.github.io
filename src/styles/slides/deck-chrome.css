@@ -33,8 +33,8 @@ footer {
 header {
   --d-text-1: var(--tone-ink);
   --d-text-3: var(--tone-ink);
-  --d-cell: color-mix(in srgb, var(--lift) 24%, var(--tone-bg));
-  --surface-3: color-mix(in srgb, var(--lift) 38%, var(--tone-bg));
+  --d-cell: color-mix(in srgb, var(--lift) 45%, var(--tone-bg));
+  --surface-3: color-mix(in srgb, var(--lift) 70%, var(--tone-bg));
   background: var(--tone-bg);
   color: var(--tone-ink);
 }
@@ -92,12 +92,12 @@ header {
 }
 .nav-btn.primary {
   flex: 1;
-  background: var(--d-accent);
-  color: var(--d-on-accent);
+  background: var(--tone-bg);
+  color: var(--tone-ink);
   font-weight: 600;
 }
 .nav-btn.primary:hover:not(:disabled) {
-  background: var(--accent-strong);
+  background: color-mix(in srgb, var(--lift) 45%, var(--tone-bg));
 }
 
 .shortcut-hint {

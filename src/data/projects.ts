@@ -122,14 +122,14 @@ export const projects: ProjectItem[] = [
   {
     slug: 'work-automation',
     start: '2026-12-07',
-    end: '2026-12-21',
+    end: '2026-12-24',
     title: '사내 업무 자동화 플랫폼',
     status: 'COMPLETED · LIVE IN-HOUSE',
     scale: 'lg',
     scaleLabel: 'MAJOR · AI AUTOMATION',
     accent: '#10b981',
     summary:
-      '직원 10명 미만 제조·판매 회사의 근태 · 결재 · 회계 · 영업 · 자료 관리를 하나로 묶은 사내 업무 자동화 플랫폼입니다. 단일 Cloudflare Worker가 MCP 서버 · 채팅 업무봇 · 통합 웹에 같은 도구 계층(86개)을 제공하고, 권한 시트의 행 단위로 기능을 열며, 제품 원본을 자사몰로 단방향 반영합니다.',
+      '직원 10명 미만 제조·판매 회사의 근태 · 결재 · 회계 · 영업 · 자료 관리를 하나로 묶은 사내 업무 자동화 플랫폼입니다. 단일 Cloudflare Worker가 MCP 서버 · 채팅 업무봇 · 통합 웹에 같은 도구 계층(97개)을 제공하고, 권한 시트의 행 단위로 기능을 열며, 자사몰 문의 자동 등록과 업무봇 검수 체계를 갖췄습니다.',
     tags: ['#MCP', '#LLMAgent', '#CloudflareWorkers', '#GoogleWorkspace', '#AccessControl'],
     github: null,
     image: {
@@ -141,14 +141,14 @@ export const projects: ProjectItem[] = [
   {
     slug: 'safety-storefront',
     start: '2026-12-09',
-    end: '2026-12-21',
+    end: '2026-12-24',
     title: '산업 안전 장비 자사몰',
     status: 'COMPLETED · LIVE',
     scale: 'lg',
     scaleLabel: 'MAJOR · WEB SERVICE',
     accent: '#fb923c',
     summary:
-      '호스팅형 쇼핑몰을 Cloudflare Workers 위의 Astro SSR 자사몰로 옮기고, 업종 · 면적 · 위험을 고르면 시드 기반 3D 현장과 예시 견적이 나오는 현장 진단 시뮬레이터를 만들었습니다. 견적 금액은 서버가 다시 계산하고, 제품은 사내 제품 앱에서 1분 단위로 반영됩니다.',
+      '호스팅형 쇼핑몰을 Cloudflare Workers 위의 Astro SSR 자사몰로 옮기고, 업종 · 면적 · 위험을 고르면 시드 기반 3D 현장과 예시 견적이 나오는 현장 진단 시뮬레이터를 만들었습니다. 장비는 제품 특징을 기준으로 추천하고, 견적 금액은 서버가 다시 계산해 사내 문의보드에 등록하며, 3D 배치는 6,484개 조합의 불변식으로 검사합니다.',
     tags: ['#Astro', '#CloudflareWorkers', '#ThreeJS', '#Blender', '#DesignTokens'],
     github: null,
     image: {
@@ -160,20 +160,59 @@ export const projects: ProjectItem[] = [
   {
     slug: 'lte-cctv-control',
     start: '2026-12-17',
-    end: '2026-12-21',
+    end: '2026-12-23',
     title: 'LTE 현장 CCTV 통합관제',
     status: 'IN PROGRESS · PILOT',
     scale: 'lg',
     scaleLabel: 'MAJOR · VIDEO PLATFORM',
     accent: '#38bdf8',
     summary:
-      '동료가 만든 저장소 4개를 하나로 통합하고 다시 설계한 LTE 현장 카메라 관제 솔루션입니다. 출고 도구 → QR 소유 등록 → WebRTC 관제 → 알림을 한 흐름으로 잇고, 권한 판정 단일 표 · 접근 세대 기반 즉시 회수 · 기종 Trait 데이터화 · 고정 IP 직접 접속으로의 연결 경로 전환을 다룹니다.',
-    tags: ['#TypeScript', '#WebRTC', '#MediaMTX', '#ONVIF', '#AccessControl'],
+      '동료가 만든 저장소 4개를 하나로 통합하고 다시 설계한 LTE 현장 카메라 관제 솔루션입니다. 출고 → QR 소유 등록 → WebRTC 관제 → 알림을 한 흐름으로 잇고, 권한 판정 단일 표 · 접근 세대 기반 즉시 회수 · 기종 Trait 데이터화 · 고정 IP · 현장 VPN · GB28181 · RTMP를 함께 받는 연결 구조를 다룹니다.',
+    tags: ['#TypeScript', '#WebRTC', '#MediaMTX', '#ONVIF', '#GB28181', '#MCP'],
     github: null,
     image: {
       src: '/images/projects/lte-cctv-control/console-devices.webp',
       alt: '관제 콘솔 기기 목록 화면',
       caption: 'Node 24 · MediaMTX · WebRTC · Device Traits',
+    },
+  },
+  {
+    slug: 'unified-editor',
+    start: '2026-12-14',
+    end: '2026-12-23',
+    title: '통합 파일 에디터',
+    status: 'COMPLETED · WINDOWS APP',
+    scale: 'lg',
+    scaleLabel: 'MAJOR · NATIVE APP',
+    accent: '#818cf8',
+    summary:
+      '동영상, 사진, 문서, 표, 3D 모델을 한 창의 탭으로 열어 보고 문서 · 표 · 사진은 그 자리에서 편집해 저장하는 Windows 데스크톱 편집기입니다. 형식별 처리 엔진은 폴더 단위 플러그인으로 분리했습니다. 저장과 이탈 확인은 단일 흐름으로 통합했고, 사용자 화면과 AI 도구(MCP)가 동일한 편집 단계를 호출합니다.',
+    tags: ['#CSharp', '#WPF', '#MCP', '#WebView2', '#PluginArchitecture'],
+    github: null,
+    image: {
+      src: '/images/projects/unified-editor/model-viewer.webp',
+      alt: '통합 파일 에디터에서 예제 STEP 조립품을 분해해 보는 화면',
+      caption: '.NET 10 · WPF · Format Engine Plugins',
+    },
+  },
+  {
+    slug: 'docview',
+    start: '2026-12-12',
+    end: '2026-12-23',
+    title: '독뷰 (DocView)',
+    status: 'COMPLETED · IN USE',
+    scale: 'md',
+    scaleLabel: 'FOCUSED · DEV TOOL',
+    accent: '#8fb0f5',
+    summary:
+      '저장소 문서를 단일 JSON 트리로 관리해 사람에게는 드릴다운 HTML을, AI에게는 필요한 블록만 추출한 텍스트를 제공하는 도구입니다. 데이터와 화면 템플릿의 분리, 빌드 단계의 근거 검증, 코드에 없는 사실을 보존하는 record를 다룹니다.',
+    tags: ['#DeveloperTools', '#NodeJS', '#AIAgent', '#Documentation'],
+    github: null,
+    live: '/demos/docview/docview.html',
+    image: {
+      src: '/images/projects/docview/first-screen.webp',
+      alt: '독뷰 데모 첫 화면의 블록 트리와 설명 패널',
+      caption: 'Node.js · JSON Tree · Drill-down HTML',
     },
   },
   {

@@ -99,6 +99,11 @@ pre.astro-code {
   line-height: var(--lh-code);
 }
 
+/* 어두운 테마 하나로만 칠한 코드는 밝은 화면에서도 어두운 배경을 유지 */
+pre.astro-code.github-dark:not(.astro-code-themes) {
+  background: var(--code-bg-dark) !important;
+}
+
 /* Callouts */
 .callout {
   margin-block: 1.8em;

@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>드릴다운</title>
+<style>
+:root {
+  --bg: #f1f3f7; --surface: #ffffff; --ink: #15181e; --ink-2: #3b4250; --muted: #626a78;
+  --line: #c9cfd9; --wire: #7d8695; --accent: #2f5bb7;
+  --ok: #1f7044; --warn: #8a5206; --off: #626a78; --plan: #6a40ad;
+  --rim: #9aa3b2;
+  --font: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161a; --surface: #20242a; --ink: #eceef2; --ink-2: #c3c8d1; --muted: #979eab;
+    --line: #3b414b; --wire: #8790a0; --accent: #8fb0f5;
+    --ok: #6fc896; --warn: #e3a95b; --off: #979eab; --plan: #b99aee;
+    --rim: #5d6675;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--bg); color: var(--ink);
+  font: 15px/1.6 var(--font); word-break: keep-all; overflow-wrap: anywhere; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+header { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; padding: 10px 20px;
+  background: var(--surface); border-bottom: 1px solid var(--line); }
+#trees { display: flex; flex-wrap: wrap; gap: 4px; padding-right: 16px; border-right: 1px solid var(--line); }
+#trees:empty { display: none; }
+#trees a { padding: 4px 11px; border-radius: 999px; color: var(--ink-2); text-decoration: none; font-size: 14px; }
+#trees a:hover { background: var(--bg); }
+#trees a[aria-current] { background: var(--accent); color: var(--surface); font-weight: 700; }
+#crumbs { flex: 1 1 320px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-width: 0; }
+#crumbs button { border: 0; background: none; padding: 4px 6px; border-radius: 5px; color: var(--accent); }
+#crumbs button:hover { background: var(--bg); }
+#crumbs button[aria-current] { color: var(--ink); font-weight: 700; cursor: default; }
+#crumbs span { color: var(--muted); }
+#asof { color: var(--muted); font-size: 13px; }
+#find { position: relative; }
+#find input { width: 210px; max-width: 100%; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+#hits { position: absolute; z-index: 6; right: 0; top: calc(100% + 4px); width: 320px; max-width: 88vw; max-height: 60vh; overflow: auto;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / .16); }
+#hits:empty { display: none; }
+#hits button { display: block; width: 100%; padding: 8px 12px; border: 0; background: none; text-align: left; }
+#hits button:hover, #hits button:focus-visible { background: var(--bg); }
+#hits small, #hits p { display: block; margin: 0; color: var(--muted); font-size: 13px; }
+#hits p { padding: 10px 12px; }
+
+/* 왼쪽은 끌고 확대하는 판, 오른쪽은 가리킨 블록의 설명 */
+main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr); min-height: 0; }
+#board { position: relative; min-width: 0; min-height: 0; }
+#stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; user-select: none; }
+#stage.drag, #stage.drag .block { cursor: grabbing; }
+#world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+#world svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.edge path { fill: none; stroke: var(--wire); stroke-width: 1.8; }
+.edge text { font: 13px var(--font); fill: var(--ink-2); text-anchor: middle; }
+
+/* 블록에는 이름·한 줄·상태만 둔다. 테두리는 모두 같고, 안쪽 층이 있으면 남은 층만큼 뒤에 겹친다 */
+.block { position: absolute; padding: 14px 16px 15px; border: 1.5px solid var(--rim); border-radius: 12px; background: var(--surface); cursor: default;
+  transition: translate .12s, background-color .12s; }
+.block h2 { display: flex; justify-content: space-between; gap: 10px; margin: 0; font-size: 19px; line-height: 1.35; }
+.block .enter { flex: none; color: var(--accent); font-size: 22px; line-height: 1.1; }
+.block .sub { margin: 3px 0 0; color: var(--ink-2); font-size: 14px; }
+.block .state { margin-top: 8px; }
+.block.toned { border-left: 5px solid var(--tone); }
+.block.open { cursor: pointer; }
+.block.open:hover, .block.open:focus-visible { translate: -1px -2px; }
+.block.shown { background: color-mix(in srgb, var(--accent) 11%, var(--surface)); border-color: var(--accent); box-shadow: 0 0 0 1.5px var(--accent); }
+.block.shown.toned { border-left-color: var(--tone); }
+.block.ghost { border-style: dashed; border-color: var(--wire); background: none; }
+.block.ghost.shown { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.block.ghost h2 { font-weight: 600; color: var(--ink-2); }
+.block.ghost .sub { color: var(--muted); font-size: 13px; }
+.block.flash { animation: flash 1.4s; }
+@keyframes flash { 0%, 60% { box-shadow: 0 0 0 7px var(--accent); } 100% { box-shadow: 0 0 0 7px transparent; } }
+.state { display: inline-block; font-size: 13px; font-weight: 700; }
+.state::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: currentColor; }
+
+/* 판 위에 떠 있는 것: 지금 화면 이름, 확대 단추 */
+#here { position: absolute; z-index: 3; left: 14px; top: 10px; max-width: calc(100% - 28px); padding: 6px 12px 8px; border-radius: 10px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(6px); pointer-events: none; }
+#here h1 { margin: 0; font-size: 22px; line-height: 1.35; }
+#here p { margin: 2px 0 0; color: var(--ink-2); font-size: 14px; }
+#here .up { margin: 0 0 6px; padding: 4px 12px 4px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+  color: var(--accent); font-weight: 600; pointer-events: auto; }
+#here .up:hover { border-color: var(--accent); }
+#zoom { position: absolute; z-index: 4; right: 14px; bottom: 14px; display: flex; align-items: center; padding: 3px; font-size: 12px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 18px rgb(0 0 0 / .14); }
+#zoom button { min-width: 30px; height: 28px; padding: 0 8px; border: 0; border-radius: 5px; background: none; font-size: 14px; font-weight: 600; }
+#zoom button:hover { background: var(--bg); }
+#zoom output { min-width: 44px; text-align: center; color: var(--muted); }
+
+/* 옆 패널: 위는 위치 지도, 아래는 설명 */
+#side { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); background: var(--surface); }
+#map { flex: none; max-height: 45%; overflow: auto; padding: 9px 16px 11px; border-bottom: 1px solid var(--line); font-size: 12px; line-height: 1.4; }
+#map summary { color: var(--muted); font-weight: 700; cursor: pointer; }
+#map[open] summary { margin-bottom: 6px; }
+#map .level + .level { margin-top: 7px; }
+#map .name { display: block; max-width: 100%; padding: 0; border: 0; background: none; color: var(--muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+#map .name:hover { color: var(--accent); }
+#map .name[aria-current] { color: var(--ink); font-weight: 700; cursor: default; }
+#map .cells { display: grid; grid-auto-columns: 22px; grid-auto-rows: 11px; gap: 6px; width: max-content; margin-top: 4px; }
+#map .cells button { padding: 0; border: 1px solid var(--line); border-radius: 2px; background: none; }
+#map .cells button:hover { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+#map .cells .link { border-style: dashed; border-color: var(--wire); }
+#map .cells .on { border-color: var(--accent); background: var(--accent); }
+#detail { flex: 1; min-height: 0; overflow: auto; padding: 16px 18px 28px; }
+#detail .where { margin: 0 0 4px; color: var(--muted); font-size: 12.5px; }
+#detail h2 { margin: 0; font-size: 21px; line-height: 1.35; }
+#detail .sub { margin: 3px 0 0; color: var(--ink-2); font-weight: 600; }
+#detail .state { margin-top: 8px; }
+#detail .body { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+#detail .body > * { margin: 0; }
+#detail .body > * + * { margin-top: 10px; }
+#detail .body .scroll { overflow-x: auto; }
+#detail .body table { border-collapse: collapse; font-size: 13.5px; }
+#detail .body th, #detail .body td { overflow-wrap: break-word; padding: 5px 9px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+#detail .body th { background: var(--bg); color: var(--ink-2); white-space: nowrap; }
+#detail .body pre { padding: 10px 12px; overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--bg);
+  font: 13px/1.55 ui-monospace, "Cascadia Mono", Consolas, monospace; word-break: normal; overflow-wrap: normal; }
+#detail dl { margin: 14px 0 0; font-size: 13.5px; }
+#detail dl div { display: grid; grid-template-columns: 104px 1fr; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+#detail dt { color: var(--muted); }
+#detail dd { margin: 0; }
+#detail figure { margin: 16px 0 0; }
+#detail img { display: block; max-width: 100%; max-height: 420px; margin: 0 auto; border: 1px solid var(--line); border-radius: 6px; }
+#detail figcaption { margin-top: 4px; color: var(--muted); font-size: 12.5px; text-align: center; }
+#detail .into { margin-top: 16px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 999px; background: none; color: var(--accent); font-weight: 600; }
+#detail .into:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+#detail .src { margin: 18px 0 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+
+@media (max-width: 860px) {
+  header { padding: 10px 14px; }
+  main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 44%); }
+  #side { border-left: 0; border-top: 1px solid var(--line); }
+  #here h1 { font-size: 19px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <nav id="trees" aria-label="이 저장소의 다른 자료"></nav>
+  <nav id="crumbs" aria-label="현재 위치"></nav>
+  <div id="asof"></div>
+  <div id="find"><input type="search" placeholder="항목 찾기" aria-label="항목 찾기"><div id="hits"></div></div>
+</header>
+<main>
+  <div id="board">
+    <div id="stage"><div id="world"></div></div>
+    <div id="here"></div>
+    <div id="zoom" role="group" aria-label="확대와 축소">
+      <button type="button" data-zoom="out" aria-label="축소">−</button><output></output><button type="button" data-zoom="in" aria-label="확대">+</button><button type="button" data-zoom="fit">맞춤</button>
+    </div>
+  </div>
+  <aside id="side">
+    <details id="map"><summary>지금 위치</summary><nav aria-label="전체에서 지금 위치"></nav></details>
+    <article id="detail" aria-live="polite"></article>
+  </aside>
+</main>
+<script id="data" type="application/json">{"title":"독뷰","asof":"2026-12-24","tones":{"human":"#4a78d6","ai":"#c2662d"},"root":{"id":"root","title":"독뷰","body":["독뷰는 저장소 문서를 하나의 트리로 관리하는 도구입니다. 사람은 트리에서 생성한 이 화면을 눌러 탐색하고, AI는 같은 트리에서 필요한 블록만 텍스트로 읽습니다.","지금 보는 화면도 독뷰로 만들었습니다. 블록에 마우스를 올리면 이 패널에 설명이 표시되며, 뒤에 판이 겹쳐 보이는 블록을 누르면 하위 화면으로 이동합니다."],"source":"skills/docview/SKILL.md","children":[{"id":"code","at":[0,0],"title":"코드와 설정","sub":"모든 설명의 출발점","body":["모든 설명은 실제 구현을 기준으로 작성합니다. 기존 문서를 옮길 때도 현재 코드와 다시 대조하며, 확인하지 못한 내용은 채우지 않습니다.","독뷰는 문서 설명만 수정합니다. 설명이 맞고 코드에 오류가 있어 보여도 코드를 직접 고치지 않고 보고합니다."],"source":"skills/docview/SKILL.md#기준"},{"id":"work","at":[0,1],"title":"만들기와 맞추기","sub":"AI가 따르는 작업 절차","status":{"tone":"warn","label":"사람이 부를 때만 실행"},"body":["트리가 없으면 만들기부터, 이미 있으면 맞추기부터 시작하며 두 흐름 모두 마무리 단계로 끝납니다. 절차의 원본은 스킬 파일이며, AI가 이 파일을 읽어 실행합니다.","코드가 바뀌었다고 자동으로 실행되지는 않습니다."],"source":"skills/docview/SKILL.md","children":[{"id":"work-make","at":[0,0],"title":"만들기","sub":"구조부터 검수받고 본문을 채움","body":["먼저 블록의 이름, 한 줄 요약, 근거만 끝까지 구성해 사람에게 검수를 받습니다. 승인이 끝난 뒤에 배치 좌표와 연결선을 잡고 본문을 채웁니다.","좌표를 적지 않은 화면은 빌드가 순서대로 자동 배치하므로, 본문이 없는 단계에서도 화면을 눌러 보며 구조를 검수할 수 있습니다."],"source":"skills/docview/SKILL.md#만들기"},{"id":"work-sync","at":[0,1],"title":"맞추기","sub":"바뀐 코드와 설명을 대조","body":["직전에 동기화한 커밋부터 현재까지 변경된 파일을 확인한 뒤, 트리를 가지별로 읽어 코드와 대조합니다.",{"code":"git log --grep='^docs(docview): 맞춤' -1 --format=%h\ngit diff --name-status \u003c그 커밋> HEAD","lang":"bash"},"중간에 추가되었다가 철회된 변경은 최종 차이에 나타나지 않으므로 따로 검토할 필요가 없습니다."],"source":"skills/docview/SKILL.md#맞추기"},{"id":"work-finish","at":[1,0],"span":2,"title":"마무리","sub":"다시 만들고, 열어 보고, 커밋","body":["기준 날짜를 갱신하고 HTML을 다시 빌드한 뒤, 수정된 화면을 모두 열어 확인합니다. JSON과 HTML은 하나의 커밋에 함께 올립니다.","무엇을 왜 삭제했는지는 트리 본문에 남기지 않고 커밋 메시지에 기록합니다."],"source":"skills/docview/SKILL.md#마무리"}],"edges":[{"from":"work-make","to":"work-finish","label":"새 트리"},{"from":"work-sync","to":"work-finish","label":"고친 트리"}]},{"id":"tree","at":[1,1],"title":"트리(JSON)","sub":"저장소 설명의 원본 하나","body":["저장소마다 단일 JSON 파일을 둡니다. 문서 내용만 담으며 화면 구현 코드는 포함하지 않습니다.","부모와 자식 구조가 화면의 계층을 이루며, 연결선은 같은 화면에 놓인 블록 사이의 실제 관계를 나타냅니다."],"source":"skills/docview/drilldown/README.md#형식","children":[{"id":"tree-block","at":[0,0],"title":"블록","sub":"이름, 한 줄 요약, 본문, 근거","body":["화면의 블록에는 이름, 한 줄 요약, 상태만 표시됩니다. 나머지 상세 내용은 마우스를 올렸을 때 오른쪽 패널에 나타납니다.",{"code":"{\n  \"id\": \"api\",\n  \"title\": \"API 서버\",\n  \"sub\": \"계정·권한·제어\",\n  \"body\": [\"패널에 나오는 설명\"],\n  \"status\": { \"tone\": \"ok\", \"label\": \"운영 중\" },\n  \"source\": \"src/app.ts\"\n}","lang":"json"},{"head":["본문 조각","쓰는 법"],"rows":[["문단","문자열"],["표","{ head, rows }"],["코드","{ code, lang }"]]}],"source":"skills/docview/drilldown/README.md#형식"},{"id":"tree-edge","at":[1,0],"title":"선과 링크","sub":"형제 사이의 흐름, 다른 가지로 가는 길","body":["연결선은 접속이나 데이터가 흐르는 방향으로 긋습니다. 서로 관계가 없는 형제 블록은 선 없이 나란히 배치합니다.","다른 가지와 연결되는 항목은 점선 블록(link)으로 표시합니다. 이 블록을 누르면 가리킨 화면으로 바로 이동합니다."],"source":"skills/docview/drilldown/README.md#내용-나누기"},{"id":"tree-record","at":[0,1],"title":"record","sub":"코드에서 다시 읽을 수 없는 사실","body":["실측 결과, 확정된 결정, 콘솔의 수동 설정은 코드에 남지 않습니다. 이런 블록에는 record를 지정해 블록 자체가 원본임을 명시합니다.","동기화 과정에서 코드에 대응 항목이 없다는 이유로 삭제되지 않도록 보호하는 규칙입니다. 이 트리에서는 '설계 결정'의 하위 블록과 'AI가 읽는 명령'에 적용되어 있습니다."],"source":"skills/docview/drilldown/README.md#형식"},{"id":"tree-to-checks","at":[1,1],"link":"build-check","title":"형식을 지키는 검사"}],"edges":[{"from":"tree-edge","to":"tree-to-checks","label":"빌드에서 확인"}]},{"id":"build","at":[2,1],"title":"빌드","sub":"검사한 뒤 HTML 한 파일로","body":["외부 패키지 없이 Node만으로 실행됩니다. 검증에서 오류가 하나라도 발견되면 원인을 모두 출력하고 HTML을 생성하지 않습니다.",{"code":"node build.mjs docs/system.json .","lang":"bash"}],"source":"skills/docview/drilldown/build.mjs","children":[{"id":"build-place","at":[0,0],"title":"자동 배치","sub":"자리가 비면 순서대로 놓음","body":["한 화면의 블록에 좌표가 하나도 없으면 개수에 맞춰 열 수를 정하고 적힌 순서대로 배치합니다. 일부만 지정하면 오류로 처리합니다."],"facts":[["3개 이하","한 줄"],["4개","2열"],["5~9개","3열"],["10개 이상","4열"]],"source":"skills/docview/drilldown/build.mjs"},{"id":"build-check","at":[1,0],"title":"검사","sub":"형식, 근거, 선","body":["사람이 눈으로 놓치기 쉬운 구조적 어긋남을 빌드 단계에서 찾아냅니다. 다만 설명의 의미가 실제 코드와 일치하는지까지는 검사하지 않습니다."],"source":"skills/docview/drilldown/build.mjs","children":[{"id":"check-shape","at":[0,0],"title":"형식","sub":"id 중복, 빈 블록, 표의 열 수","body":["id는 문서 전체에서 고유해야 합니다. 화면 주소와 AI가 블록을 조회하는 이름으로 함께 사용하기 때문입니다.","link 블록이 가리키는 대상에 하위 화면이 존재하는지도 함께 확인합니다."],"source":"skills/docview/drilldown/build.mjs"},{"id":"check-source","at":[1,0],"title":"근거","sub":"파일과 문서 제목이 실제로 있는지","body":["본문이 있는 블록에는 근거 파일 경로나 record 중 하나를 반드시 지정해야 합니다. 근거 파일이 삭제되었거나 참조한 마크다운 제목이 바뀌면 빌드가 실패합니다."],"source":"skills/docview/drilldown/build.mjs"},{"id":"check-edge","at":[2,0],"title":"선","sub":"다른 블록을 지나지 않는지","body":["연결할 두 블록 사이의 격자 칸이 비어 있는지 확인합니다. 연결선이 다른 블록을 가로지르면 블록 배치를 조정해야 합니다."],"source":"skills/docview/drilldown/build.mjs"}]},{"id":"build-merge","at":[2,0],"title":"합치기","sub":"고정된 틀에 데이터만 넣음","body":["화면 구성과 동작은 단일 파일인 template.html이 담당합니다. 빌드는 이 파일의 데이터 영역에 트리 내용과 이미지를 삽입합니다.","결과물은 외부 파일이 필요 없는 단일 HTML이므로 별도 서버 없이 바로 열 수 있습니다."],"source":["skills/docview/drilldown/build.mjs","skills/docview/drilldown/template.html"]}],"edges":[{"from":"build-place","to":"build-check"},{"from":"build-check","to":"build-merge","label":"모두 통과"}]},{"id":"screen","at":[2,2],"tone":"human","title":"사람이 보는 화면","sub":"눌러서 들어가는 HTML","body":["왼쪽 보드에는 블록과 연결선만 배치하고, 상세 설명은 오른쪽 패널에 표시합니다. 첫 화면만으로 전체 구조를 파악한 뒤 필요한 항목만 골라 깊이 들어갈 수 있습니다."],"source":"skills/docview/drilldown/README.md#화면이-하는-일","children":[{"id":"screen-board","at":[0,0],"title":"보드","sub":"끌어서 옮기고 휠로 확대","body":["화면 하나가 트리의 한 계층을 나타냅니다. 하위에 남은 층 수만큼 블록 뒤에 판이 겹쳐 보입니다.","짧게 누르면 하위 화면으로 들어가며, 끌거나 길게 누르면 이동하지 않습니다."],"source":"skills/docview/drilldown/template.html"},{"id":"screen-panel","at":[1,0],"title":"패널","sub":"가리킨 블록의 설명을 유지","body":["블록에 마우스를 올리면 설명, 표, 코드, 근거가 표시됩니다. 다른 블록을 가리키기 전까지 내용이 유지되므로 패널로 마우스를 옮겨 이어서 읽을 수 있습니다."],"source":"skills/docview/drilldown/template.html"},{"id":"screen-find","at":[2,0],"title":"위치 지도와 찾기","sub":"지금 어디인지, 어디에 있는지","body":["위치 지도는 첫 화면부터 현재 화면까지 거쳐 온 블록을 계층별로 축소해 보여 줍니다. 검색 기능은 이름뿐만 아니라 본문 내용까지 함께 찾습니다.","블록마다 고유 주소가 부여되어 특정 화면을 링크로 공유할 수 있습니다."],"source":"skills/docview/drilldown/template.html"}]},{"id":"reader","at":[2,0],"tone":"ai","title":"AI가 읽는 명령","sub":"목차를 보고 필요한 블록만","body":["AI는 JSON 전체를 한 번에 읽지 않습니다. 최상위 목차를 먼저 확인한 뒤 필요한 가지를 id로 따라 내려갑니다.",{"code":"node tree.mjs docs/system.json --depth 1\nnode tree.mjs docs/system.json server-api","lang":"bash"},{"head":["트리","전체 JSON","끝 블록까지"],"rows":[["블록 21개","18,271자","2,534자"],["블록 101개","133,048자","3,428자"],["블록 370개","392,114자","4,992자"],["블록 576개","356,078자","3,291자"]]},"끝 블록까지는 최상위 목차와 해당 블록에 이르는 경로를 차례로 읽었을 때의 글자 수이며, 모든 끝 블록의 중앙값입니다."],"source":"skills/docview/drilldown/tree.mjs","record":true},{"id":"decisions","at":[0,2],"title":"설계 결정","sub":"왜 이렇게 만들었는지","body":["코드만 읽어서는 파악하기 어려운 설계 판단을 모았습니다. 다른 블록과 데이터를 주고받지 않으므로 연결선을 긋지 않았습니다."],"record":true,"children":[{"id":"why-one-tree","at":[0,0],"title":"원본은 하나","sub":"사람용과 AI용을 나누지 않음","body":["초기에는 AI용 마크다운과 사람용 자료를 따로 관리했습니다. 원본이 두 벌로 나뉘면 한쪽만 수정했을 때 내용이 서로 어긋납니다.","현재는 단일 트리에서 화면과 텍스트를 모두 생성하며, 트리로 옮긴 내용은 마크다운에 중복으로 남기지 않습니다."],"record":true},{"id":"why-one-skill","at":[1,0],"title":"스킬도 하나","sub":"만들기와 맞추기를 합침","body":["문서를 코드에 동기화하는 독싱크와 자료를 만드는 독뷰는 원래 별개의 스킬이었습니다. 둘이 같은 트리를 다루게 된 뒤, 한 번의 호출로 생성부터 최신화까지 이어지도록 독뷰로 통합했습니다."],"record":true},{"id":"why-panel","at":[2,0],"title":"설명은 패널에","sub":"블록 안에 넣었다가 되돌림","body":["한때는 모든 설명을 블록 내부에 배치해 화면을 확대해서 읽도록 구성했습니다. 현재는 블록에 요약만 남기고 상세 설명을 측면 패널에 표시해 확대 없이도 바로 읽을 수 있습니다."],"record":true}]}],"edges":[{"from":"code","to":"work","label":"대조"},{"from":"work","to":"tree","label":"고침"},{"from":"tree","to":"reader","label":"필요한 가지","tone":"ai"},{"from":"tree","to":"build"},{"from":"build","to":"screen","label":"HTML","tone":"human"}]},"images":{},"self":"docview.html"}</script>
+<script>
+(() => {
+  const data = JSON.parse(document.getElementById('data').textContent);
+  const $ = (id) => document.getElementById(id);
+  const stage = $('stage'), world = $('world'), here = $('here'), map = $('map'), detail = $('detail');
+  const NODE_W = 290, COL_GAP = 48, ROW_GAP = 56, MIN_K = 0.12, MAX_K = 4, FIT_K = 1.35, TAP_MS = 350;
+  const STATE = { ok: '--ok', warn: '--warn', off: '--off', plan: '--plan' };
+
+  const byId = new Map();
+  (function index(node, parent) {
+    node.parent = parent;
+    if (!node.link) byId.set(node.id, node);
+    for (const c of node.children ?? []) index(c, node);
+  })(data.root, null);
+  const target = (n) => (n.link ? byId.get(n.link) : n);
+  const trail = (n) => (n ? [...trail(n.parent), n] : []);
+  const name = (n) => (n === data.root ? data.title : n.title);
+  // 안쪽 블록이 있는 블록만 들어갈 수 있다. 남은 층은 그 블록에서 더 들어갈 수 있는 층 수다
+  const opens = (n) => Boolean(n.children?.length);
+  const below = (n) => (opens(n) ? 1 + Math.max(...n.children.map((c) => (c.link ? 0 : below(c)))) : 0);
+  const layers = (n) => (n.link ? 0 : below(n));
+  // 겹침 간격은 이 자료에서 가장 깊은 블록을 끝으로 삼아 나눈다
+  const DEEPEST = below(data.root) - 1, LAYER = DEEPEST ? Math.max(4, Math.min(7, 18 / DEEPEST)) : 0;
+  function html(tag, attrs = {}, ...kids) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) k === 'onclick' ? (e.onclick = v) : e.setAttribute(k, v);
+    e.append(...kids.filter(Boolean));
+    return e;
+  }
+  function svg(tag, attrs = {}, ...kids) {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    e.append(...kids);
+    return e;
+  }
+  const pen = document.createElement('canvas').getContext('2d');
+  pen.font = `13px ${getComputedStyle(document.body).fontFamily}`;
+
+  const chip = (n) => {
+    const el = n.status && html('span', { class: 'state' }, n.status.label);
+    if (el) el.style.color = `var(${STATE[n.status.tone]})`;
+    return el;
+  };
+  function block(n) {
+    const real = target(n), depth = layers(n), open = opens(real);
+    const el = html('div', { class: ['block', n.link ? 'ghost' : depth ? 'deep' : 'end', open && 'open'].filter(Boolean).join(' '), 'data-id': n.id, tabindex: '0' },
+      html('h2', {}, html('span', {}, n.title ?? real.title), open && !n.link && html('span', { class: 'enter', 'aria-hidden': 'true' }, '›')),
+      n.link ? html('p', { class: 'sub' }, '이 항목으로 이동 ↗') : n.sub && html('p', { class: 'sub' }, n.sub),
+      n.link ? null : chip(n));
+    el.style.width = `${NODE_W}px`;
+    const tone = data.tones?.[n.tone];
+    if (tone) { el.classList.add('toned'); el.style.setProperty('--tone', tone); }
+    if (depth) {
+      el.style.boxShadow = Array.from({ length: depth }, (_, i) => {
+        const o = (i + 1) * LAYER;
+        return `${o}px ${o}px 0 -1px var(--surface), ${o}px ${o}px 0 0.5px var(--rim)`;
+      }).join(', ');
+    }
+    el.onfocus = () => show(real);
+    if (open) {
+      el.setAttribute('role', 'button');
+      el.setAttribute('aria-label', `${n.title ?? real.title}, 안쪽으로 ${below(real)}층`);
+      el.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(real); } };
+    }
+    return el;
+  }
+
+  // 본문 한 조각은 문단, 코드, 여러 열 표 가운데 하나다
+  function piece(b) {
+    if (typeof b === 'string') return html('p', {}, b);
+    if (b.code != null) return html('pre', {}, html('code', {}, b.code));
+    const line = (cells, tag) => html('tr', {}, ...cells.map((c) => html(tag, {}, c)));
+    return html('div', { class: 'scroll' }, html('table', {}, b.head && html('thead', {}, line(b.head, 'th')), html('tbody', {}, ...b.rows.map((r) => line(r, 'td')))));
+  }
+
+  // 가리킨 블록의 설명·값·화면을 옆 패널에 보여 준다. 다른 블록을 가리키거나 바탕을 누를 때까지 그대로 둔다
+  let shown = null;
+  function show(n) {
+    if (shown === n) return;
+    shown = n;
+    for (const b of L?.items ?? []) b.el.classList.toggle('shown', b.real === n);
+    const path = trail(n.parent).map(name).join(' › ');
+    detail.replaceChildren(...[
+      path && html('p', { class: 'where' }, path),
+      html('h2', {}, name(n)),
+      n.sub && html('p', { class: 'sub' }, n.sub),
+      chip(n),
+      n.body && html('div', { class: 'body' }, ...n.body.map(piece)),
+      n.facts && html('dl', {}, ...n.facts.map(([k, v]) => html('div', {}, html('dt', {}, k), html('dd', {}, v)))),
+      n.image && html('figure', {}, html('img', { src: data.images[n.image.src], alt: n.image.caption }), html('figcaption', {}, n.image.caption)),
+      opens(n) && n !== screen && html('button', { type: 'button', class: 'into', onclick: () => go(n) }, '안쪽 보기 ›'),
+      (n.source || n.record) && html('p', { class: 'src' }, `근거: ${[...[].concat(n.source ?? []), ...(n.record ? ['이 블록이 원본(실측·결정·손으로 한 설정)'] : [])].join(', ')}`),
+    ].filter(Boolean));
+    detail.scrollTop = 0;
+    if (!still.matches) detail.animate([{ opacity: 0.35 }, { opacity: 1 }], 150);
+  }
+
+  // 블록을 먼저 그려 높이를 잰 뒤, 칸에 맞춰 놓는다
+  function layout(view) {
+    world.replaceChildren();
+    const items = view.children.map((n) => {
+      const el = block(n);
+      world.append(el);
+      return { n, real: target(n), el, col: n.at[0], row: n.at[1], span: n.span ?? 1, out: layers(n) * LAYER };
+    });
+    const cols = Math.max(...items.map((b) => b.col)) + 1, rows = Math.max(...items.map((b) => b.row + b.span));
+    const box = new Map(items.map((b) => [b.n.id, b]));
+    const edges = (view.edges ?? []).map((e) => ({ ...e, a: box.get(e.from), b: box.get(e.to), lines: (e.label ?? '').split('\n').filter(Boolean) }));
+    const gaps = Array(Math.max(0, cols - 1)).fill(COL_GAP);
+    let rowGap = ROW_GAP;
+    for (const e of edges) {
+      const w = Math.max(0, ...e.lines.map((t) => pen.measureText(t).width));
+      if (e.a.col === e.b.col) rowGap = Math.max(rowGap, 52 + e.lines.length * 18 + DEEPEST * LAYER);
+      else {
+        const left = Math.min(e.a.col, e.b.col);
+        gaps[left] = Math.max(gaps[left], (w ? w + 58 : 72) + DEEPEST * LAYER);
+      }
+    }
+    for (const b of items) b.need = b.el.offsetHeight;
+    const rowH = Array(rows).fill(0);
+    for (const b of items) if (b.span === 1) rowH[b.row] = Math.max(rowH[b.row], b.need);
+    for (let r = 0; r < rows; r++) rowH[r] ||= 60;
+    for (const b of items) {
+      const last = b.row + b.span - 1;
+      const have = rowH.slice(b.row, last + 1).reduce((s, h) => s + h, 0) + rowGap * (b.span - 1);
+      if (b.span > 1 && b.need > have) rowH[last] += b.need - have;
+    }
+    const xs = [0], ys = [0];
+    for (let c = 1; c < cols; c++) xs[c] = xs[c - 1] + NODE_W + gaps[c - 1];
+    for (let r = 1; r < rows; r++) ys[r] = ys[r - 1] + rowH[r - 1] + rowGap;
+    for (const b of items) {
+      const last = b.row + b.span - 1;
+      Object.assign(b, { x: xs[b.col], y: ys[b.row], w: NODE_W, h: ys[last] + rowH[last] - ys[b.row] });
+      Object.assign(b.el.style, { left: `${b.x}px`, top: `${b.y}px`, height: `${b.h}px` });
+    }
+    const L = { items, edges, w: xs[cols - 1] + NODE_W + DEEPEST * LAYER, h: ys[rows - 1] + rowH[rows - 1] + DEEPEST * LAYER };
+    Object.assign(world.style, { width: `${L.w}px`, height: `${L.h}px` });
+    world.prepend(wires(L));
+    return L;
+  }
+  function route(e) {
+    const { a, b } = e;
+    if (a.col === b.col) {
+      const down = a.row < b.row, x = a.x + a.w / 2;
+      const y1 = down ? a.y + a.h + a.out : a.y, y2 = down ? b.y : b.y + b.h + b.out;
+      return { d: `M${x},${y1} V${y2}`, lx: x, ly: (y1 + y2) / 2, vertical: true };
+    }
+    const right = a.col < b.col;
+    const x1 = right ? a.x + a.w + a.out : a.x, x2 = right ? b.x : b.x + b.w + b.out;
+    const mid = (n) => n.y + Math.min(n.h / 2, 60);
+    const lo = Math.max(a.y, b.y), hi = Math.min(a.y + a.h, b.y + b.h);
+    if (hi - lo > 30) {
+      const y = Math.min(hi - 14, Math.max(lo + 14, a.h <= b.h ? mid(a) : mid(b)));
+      return { d: `M${x1},${y} H${x2}`, lx: (x1 + x2) / 2, ly: y };
+    }
+    // 갈라지는 쪽에 꺾임을 붙여 이름표가 각자의 블록 옆에 오게 한다
+    const bendNearA = e.fanA > e.fanB, s = right ? 1 : -1, bend = bendNearA ? x1 + 20 * s : x2 - 24 * s;
+    return { d: `M${x1},${mid(a)} H${bend} V${mid(b)} H${x2}`, lx: bendNearA ? (bend + x2) / 2 : (x1 + bend) / 2, ly: bendNearA ? mid(b) : mid(a) };
+  }
+  function wires(L) {
+    const root = svg('svg', { width: L.w, height: L.h, 'aria-hidden': 'true' },
+      svg('defs', {}, svg('marker', { id: 'arrow', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' },
+        svg('path', { d: 'M0,0 L10,5 L0,10 z', fill: 'context-stroke' }))));
+    const fan = (id) => L.edges.filter((e) => e.from === id || e.to === id).length;
+    for (const e of L.edges) {
+      const r = route({ ...e, fanA: fan(e.from), fanB: fan(e.to) });
+      const path = svg('path', { d: r.d, 'marker-end': 'url(#arrow)' });
+      if (e.both) path.setAttribute('marker-start', 'url(#arrow)');
+      const tone = data.tones?.[e.tone];
+      if (tone) path.style.stroke = tone;
+      const g = svg('g', { class: 'edge' }, path);
+      e.lines.forEach((t, i) => {
+        const y = r.vertical ? r.ly + 4 + (i - (e.lines.length - 1) / 2) * 18 : r.ly - 9 - (e.lines.length - 1 - i) * 18;
+        const label = svg('text', { x: r.vertical ? r.lx + 11 : r.lx, y });
+        if (r.vertical) label.style.textAnchor = 'start';
+        label.textContent = t;
+        g.append(label);
+      });
+      root.append(g);
+    }
+    return root;
+  }
+
+  // 보는 위치: 판의 좌표에 k를 곱하고 x, y만큼 옮긴다
+  let screen = null, L = null, view = { k: 1, x: 0, y: 0 }, turn = 0;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  function apply(v, opacity = 1) {
+    view = v;
+    world.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.k})`;
+    world.style.opacity = opacity;
+    document.querySelector('#zoom output').textContent = `${Math.round(v.k * 100)}%`;
+  }
+  // 위 이름과 아래 단추를 피한 자리에 사각형을 맞춘다
+  function frame(rect, most) {
+    const l = 24, t = here.offsetHeight + 30, r = stage.clientWidth - 24, b = stage.clientHeight - 58;
+    const k = Math.max(MIN_K, Math.min(most, (r - l) / rect.w, (b - t) / rect.h));
+    return { k, x: l + (r - l - rect.w * k) / 2 - rect.x * k, y: t + (b - t - rect.h * k) / 2.4 - rect.y * k };
+  }
+  const whole = () => frame({ x: 0, y: 0, w: L.w, h: L.h }, FIT_K);
+  function zoomAt(px, py, k) {
+    k = Math.max(MIN_K, Math.min(MAX_K, k));
+    apply({ k, x: px - ((px - view.x) * k) / view.k, y: py - ((py - view.y) * k) / view.k });
+  }
+  const zoomBy = (f) => zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, view.k * f);
+  function glide(from, to, o0, o1, ms) {
+    return new Promise((done) => {
+      const start = performance.now();
+      (function step(now) {
+        const p = Math.min(1, Math.max(0, (now - start) / ms)), e = p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2;
+        apply({ k: from.k + (to.k - from.k) * e, x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e }, o0 + (o1 - o0) * e);
+        p < 1 ? requestAnimationFrame(step) : done();
+      })(start);
+    });
+  }
+
+  function build(node) {
+    screen = node;
+    L = layout(node);
+    here.replaceChildren(...[
+      node.parent && html('button', { type: 'button', class: 'up', onclick: () => go(node.parent) }, `‹ ${name(node.parent)}`),
+      html('h1', {}, name(node)),
+    ].filter(Boolean));
+    crumbs(node);
+    minimap(node);
+    shown = null;
+    show(node);
+    document.title = node.parent ? `${node.title} | ${data.title}` : data.title;
+  }
+
+  // 들어갈 때는 누른 블록이 화면을 채우며 안쪽 층으로 바뀌고, 나올 때는 그 블록에서 줄어들며 돌아온다
+  async function render(animate = true) {
+    const [sid, fid] = decodeURIComponent(location.hash.slice(1)).split(':');
+    let node = byId.get(sid) ?? data.root;
+    while (!opens(node)) node = node.parent;
+    if (node !== screen) {
+      const from = screen, mine = ++turn, moving = animate && from && !still.matches;
+      const door = (outer, inner) => {
+        const path = trail(inner), next = path[path.indexOf(outer) + 1];
+        const b = next && L.items.find((x) => x.n === next);
+        return b && frame(b, MAX_K);
+      };
+      const shrink = (v, f) => ({ k: v.k * f, x: stage.clientWidth / 2 - (stage.clientWidth / 2 - v.x) * f, y: stage.clientHeight / 2 - (stage.clientHeight / 2 - v.y) * f });
+      if (moving) {
+        await glide(view, door(from, node) ?? shrink(view, 0.86), 1, 0, 230);
+        if (mine !== turn) return;
+      }
+      build(node);
+      const rest = whole();
+      if (moving) {
+        await glide(door(node, from) ?? shrink(rest, 0.86), rest, 0, 1, 260);
+        if (mine !== turn) return;
+      }
+      apply(rest);
+    }
+    const el = fid && world.querySelector(`[data-id="${CSS.escape(fid)}"]`);
+    if (el) { show(byId.get(fid)); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+  }
+  function go(node) {
+    const at = opens(node) ? node : node.parent;
+    const id = (at.parent ? at.id : '') + (at === node ? '' : `:${node.id}`);
+    if (decodeURIComponent(location.hash.slice(1)) === id) render();
+    else location.hash = id;
+  }
+
+  function crumbs(node) {
+    const path = trail(node);
+    $('crumbs').replaceChildren(...path.flatMap((n, i) => {
+      const b = html('button', { type: 'button', onclick: () => go(n) }, name(n));
+      if (i === path.length - 1) b.setAttribute('aria-current', 'page');
+      return i ? [html('span', { 'aria-hidden': 'true' }, '›'), b] : [b];
+    }));
+  }
+
+  // 지나온 화면마다 블록 배치를 작게 그리고, 들어온 블록을 칠한다
+  function minimap(node) {
+    const path = trail(node);
+    map.querySelector('nav').replaceChildren(...path.map((v, i) => {
+      const label = html('button', { type: 'button', class: 'name', onclick: () => go(v) }, name(v));
+      if (i === path.length - 1) label.setAttribute('aria-current', 'true');
+      const level = html('div', { class: 'level' }, label, html('div', { class: 'cells' }, ...v.children.map((c) => {
+        const title = c.title ?? target(c).title;
+        const cell = html('button', { type: 'button', title, 'aria-label': title, onclick: () => go(target(c)) });
+        cell.className = [c.link ? 'link' : layers(c) && 'deep', c === path[i + 1] && 'on'].filter(Boolean).join(' ');
+        cell.style.boxShadow = Array.from({ length: layers(c) }, (_, k) => `${(k + 1) * 2}px ${(k + 1) * 2}px 0 -0.5px var(--rim)`).join(', ');
+        cell.style.gridColumn = c.at[0] + 1;
+        cell.style.gridRow = `${c.at[1] + 1} / span ${c.span ?? 1}`;
+        return cell;
+      })));
+      level.style.marginLeft = `${i * 12}px`;
+      return level;
+    }));
+  }
+
+  // 끌면 옮기고, 휠이나 두 손가락으로 확대·축소한다. 움직이지 않고 짧게 눌렀다 뗄 때만 누른 것으로 본다
+  const touch = new Map();
+  let origin = null, moved = false, spread = 0;
+  const gap = () => { const [a, b] = [...touch.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  const local = (e) => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  stage.onpointerdown = (e) => {
+    if (e.button) return;
+    stage.setPointerCapture(e.pointerId);
+    touch.set(e.pointerId, local(e));
+    if (touch.size === 1) { origin = { ...local(e), on: e.target, at: e.timeStamp }; moved = false; }
+    if (touch.size === 2) { spread = gap(); moved = true; }
+  };
+  stage.onpointermove = (e) => {
+    const last = touch.get(e.pointerId), now = local(e);
+    if (!last) return;
+    if (touch.size === 1) {
+      if (!moved && Math.hypot(now.x - origin.x, now.y - origin.y) < 5) return;
+      moved = true;
+      stage.classList.add('drag');
+      apply({ k: view.k, x: view.x + now.x - last.x, y: view.y + now.y - last.y });
+      touch.set(e.pointerId, now);
+    } else if (touch.size === 2) {
+      touch.set(e.pointerId, now);
+      const [a, b] = [...touch.values()], d = gap();
+      zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, (view.k * d) / spread);
+      spread = d;
+    }
+  };
+  stage.onpointerup = stage.onpointercancel = (e) => {
+    if (!touch.delete(e.pointerId)) return;
+    stage.classList.remove('drag');
+    if (moved || e.type !== 'pointerup' || e.timeStamp - origin.at > TAP_MS) return;
+    const hit = L.items.find((b) => b.el === origin.on.closest?.('.block'));
+    if (!hit) show(screen);
+    else if (opens(hit.real)) go(hit.real);
+    else show(hit.real);
+  };
+  // 끄는 중에는 지나가는 블록으로 설명을 바꾸지 않는다
+  world.onpointerover = (e) => {
+    const hit = !touch.size && L.items.find((b) => b.el === e.target.closest?.('.block'));
+    if (hit) show(hit.real);
+  };
+  stage.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const p = local(e);
+    zoomAt(p.x, p.y, view.k * Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0016)));
+  }, { passive: false });
+  stage.ondblclick = (e) => { if (!e.target.closest('.block')) apply(whole()); };
+  $('zoom').onclick = (e) => {
+    const act = e.target.dataset.zoom;
+    if (act === 'fit') apply(whole());
+    else if (act) zoomBy(act === 'in' ? 1.25 : 0.8);
+  };
+
+  const input = document.querySelector('#find input');
+  input.oninput = () => {
+    const q = input.value.trim().toLowerCase();
+    if (!q) return $('hits').replaceChildren();
+    const text = (n) => [n.title, n.sub, ...(n.body ?? []), ...(n.facts ?? []).flat()].join(' ').toLowerCase();
+    const found = [...byId.values()].filter((n) => text(n).includes(q))
+      .sort((a, b) => b.title.toLowerCase().includes(q) - a.title.toLowerCase().includes(q)).slice(0, 12);
+    $('hits').replaceChildren(...(found.length ? found.map((n) => html('button', { type: 'button', onclick: () => { closeFind(); go(n); } },
+      name(n), html('small', {}, trail(n.parent).map((p) => (p.parent ? p.title : '전체')).join(' › '))))
+      : [html('p', {}, '맞는 항목이 없습니다. 다른 낱말로 찾아 보세요.')]));
+  };
+  const closeFind = () => { input.value = ''; $('hits').replaceChildren(); };
+  document.addEventListener('click', (e) => { if (!$('find').contains(e.target)) $('hits').replaceChildren(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target === input) $('hits').querySelector('button')?.click();
+    if (e.key === 'Escape') {
+      if ($('hits').childElementCount || input.value) return closeFind();
+      if (screen.parent) go(screen.parent);
+    }
+    if (e.target === input || e.ctrlKey || e.metaKey) return;
+    if (e.key === '+' || e.key === '=') zoomBy(1.25);
+    if (e.key === '-') zoomBy(0.8);
+    if (e.key === '0') apply(whole());
+  });
+
+  $('trees').append(...(data.trees ?? []).map((t) => html('a', t.file === data.self ? { href: t.file, 'aria-current': 'page' } : { href: t.file }, t.title)));
+  $('asof').textContent = `기준 ${data.asof}`;
+  map.open = innerWidth > 860;
+  render(false);
+  addEventListener('hashchange', () => render());
+  new ResizeObserver(() => { if (L) apply(whole()); }).observe(stage);
+})();
+</script>
+</body>
+</html>

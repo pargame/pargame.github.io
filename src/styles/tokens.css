@@ -57,7 +57,8 @@
   --accent-grad: linear-gradient(135deg, var(--accent), var(--accent-2));
   --glow: 0 0 0 1px var(--accent-muted), 0 8px 30px -8px hsla(189, 94%, 60%, 0.25);
 
-  --code-bg: hsl(232, 30%, 8.5%);
+  --code-bg-dark: hsl(232, 30%, 8.5%);
+  --code-bg: var(--code-bg-dark);
   --code-inline-bg: hsl(232, 22%, 15%);
   --selection: hsla(189, 94%, 60%, 0.28);
   --shadow-1: 0 1px 3px rgba(0,0,0,0.4), 0 8px 24px -10px rgba(0,0,0,0.6);

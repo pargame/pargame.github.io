@@ -31,10 +31,12 @@ footer {
   z-index: 100;
 }
 header {
-  border-bottom: 1px solid var(--d-border);
-}
-footer {
-  border-top: 1px solid var(--d-border);
+  --d-text-1: var(--tone-ink);
+  --d-text-3: var(--tone-ink);
+  --d-cell: color-mix(in srgb, var(--lift) 24%, var(--tone-bg));
+  --surface-3: color-mix(in srgb, var(--lift) 38%, var(--tone-bg));
+  background: var(--tone-bg);
+  color: var(--tone-ink);
 }
 
 .logo {

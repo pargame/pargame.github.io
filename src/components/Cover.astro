@@ -1,12 +1,12 @@
 ---
-// 목록·프로젝트 홈·포스트 머리에 쓰는 표지. 색 바탕 위에 화면 그림이나 큰 글자를 놓는다.
+// 목록 칸에 쓰는 표지. 색 바탕 위에 화면 그림이나 큰 글자를 놓는다.
 import type { Tone } from '../data/projects';
 
 interface Props {
   tone: Tone;
   text?: string;
   image?: { src: string; alt?: string; fit?: 'fill' };
-  shape?: 'tile' | 'wide' | 'band';
+  shape?: 'tile' | 'wide';
   /** 페이지를 옮길 때 이어질 표지끼리 같은 이름을 준다. */
   name?: string;
   eager?: boolean;
@@ -38,9 +38,6 @@ const { tone, text, image, shape = 'tile', name, eager = false } = Astro.props;
   .is-wide {
     aspect-ratio: 2 / 1;
   }
-  .is-band {
-    aspect-ratio: 3 / 1;
-  }
   .cover img {
     position: absolute;
     display: block;
@@ -62,15 +59,6 @@ const { tone, text, image, shape = 'tile', name, eager = false } = Astro.props;
     border-radius: var(--radius) 0 0 0;
     transform-origin: right bottom;
   }
-  .is-inset.is-wide img {
-    top: 5cqw;
-    left: 10cqw;
-    width: 80cqw;
-    height: calc(100% - 5cqw);
-    object-position: center top;
-    border-radius: var(--radius) var(--radius) 0 0;
-    transform-origin: center bottom;
-  }
   .is-text {
     display: grid;
     place-items: center;
@@ -82,9 +70,6 @@ const { tone, text, image, shape = 'tile', name, eager = false } = Astro.props;
     letter-spacing: -0.06em;
     white-space: nowrap;
     transition: scale 500ms var(--ease);
-  }
-  .is-band span {
-    font-size: min(24cqw, calc(90cqw / max(var(--len), 1)));
   }
   :global(a:hover) > .cover > *,
   :global(.tile:hover) > .cover > * {

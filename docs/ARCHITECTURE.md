@@ -37,7 +37,8 @@ pargame.github.io/
 │   │   ├── ThemeInit.astro        # 테마 초기화 (Base·SlideDeck 레이아웃 공용)
 │   │   ├── Breadcrumb.astro       # 이동 경로
 │   │   ├── Toc.astro              # 옆 목차 (지금 읽는 절 표시)
-│   │   ├── Cover.astro            # 표지 (색 바탕 위 화면 그림이나 큰 글자)
+│   │   ├── Cover.astro            # 목록 칸의 표지 (색 바탕 위 화면 그림이나 큰 글자)
+│   │   ├── Hero.astro             # 안쪽 페이지의 머리판 (제목·버튼·화면 그림·소개)
 │   │   ├── PostTile.astro         # 포스트 한 칸 (홈·목록 공용)
 │   │   ├── brand/                 # 로고와 홈 글자 표식
 │   │   ├── home/                  # 홈 전용 부품 (대표 프로젝트, 최근 포스트)

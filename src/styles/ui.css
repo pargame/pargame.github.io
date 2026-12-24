@@ -21,9 +21,20 @@
   margin-bottom: 3rem;
 }
 .page-head h1 {
-  margin: 0 0 1rem;
-  font-size: var(--fs-display);
-  line-height: 1.08;
+  margin: 0 0 1.25rem -0.04em;
+  color: var(--brand);
+  font-size: clamp(3.5rem, 13.5vw, 10.5rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.055em;
+}
+.page-head sup {
+  margin-left: 0.12em;
+  color: var(--text-1);
+  font-size: 0.22em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  vertical-align: 2.6em;
 }
 .page-lead {
   max-width: 42rem;
@@ -116,13 +127,32 @@
   cursor: default;
 }
 
-[data-tone="blue"] { --tone-bg: var(--blue-bg); --tone-ink: var(--blue-ink); }
-[data-tone="green"] { --tone-bg: var(--green-bg); --tone-ink: var(--green-ink); }
-[data-tone="yellow"] { --tone-bg: var(--yellow-bg); --tone-ink: var(--yellow-ink); }
-[data-tone="pink"] { --tone-bg: var(--pink-bg); --tone-ink: var(--pink-ink); }
-[data-tone="purple"] { --tone-bg: var(--purple-bg); --tone-ink: var(--purple-ink); }
-[data-tone="orange"] { --tone-bg: var(--orange-bg); --tone-ink: var(--orange-ink); }
-[data-tone="gray"] { --tone-bg: var(--gray-bg); --tone-ink: var(--gray-ink); }
+/* data-tone과 함께 쓰면 그 안의 강조색과 도표가 그 색을 따른다. */
+.toned {
+  --accent: var(--tone-text);
+  --accent-strong: color-mix(in srgb, var(--tone-text) 75%, var(--text-1));
+  --accent-muted: color-mix(in srgb, var(--tone-text) 18%, transparent);
+  --info: var(--tone-text);
+  --tint: color-mix(in srgb, var(--tone-bg) var(--tint-mix), var(--bg));
+  --data-1: var(--tone-text);
+}
+/* 도표의 다른 색이 바탕색과 겹치면 비켜 준다. */
+.toned:is([data-tone="yellow"], [data-tone="orange"]) { --data-2: var(--blue-text); }
+.toned[data-tone="green"] { --data-3: var(--purple-text); }
+.toned:is([data-tone="pink"], [data-tone="orange"]) { --data-4: var(--purple-text); }
+/* 색으로 꽉 찬 면. 안의 글자와 버튼도 그 색에 맞춘다. 버튼 바탕은 글자와 대비가 커지는 쪽(--lift)으로 옮긴다. */
+:is(.solid, .arch-pipeline > .arch-node, .lesson-header) {
+  --text-1: var(--tone-ink);
+  --text-2: var(--tone-ink);
+  --text-3: var(--tone-ink);
+  --accent: var(--tone-ink);
+  --bg: var(--tone-bg);
+  --surface-2: color-mix(in srgb, var(--lift) 24%, var(--tone-bg));
+  --surface-3: color-mix(in srgb, var(--lift) 38%, var(--tone-bg));
+  --code-inline-bg: var(--surface-2);
+  background: var(--tone-bg);
+  color: var(--tone-ink);
+}
 
 /* 표지와 제목으로 된 목록 칸. 칸 전체가 링크다. */
 .tile {
@@ -238,6 +268,37 @@
   .data-table tbody th {
     min-width: 7.5rem;
   }
+}
+
+/* 큰 숫자나 한마디와 설명 */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+.stats > div {
+  padding: 1.5rem;
+  border-radius: var(--radius-lg);
+  background: var(--tint);
+}
+.stats dt,
+.stat-label {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+.stat-value {
+  display: block;
+  margin-block: 0.15rem 0.6rem;
+  color: var(--tone-text);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.stats dd:not(.stat-value) {
+  font-size: var(--fs-sm);
+  line-height: 1.65;
 }
 
 /* 접어 둔 자세한 내용 */

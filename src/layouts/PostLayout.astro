@@ -1,7 +1,6 @@
 ---
 import BaseLayout from './BaseLayout.astro';
-import Breadcrumb from '../components/Breadcrumb.astro';
-import Cover from '../components/Cover.astro';
+import Hero from '../components/Hero.astro';
 import type { PostMeta } from '../lib/posts';
 
 interface Frontmatter {
@@ -36,31 +35,29 @@ const {
   date,
   tags = [],
   readTime,
-  cover,
+  cover = { tone: 'gray', text: '' },
 } = fm;
 const slug = Astro.url.pathname.split('/').filter(Boolean).pop();
 ---
 
-<BaseLayout title={title} description={description}>
+<BaseLayout title={title} description={description} tone={cover.tone}>
   <div class="reading-progress" aria-hidden="true"></div>
 
   <article class="post-article">
-    <header class="post-header">
-      <Breadcrumb items={[{ label: 'Posts', href: '/posts' }]} />
-      <h1>{title}</h1>
-      {description && <p class="post-lead">{description}</p>}
-      <div class="meta-line">
-        {date && <time>{date}</time>}
-        {readTime && <span>{readTime}</span>}
-      </div>
-      {tags.length > 0 && (
-        <ul class="tag-list" aria-label="태그">
-          {tags.map((tag) => <li>{tag.startsWith('#') ? tag : `#${tag}`}</li>)}
-        </ul>
-      )}
-    </header>
-
-    {cover && <div class="post-cover"><Cover {...cover} shape="band" name={slug} /></div>}
+    <Hero {...cover} title={title} name={slug} crumbs={[{ label: 'Posts', href: '/posts' }]}>
+      {description && <p slot="lead">{description}</p>}
+      <Fragment slot="aside">
+        <div class="meta-line">
+          {date && <time>{date}</time>}
+          {readTime && <span>{readTime}</span>}
+        </div>
+        {tags.length > 0 && (
+          <ul class="tag-list" aria-label="태그">
+            {tags.map((tag) => <li>{tag.startsWith('#') ? tag : `#${tag}`}</li>)}
+          </ul>
+        )}
+      </Fragment>
+    </Hero>
 
     <div class="post-body">
       <slot />
@@ -137,28 +134,16 @@ const slug = Astro.url.pathname.split('/').filter(Boolean).pop();
     --post-wide: min(100%, 62rem);
     overflow-x: clip;
   }
-  .post-header,
   .post-footer,
   .post-body > :global(*) {
     max-width: var(--post-measure);
     margin-inline: auto;
   }
-  .post-header {
-    margin-bottom: 2rem;
-  }
-  .post-cover {
-    max-width: var(--post-wide);
-    margin: 0 auto 3rem;
-  }
-  .post-lead {
-    margin: 0.9rem 0 1rem;
-    font-size: 1.08rem;
-  }
   .post-footer {
     margin-top: var(--gap-section);
   }
 
-  .post-body > :global(:is(.wide, .visual-wide, .table-wrap)) {
+  .post-body > :global(:is(.wide, .table-wrap)) {
     max-width: var(--post-wide);
   }
   .post-body > :global(p) {
@@ -168,8 +153,9 @@ const slug = Astro.url.pathname.split('/').filter(Boolean).pop();
     margin-top: 0;
   }
   .post-body > :global(h2) {
-    margin-top: 3.25rem;
-    margin-bottom: 0.9rem;
+    margin-top: 5rem;
+    margin-bottom: 1.1rem;
+    font-size: clamp(1.6rem, 1.3rem + 1.3vw, 2.3rem);
   }
   .post-body > :global(h3) {
     margin-top: 2.25rem;
@@ -188,13 +174,13 @@ const slug = Astro.url.pathname.split('/').filter(Boolean).pop();
   }
   .post-body > :global(blockquote) {
     margin-block: 1.8rem;
-    padding-left: 1.5rem;
-    color: var(--text-3);
+    padding: 1.25rem 1.5rem;
+    border-radius: var(--radius-lg);
+    background: var(--tint);
+    color: var(--text-1);
   }
   .post-body > :global(hr) {
-    margin-block: 3rem;
-    border: 0;
-    border-top: 1px solid var(--border-subtle);
+    display: none;
   }
   .post-body > :global(figure) {
     margin-block: 2.25rem;
@@ -243,17 +229,21 @@ const slug = Astro.url.pathname.split('/').filter(Boolean).pop();
     margin-top: 1rem;
   }
   .post-body > :global(.editorial-pullquote) {
-    margin-block: 3rem;
-    font-size: clamp(1.25rem, 1.1rem + 0.7vw, 1.55rem);
+    max-width: var(--post-wide);
+    margin-block: 4rem;
+    padding: clamp(1.75rem, 4vw, 3.25rem);
+    border-radius: var(--radius-xl);
+    background: var(--tone-bg);
+    font-size: clamp(1.4rem, 1.1rem + 1.5vw, 2.2rem);
     font-weight: 700;
-    line-height: 1.5;
-    letter-spacing: -0.02em;
-    color: var(--text-1);
+    line-height: 1.4;
+    letter-spacing: -0.035em;
+    color: var(--tone-ink);
   }
   .post-body :global(cite) {
     display: block;
-    margin-top: 0.7rem;
-    color: var(--text-3);
+    margin-top: 0.9rem;
+    color: inherit;
     font-size: var(--fs-sm);
     font-style: normal;
     font-weight: 400;

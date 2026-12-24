@@ -24,7 +24,7 @@ const tiers = [
   description="pargame 개발 프로젝트 아카이브 — 게임 엔진, 3D 그래픽스, 웹 플랫폼, 자체 언어, 네이티브 앱, 코드 영상 및 AI 시뮬레이션"
 >
   <header class="page-head">
-    <h1>Projects</h1>
+    <h1>Projects<sup>{projects.length}</sup></h1>
     <p class="page-lead">
       게임 클라이언트와 자체 3D 엔진, 그래픽스 파이프라인, 네이티브 앱, 라이브 웹 서비스, 자체 프로그래밍 언어와 AI 시뮬레이션까지 개별 리포지토리 단위로 설계하고 검증한 프로젝트 아카이브입니다.
     </p>
@@ -64,7 +64,7 @@ const tiers = [
 
       <div class="project-grid">
         {tier.items.map((project) => (
-          <ProjectTile project={project} wide={project.scale === 'xl'} eager={project.scale === 'xl'} />
+          <ProjectTile project={project} eager={project === projects[0]} />
         ))}
       </div>
     </section>
@@ -164,16 +164,32 @@ const tiers = [
   }
   .project-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-flow: dense;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 3.5rem 1.5rem;
     margin-top: 1.75rem;
   }
-  #in-progress .project-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .project-grid > :global(*) {
+    grid-column: span 2;
   }
-  .project-grid > :global(.is-wide) {
+  /* 완료한 프로젝트는 첫 칸을 크게, 그 뒤는 넓은 칸과 좁은 칸을 번갈아 놓는다. */
+  [data-view="grid"] #completed :global(.tile) {
+    --row-h: clamp(15rem, 28vw, 24.5rem);
+  }
+  [data-view="grid"] #completed :global(.cover) {
+    aspect-ratio: auto;
+    height: var(--row-h);
+  }
+  #completed :global(:is(.tile:nth-child(4n + 2), .tile:nth-child(4n + 5))) {
+    grid-column: span 4;
+  }
+  #completed :global(.tile:first-child) {
     grid-column: 1 / -1;
+  }
+  [data-view="grid"] #completed :global(.tile:first-child) {
+    --row-h: clamp(16rem, 44vw, 37rem);
+  }
+  [data-view="grid"] #completed :global(.tile:first-child h3) {
+    font-size: var(--fs-h2);
   }
 
   [data-view="list"] .project-grid {
@@ -198,15 +214,19 @@ const tiers = [
   }
 
   @media (max-width: 860px) {
-    #in-progress .project-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    .project-grid > :global(*),
+    #completed :global(:is(.tile:nth-child(4n + 2), .tile:nth-child(4n + 5))) {
+      grid-column: span 3;
     }
   }
   @media (max-width: 640px) {
-    .project-grid,
-    #in-progress .project-grid {
+    .project-grid {
       grid-template-columns: minmax(0, 1fr);
       gap: 2.5rem;
+    }
+    .project-grid > :global(*),
+    #completed :global(.tile:nth-child(n)) {
+      grid-column: 1;
     }
     [data-view="list"] .project-grid > :global(.tile) {
       grid-template-columns: 6rem minmax(0, 1fr);

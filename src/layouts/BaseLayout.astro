@@ -3,13 +3,16 @@ import '../styles/global.css';
 import { SITE_NAME, SITE_DESCRIPTION, NAV_ITEMS, GITHUB_URL } from '../consts';
 import Mark from '../components/brand/Mark.astro';
 import ThemeInit from '../components/ThemeInit.astro';
+import type { Tone } from '../data/projects';
 
 interface Props {
   title: string;
   description?: string;
+  /** 이 페이지의 강조색과 도표가 따를 색 */
+  tone?: Tone;
 }
 
-const { title, description = SITE_DESCRIPTION } = Astro.props;
+const { title, description = SITE_DESCRIPTION, tone } = Astro.props;
 
 const isSection = (href: string) => {
   const path = Astro.url.pathname.replace(/\/$/, '');
@@ -59,7 +62,7 @@ const activeHref = NAV_ITEMS.map((item) => item.href)
       </div>
     </header>
 
-    <main class="main-wrapper">
+    <main class:list={['main-wrapper', { toned: tone }]} data-tone={tone}>
       <slot />
     </main>
 

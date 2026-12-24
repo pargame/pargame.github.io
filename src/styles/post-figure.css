@@ -1,17 +1,20 @@
 /* 포스트 그림의 공통 모양. 부품에는 그 그림만의 배치만 둔다. */
 .post-figure {
   margin-block: 2.75rem;
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  border-radius: var(--radius-xl);
+  background: var(--tint);
   font-size: var(--fs-sm);
   line-height: 1.65;
   color: var(--text-2);
 }
 .post-figure :is(h3, h4) {
   margin: 0;
-  font-size: 1.0625rem;
-  line-height: 1.45;
+  font-size: 1.35rem;
+  line-height: 1.35;
 }
 .post-figure h4 {
-  font-size: 1rem;
+  font-size: 1.05rem;
 }
 .post-figure strong {
   font-weight: 600;
@@ -121,8 +124,10 @@
 }
 .fig-bar {
   display: flex;
-  height: 0.55rem;
-  background: var(--surface-2);
+  height: 0.85rem;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-1) 9%, transparent);
 }
 .fig-bar > * {
   height: 100%;
@@ -180,7 +185,7 @@
   min-width: 0;
   padding: 1rem 1.1rem;
   border-radius: var(--radius);
-  background: var(--surface-1);
+  background: var(--bg);
 }
 .fig-link {
   display: flex;

@@ -1,8 +1,7 @@
 ---
 // 프로젝트 홈 공용 틀. 제목·상태·태그·링크는 projects.ts에서 읽고, 소개 글은 기본 슬롯으로 받는다.
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import Breadcrumb from '../Breadcrumb.astro';
-import Cover from '../Cover.astro';
+import Hero from '../Hero.astro';
 import { projects, period, stateLabel } from '../../data/projects';
 
 interface Props {
@@ -20,35 +19,35 @@ const { image, github, live } = project;
 const typeOf = (path?: string) => project.docs.find((d) => d.path === path)?.type;
 ---
 
-<BaseLayout title={`${project.title} — 프로젝트 홈`} description={description}>
-  <Breadcrumb items={[{ label: 'Projects', href: '/projects' }, { label: project.title }]} />
-
-  <header class="hub-head">
-    <h1>{heading ?? project.title}</h1>
-    <div class="hub-copy">
-      <p><slot /></p>
-      <div class="hub-side">
-        <div class="meta-line">
-          <span>{stateLabel[project.state]}</span>
-          <span>{project.kind}</span>
-          <span>{period(project)}</span>
-          {!github && <span>비공개 저장소</span>}
-        </div>
-        <ul class="tag-list" aria-label="태그">
-          {project.tags.map((tag) => <li>{tag}</li>)}
-        </ul>
-        {(live || github || related.length > 0) && (
-          <div class="link-row">
-            {live && <a href={live} class="btn" target="_blank" rel="noopener noreferrer">{live.startsWith('/demos/') ? '데모 열기' : '서비스 열기'}</a>}
-            {github && <a href={github} class:list={['btn', { 'is-quiet': live }]} target="_blank" rel="noopener noreferrer">GitHub 저장소</a>}
-            {related.map((r) => <a href={r.href} class="btn is-quiet">{r.label}</a>)}
-          </div>
-        )}
+<BaseLayout title={`${project.title} — 프로젝트 홈`} description={description} tone={project.tone}>
+  <Hero
+    tone={project.tone}
+    title={heading ?? project.title}
+    text={project.coverText}
+    image={image}
+    name={slug}
+    crumbs={[{ label: 'Projects', href: '/projects' }, { label: project.title }]}
+  >
+    {(live || github || related.length > 0) && (
+      <div class="link-row" slot="actions">
+        {live && <a href={live} class="btn" target="_blank" rel="noopener noreferrer">{live.startsWith('/demos/') ? '데모 열기' : '서비스 열기'}</a>}
+        {github && <a href={github} class:list={['btn', { 'is-quiet': live }]} target="_blank" rel="noopener noreferrer">GitHub 저장소</a>}
+        {related.map((r) => <a href={r.href} class="btn is-quiet">{r.label}</a>)}
       </div>
-    </div>
-  </header>
-
-  <Cover tone={project.tone} text={project.coverText} image={image} shape="wide" name={slug} eager />
+    )}
+    <p slot="lead"><slot /></p>
+    <Fragment slot="aside">
+      <div class="meta-line">
+        <span>{stateLabel[project.state]}</span>
+        <span>{project.kind}</span>
+        <span>{period(project)}</span>
+        {!github && <span>비공개 저장소</span>}
+      </div>
+      <ul class="tag-list" aria-label="태그">
+        {project.tags.map((tag) => <li>{tag}</li>)}
+      </ul>
+    </Fragment>
+  </Hero>
 
   <section class="docs">
     <div>
@@ -73,32 +72,10 @@ const typeOf = (path?: string) => project.docs.find((d) => d.path === path)?.typ
 </BaseLayout>
 
 <style>
-  .hub-head {
-    margin-bottom: 2.5rem;
-  }
-  .hub-head h1 {
-    margin-bottom: 1.75rem;
-    font-size: var(--fs-display);
-    line-height: 1.12;
-  }
-  .hub-copy {
-    display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-    gap: 1.5rem 4rem;
-  }
-  .hub-side {
-    display: grid;
-    gap: 0.6rem;
-    align-content: start;
-  }
-  .hub-side .link-row {
-    margin-top: 0.6rem;
-  }
   .docs {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
     gap: 1.5rem 3.5rem;
-    margin-top: var(--gap-section);
   }
   .docs h2 {
     margin: 0 0 0.6rem;
@@ -123,8 +100,11 @@ const typeOf = (path?: string) => project.docs.find((d) => d.path === path)?.typ
     background: var(--surface-1);
     transition: background var(--dur-fast);
   }
+  .docs li.is-ready {
+    background: var(--tint);
+  }
   .docs li.is-ready:hover {
-    background: var(--surface-2);
+    background: var(--accent-muted);
   }
   .doc-type {
     color: var(--text-3);
@@ -132,6 +112,7 @@ const typeOf = (path?: string) => project.docs.find((d) => d.path === path)?.typ
   }
   .docs h3 {
     margin: 0.1rem 0 0.4rem;
+    font-size: 1.4rem;
   }
   .docs h3 a:hover {
     text-decoration: none;
@@ -159,7 +140,6 @@ const typeOf = (path?: string) => project.docs.find((d) => d.path === path)?.typ
     translate: 4px 0;
   }
   @media (max-width: 860px) {
-    .hub-copy,
     .docs {
       grid-template-columns: minmax(0, 1fr);
     }

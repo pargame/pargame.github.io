@@ -22,11 +22,11 @@
   --header-h: 4rem;
   --measure: 46rem;
   --gap-section: clamp(4rem, 3rem + 3.5vw, 7rem);
-  --gap-block: 2.5rem;
 
   --radius-sm: 6px;
   --radius: 12px;
   --radius-lg: 20px;
+  --radius-xl: 32px;
   --radius-full: 999px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --dur-fast: 150ms;
@@ -40,7 +40,6 @@
   --code-bg-dark: #1b1d20;
   --scrim: rgb(12 13 14 / 0.92);
   --on-scrim: #e6e7e9;
-  --on-scrim-line: rgb(255 255 255 / 0.28);
 }
 
 :root, [data-theme="dark"] {
@@ -79,6 +78,17 @@
   --purple-bg: #5a42c4;   --purple-ink: #e4dcff;
   --orange-bg: #b0430c;   --orange-ink: #ffe2d0;
   --gray-bg: #2b2b2f;     --gray-ink: #d6d6db;
+
+  /* 페이지 바탕 위에 쓰는 같은 계열의 글자색 */
+  --blue-text: #a3b9ff;
+  --green-text: #7fe3b8;
+  --yellow-text: #f4cd4e;
+  --pink-text: #ff9fc4;
+  --purple-text: #bfaeff;
+  --orange-text: #ffa878;
+  --gray-text: #d6d6db;
+  --tint-mix: 26%;
+  --lift: #000;
 }
 
 [data-theme="light"] {
@@ -117,6 +127,17 @@
   --purple-bg: #ddd3ff;   --purple-ink: #3f2a96;
   --orange-bg: #ffd0b0;   --orange-ink: #7a2d05;
   --gray-bg: #e6e6e9;     --gray-ink: #35353a;
+
+  /* 페이지 바탕 위에 쓰는 같은 계열의 글자색 */
+  --blue-text: #2147d6;
+  --green-text: #0a6e48;
+  --yellow-text: #775800;
+  --pink-text: #ac2060;
+  --purple-text: #5a3fce;
+  --orange-text: #a83e08;
+  --gray-text: #45454b;
+  --tint-mix: 42%;
+  --lift: #fff;
 }
 
 /* 그림·도표에서 서로 다른 항목을 구분하는 색 */
@@ -126,3 +147,15 @@
   --data-3: var(--success);
   --data-4: var(--danger);
 }
+
+/* data-tone으로 색 하나를 고른다. 쓰는 곳은 ui.css의 toned(물들인 구역)와 solid(꽉 찬 면). */
+[data-tone="blue"] { --tone-bg: var(--blue-bg); --tone-ink: var(--blue-ink); --tone-text: var(--blue-text); }
+[data-tone="green"] { --tone-bg: var(--green-bg); --tone-ink: var(--green-ink); --tone-text: var(--green-text); }
+[data-tone="yellow"] { --tone-bg: var(--yellow-bg); --tone-ink: var(--yellow-ink); --tone-text: var(--yellow-text); }
+[data-tone="pink"] { --tone-bg: var(--pink-bg); --tone-ink: var(--pink-ink); --tone-text: var(--pink-text); }
+[data-tone="purple"] { --tone-bg: var(--purple-bg); --tone-ink: var(--purple-ink); --tone-text: var(--purple-text); }
+[data-tone="orange"] { --tone-bg: var(--orange-bg); --tone-ink: var(--orange-ink); --tone-text: var(--orange-text); }
+[data-tone="gray"] { --tone-bg: var(--gray-bg); --tone-ink: var(--gray-ink); --tone-text: var(--gray-text); }
+/* 어두운 바탕에 노랑과 주황을 많이 섞으면 탁해져서 덜 섞는다. */
+[data-tone="yellow"]:not([data-theme="light"], [data-theme="light"] *) { --tint-mix: 11%; --lift: #fff; }
+[data-tone="orange"]:not([data-theme="light"], [data-theme="light"] *) { --tint-mix: 18%; }

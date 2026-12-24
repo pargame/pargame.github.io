@@ -55,12 +55,21 @@ const coverOf = (topic: object) => (topic as { cover?: { tone: Tone; text: strin
   .topics {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
-    gap: 2.5rem 1.5rem;
+    gap: 1.5rem;
     list-style: none;
   }
   .topics p {
     font-size: 0.95rem;
     line-height: 1.65;
+  }
+  .soon {
+    padding: 1.5rem;
+    border-radius: var(--radius-lg);
+    background: var(--surface-1);
+  }
+  .soon h3 {
+    margin-bottom: 2.5rem;
+    font-size: 1.7rem;
   }
   .soon :is(h3, p) {
     color: var(--text-3);

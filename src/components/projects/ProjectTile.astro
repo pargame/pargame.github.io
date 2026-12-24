@@ -5,19 +5,17 @@ import { period, isCompleted, stateLabel, type ProjectItem } from '../../data/pr
 
 interface Props {
   project: ProjectItem;
-  wide?: boolean;
   eager?: boolean;
 }
 
-const { project, wide = false, eager } = Astro.props;
+const { project, eager } = Astro.props;
 ---
 
-<article class:list={['tile', { 'is-wide': wide }]} data-start={project.start} data-end={project.end}>
+<article class="tile" data-start={project.start} data-end={project.end}>
   <Cover
     tone={project.tone}
     text={project.coverText}
     image={project.image && { src: project.image.src, fit: project.image.fit }}
-    shape={wide ? 'wide' : 'tile'}
     name={project.slug}
     eager={eager}
   />

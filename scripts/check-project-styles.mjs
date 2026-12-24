@@ -2,6 +2,7 @@
 // 1. 색은 토큰 파일에서만 정하고, 정의한 변수만 쓴다. 금지한 장식을 쓰지 않는다.
 // 2. 페이지와 부품은 공용 CSS의 선택자를 다시 정의하지 않는다.
 // 3. 같은 규칙(선택자 + 선언)이 두 파일 이상의 <style>에 있으면 복사로 본다.
+// 4. 아무 데서도 안 쓰는 클래스와 토큰은 남겨 두지 않는다.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -99,6 +100,26 @@ for (const source of sources) {
   for (const [pattern, label] of BANNED) {
     for (const [found] of css.matchAll(pattern)) errors.push(`src/${source.path}: ${label} 금지 "${norm(found)}"`);
   }
+}
+
+// 도구가 만들어 내는 클래스는 소스에 이름이 없다.
+const GENERATED_CLASSES = ['astro-code', 'astro-code-themes'];
+const isDeckOwn = ({ path }) => path.startsWith('slides/');
+const markup = sources
+  .filter(({ path }) => !path.endsWith('.css'))
+  .map(({ text }) => text.replace(/<style[\s\S]*?<\/style>/g, ''))
+  .join('\n');
+const words = new Set(markup.match(/[\w-]+/g));
+for (const source of sources.filter((s) => !isDeckOwn(s))) {
+  const selectors = parse(cssOf(source)).map((r) => r.sel).join(' ');
+  for (const name of new Set([...selectors.matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1]))) {
+    if (!words.has(name) && !GENERATED_CLASSES.includes(name)) errors.push(`src/${source.path}: 안 쓰는 클래스 .${name}`);
+  }
+}
+const used = new Set(sources.flatMap(({ text }) => [...text.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1])));
+const tokens = sources.find((s) => s.path === 'styles/tokens.css');
+for (const [, name] of cssOf(tokens).matchAll(/(?:^|[;{])\s*(--[\w-]+)\s*:/g)) {
+  if (!used.has(name)) errors.push(`src/${tokens.path}: 안 쓰는 토큰 ${name}`);
 }
 
 const shared = new Map();

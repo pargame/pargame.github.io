@@ -12,7 +12,7 @@
   --d-text-2: var(--text-2);
   --d-text-3: var(--text-3);
   --d-on-accent: var(--text-inverse);
-  --d-accent: var(--accent);
+  --d-accent: var(--tone-text);
 
   /* 그림에서 영역·단계를 구분하는 색 */
   --d-blue: var(--data-1);

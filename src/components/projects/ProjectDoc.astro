@@ -2,7 +2,7 @@
 // 프로젝트 문서 공용 틀. 이동 경로·바깥 링크·이웃 문서·목차를 여기서 만들고, 페이지는 본문만 쓴다.
 import '../../styles/projects/project-doc.css';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import Breadcrumb from '../Breadcrumb.astro';
+import Hero from '../Hero.astro';
 import Toc from '../Toc.astro';
 import DocLightbox from './DocLightbox.astro';
 import { projects } from '../../data/projects';
@@ -25,45 +25,44 @@ const groups = toc.length && 'items' in toc[0] ? toc : toc.length ? [{ items: to
 const hasMedia = Astro.slots.has('media');
 ---
 
-<BaseLayout title={title} description={description}>
-  <div class="doc">
-    <Breadcrumb
-      items={[
+<BaseLayout title={title} description={description} tone={project.tone}>
+  <div class="doc" data-shots={project.image?.fit}>
+    <Hero
+      tone={project.tone}
+      title={heading}
+      text={hasMedia ? undefined : project.coverText}
+      image={hasMedia ? undefined : project.image}
+      fit={project.image?.fit}
+      crumbs={[
         { label: 'Projects', href: '/projects' },
         { label: project.title, href: `/projects/${slug}` },
         { label: doc.type },
       ]}
-    />
-
-    <header class="doc-head">
-      <h1>{heading}</h1>
-      <div class:list={['doc-intro', { 'has-media': hasMedia }]}>
-        <div>
-          <p><slot name="lead" /></p>
-          {(project.live || project.github || others.length > 0) && (
-            <div class="link-row">
-              {project.live && <a href={project.live} class="btn is-quiet" target="_blank" rel="noopener noreferrer">{project.live.startsWith('/demos/') ? '데모 열기' : '서비스 열기'}</a>}
-              {project.github && <a href={project.github} class="btn is-quiet" target="_blank" rel="noopener noreferrer">GitHub 저장소</a>}
-              {others.map((d) => <a href={`/projects/${slug}/${d.path}`} class="btn is-quiet">{d.type}</a>)}
-            </div>
-          )}
+    >
+      {(project.live || project.github || others.length > 0) && (
+        <div class="link-row" slot="actions">
+          {project.live && <a href={project.live} class="btn" target="_blank" rel="noopener noreferrer">{project.live.startsWith('/demos/') ? '데모 열기' : '서비스 열기'}</a>}
+          {project.github && <a href={project.github} class="btn is-quiet" target="_blank" rel="noopener noreferrer">GitHub 저장소</a>}
+          {others.map((d) => <a href={`/projects/${slug}/${d.path}`} class="btn is-quiet">{d.type}</a>)}
         </div>
-        <slot name="media" />
-      </div>
-      {facts.length > 0 && (
-        <dl class="facts">
-          {facts.map((f) => (
-            <div>
-              <dt>
-                {f.label && <span class="fact-label">{f.label}</span>}
-                {f.value}
-              </dt>
-              <dd set:html={f.note} />
-            </div>
-          ))}
-        </dl>
       )}
-    </header>
+      {hasMedia && <slot name="media" slot="media" />}
+      <p slot="lead"><slot name="lead" /></p>
+    </Hero>
+
+    {facts.length > 0 && (
+      <dl class="facts stats">
+        {facts.map((f) => (
+          <div>
+            <dt>
+              {f.label && <span class="stat-label">{f.label}</span>}
+              <span class="stat-value">{f.value}</span>
+            </dt>
+            <dd set:html={f.note} />
+          </div>
+        ))}
+      </dl>
+    )}
 
     <div class:list={{ 'with-toc': groups.length }}>
       {groups.length > 0 && <Toc groups={groups} />}

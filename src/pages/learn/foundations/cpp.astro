@@ -1,7 +1,8 @@
 ---
 import '../../../styles/lesson.css';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
-import Breadcrumb from '../../../components/Breadcrumb.astro';
+import Hero from '../../../components/Hero.astro';
+import type { Tone } from '../../../data/projects';
 import Toc from '../../../components/Toc.astro';
 import Unit01 from '../../../components/cpp-notes/Unit01.astro';
 import Unit02 from '../../../components/cpp-notes/Unit02.astro';
@@ -169,36 +170,40 @@ const chapters = [
     ],
   },
 ];
+const units = [Unit01, Unit02, Unit03, Unit04, Unit05, Unit06, Unit07, Unit08, Unit09];
+const tones: Tone[] = ['blue', 'pink', 'green', 'purple', 'orange'];
+const phaseOf = (no: number) => phases.findIndex((p) => p.chapters.includes(no));
 const pad = (n: number) => String(n).padStart(2, '0');
 ---
 
-<BaseLayout title="C++: 언어 코어 및 표준 규약" description="공식 C++ 표준 규약(ISO/IEC 14882) 및 최신 C++26에 기반한 단계별 C++ 학습 로드맵: Phase 1(1~4단원 언어 코어 모델), Phase 2(5~8단원 저수준 메모리와 간접 참조 완료), Phase 3(객체 지향 모델 준비)">
-  <Breadcrumb items={[{ label: 'Study Notes', href: '/learn' }, { label: 'C++' }]} />
-  <header class="page-head">
-    <h1>C++: 언어 규약 기반 코어 & 저수준 아키텍처</h1>
-    <p class="page-lead">
+<BaseLayout title="C++: 언어 코어 및 표준 규약" description="공식 C++ 표준 규약(ISO/IEC 14882) 및 최신 C++26에 기반한 단계별 C++ 학습 로드맵: Phase 1(1~4단원 언어 코어 모델), Phase 2(5~8단원 저수준 메모리와 간접 참조 완료), Phase 3(객체 지향 모델 준비)" tone="blue">
+  <Hero
+    tone="blue"
+    title="C++: 언어 규약 기반 코어 & 저수준 아키텍처"
+    text="C++"
+    crumbs={[{ label: 'Study Notes', href: '/learn' }, { label: 'C++' }]}
+  >
+    <p slot="lead">
       국제 C++ 공식 표준 규약(ISO/IEC 14882) 및 C++ Core Guidelines에 기반하여, 
       소스 코드 번역 모델부터 메모리 수명주기, 객체 지향 모델, 제네릭 템플릿, 그리고 최신 C++26 표준 기능까지 단계별로 엄밀하게 정리한 스터디 노트입니다.
     </p>
-  </header>
+  </Hero>
 
   <section class="roadmap">
     <h2>학습 단계</h2>
     <p>공식 문서와 표준 규약이 정의하는 언어 의존성 순서에 따라 5개의 페이즈(Phase)와 세부 단원으로 구성됩니다.</p>
-    <ol class="rows">
-      {phases.map((phase) => (
-        <li>
-          <span class="row-key">{phase.state}</span>
-          <div class="row-body">
-            <h3>{phase.title}</h3>
-            <p>{phase.summary}</p>
-            <ul>
-              {chapters.filter((c) => phase.chapters.includes(c.no)).map((c) => (
-                <li><a href={`#ch-${pad(c.no)}`}>{c.no}. {c.name}</a></li>
-              ))}
-              {phase.planned.map((name) => <li>{name}</li>)}
-            </ul>
-          </div>
+    <ol class="phases">
+      {phases.map((phase, i) => (
+        <li class:list={{ solid: phase.chapters.length }} data-tone={tones[i]}>
+          <span>{phase.state}</span>
+          <h3>{phase.title}</h3>
+          <p>{phase.summary}</p>
+          <ul>
+            {chapters.filter((c) => phase.chapters.includes(c.no)).map((c) => (
+              <li><a href={`#ch-${pad(c.no)}`}>{c.no}. {c.name}</a></li>
+            ))}
+            {phase.planned.map((name) => <li>{name}</li>)}
+          </ul>
         </li>
       ))}
     </ol>
@@ -207,15 +212,9 @@ const pad = (n: number) => String(n).padStart(2, '0');
   <div class="with-toc">
     <Toc wideOnly groups={chapters.map((c) => ({ label: `${c.no}. ${c.name}`, items: c.sections }))} />
     <article class="lesson">
-      <Unit01 />
-      <Unit02 />
-      <Unit03 />
-      <Unit04 />
-      <Unit05 />
-      <Unit06 />
-      <Unit07 />
-      <Unit08 />
-      <Unit09 />
+      {units.map((Unit, i) => (
+        <div class="unit toned" data-tone={tones[phaseOf(i + 1)]}><Unit /></div>
+      ))}
     </article>
   </div>
 </BaseLayout>
@@ -227,14 +226,52 @@ const pad = (n: number) => String(n).padStart(2, '0');
   .roadmap h2 {
     margin-top: 0;
   }
-  .roadmap h3 {
-    margin: 0 0 0.2rem;
-  }
-  .roadmap ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.2rem 1.5rem;
-    margin-top: 0.4rem;
+  .phases {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-top: 1.75rem;
     list-style: none;
+  }
+  .phases > li {
+    grid-column: span 2;
+    padding: 1.75rem;
+    border-radius: var(--radius-lg);
+  }
+  .phases > li:not(.solid) {
+    background: var(--surface-1);
+    color: var(--text-3);
+  }
+  .phases > li:nth-child(-n + 2) {
+    grid-column: span 3;
+  }
+  .phases span {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+  }
+  .phases h3 {
+    margin: 0.2rem 0 0.5rem;
+    font-size: 1.6rem;
+  }
+  .phases p,
+  .phases ul {
+    font-size: 0.95rem;
+    line-height: 1.7;
+  }
+  .phases ul {
+    display: grid;
+    gap: 0.25rem;
+    margin-top: 1.25rem;
+    list-style: none;
+  }
+  .unit + .unit {
+    margin-top: 7rem;
+  }
+  @media (max-width: 860px) {
+    .phases > li,
+    .phases > li:nth-child(-n + 2) {
+      grid-column: 1 / -1;
+      padding: 1.5rem;
+    }
   }
 </style>

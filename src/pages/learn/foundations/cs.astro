@@ -1,12 +1,12 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
-import Breadcrumb from '../../../components/Breadcrumb.astro';
+import Hero from '../../../components/Hero.astro';
+import { decks } from '../../../data/decks';
 import Cover from '../../../components/Cover.astro';
 
 const studios = [
   {
     href: '/slides/01-registers/',
-    cover: { tone: 'blue', text: 'x0–x30' },
     slides: 5,
     title: '프로세스와 CPU 레지스터',
     summary: 'OS 가상 메모리(Stack·Heap·Code)와 CPU 코어 물리 레지스터 사이의 데이터 이동 파이프라인',
@@ -14,7 +14,6 @@ const studios = [
   },
   {
     href: '/slides/02-cycle/',
-    cover: { tone: 'orange', text: 'CLK' },
     slides: 3,
     title: '명령어 사이클 & 클럭 스튜디오',
     summary: '클럭 신호에 맞춰 명령어를 인출·해독·실행하는 4단계 CPU 하드웨어 데이터 흐름 시뮬레이터',
@@ -22,7 +21,6 @@ const studios = [
   },
   {
     href: '/slides/03-paging/',
-    cover: { tone: 'green', text: 'TLB' },
     slides: 4,
     title: '가상 메모리와 MMU 페이징',
     summary: '128TB 독점 아파트 환상, 1,000B 낱장 책과 도서관 목차(페이지 테이블), TLB 초고속 책갈피와 Page Fault 원리',
@@ -30,7 +28,6 @@ const studios = [
   },
   {
     href: '/slides/04-stack/',
-    cover: { tone: 'purple', text: 'LIFO' },
     slides: 4,
     title: '함수 호출과 콜 스택',
     summary: '함수 호출 시 스택 프레임 생성과 해제(LIFO), 높은 주소에서 낮은 주소로 자라는 메모리 구조와 스택 오버플로우',
@@ -38,7 +35,6 @@ const studios = [
   },
   {
     href: '/slides/05-heap/',
-    cover: { tone: 'pink', text: 'new' },
     slides: 4,
     title: '동적 할당과 힙(Heap) 메모리',
     summary: 'new와 delete 객체 라이프사이클, 포인터 주소 매핑, 메모리 누수(Leak) 및 외부 단편화(Fragmentation) 원리',
@@ -46,7 +42,6 @@ const studios = [
   },
   {
     href: '/slides/06-cache/',
-    cover: { tone: 'yellow', text: '64B' },
     slides: 4,
     title: '캐시 메모리와 참조 지역성',
     summary: '메모리 계층 피라미드와 64B 캐시 라인, 행 우선 vs 열 우선 순회에 따른 공간·시간적 지역성 및 캐시 적중률 원리',
@@ -54,30 +49,34 @@ const studios = [
   },
   {
     href: '/slides/07-pipeline/',
-    cover: { tone: 'gray', text: 'IF→WB' },
     slides: 4,
     title: '명령어 파이프라인과 분기 예측',
     summary: 'RISC 5단계 파이프라인(IF-ID-EX-MEM-WB), 데이터 해저드와 실시간 포워딩(Bypassing), 분기 예측 실패와 파이프라인 플러시 페널티 원리',
     topics: ['RISC 5단계 파이프라인', '데이터 해저드 & 포워딩', '분기 예측 실패 & 플러시'],
   },
-] as const;
+];
+
+const coverOf = (href: string) => decks.find((d) => href.includes(d.slug))!.cover;
 ---
 
-<BaseLayout title="Core CS: 컴퓨터 아키텍처" description="CPU 레지스터, 프로세스 메모리 구조 및 인스트럭션 실행 사이클 인터랙티브 스터디">
-  <Breadcrumb items={[{ label: 'Study Notes', href: '/learn' }, { label: 'Core CS' }]} />
-  <header class="page-head">
-    <h1>Core CS: 컴퓨터 하드웨어 아키텍처 & CPU 인스트럭션 사이클</h1>
-    <p class="page-lead">
+<BaseLayout title="Core CS: 컴퓨터 아키텍처" description="CPU 레지스터, 프로세스 메모리 구조 및 인스트럭션 실행 사이클 인터랙티브 스터디" tone="yellow">
+  <Hero
+    tone="yellow"
+    title="Core CS: 컴퓨터 하드웨어 아키텍처 & CPU 인스트럭션 사이클"
+    text="CS"
+    crumbs={[{ label: 'Study Notes', href: '/learn' }, { label: 'Core CS' }]}
+  >
+    <p slot="lead">
       운영체제의 가상 메모리 공간과 CPU 코어 레지스터의 상호작용, 그리고 클럭 신호에 맞춰 명령어를 인출·해독·실행하는 하드웨어 내부 파이프라인을 직접 제작한 인터랙티브 스튜디오로 시각화하여 정리한 기록입니다.
     </p>
-  </header>
+  </Hero>
 
   <h2>하드웨어 시각화 슬라이드 스튜디오</h2>
   <p>아래 슬라이드는 캔버스 애니메이션과 키보드 조작(←, →, Space)을 지원하는 독립형 인터랙티브 앱입니다.</p>
   <ol class="studios">
     {studios.map((s) => (
       <li class="tile">
-        <Cover {...s.cover} shape="wide" />
+        <Cover {...coverOf(s.href)} shape="wide" />
         <div class="tile-copy">
           <h3><a href={s.href}>{s.title}</a></h3>
           <p>{s.summary}</p>
@@ -94,13 +93,24 @@ const studios = [
 <style>
   .studios {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
+    grid-template-columns: repeat(12, minmax(0, 1fr));
     gap: 3rem 1.5rem;
     margin-top: 2rem;
     list-style: none;
   }
+  .studios > li {
+    grid-column: span 4;
+  }
+  .studios > li:nth-child(-n + 4) {
+    grid-column: span 6;
+  }
   .studios p {
     font-size: 0.95rem;
     line-height: 1.65;
+  }
+  @media (max-width: 860px) {
+    .studios > li:nth-child(n) {
+      grid-column: 1 / -1;
+    }
   }
 </style>

@@ -1,0 +1,33 @@
+---
+// 프로젝트 한 칸. 홈과 프로젝트 목록이 함께 쓴다.
+import Cover from '../Cover.astro';
+import { period, isCompleted, stateLabel, type ProjectItem } from '../../data/projects';
+
+interface Props {
+  project: ProjectItem;
+  wide?: boolean;
+  eager?: boolean;
+}
+
+const { project, wide = false, eager } = Astro.props;
+---
+
+<article class:list={['tile', { 'is-wide': wide }]} data-start={project.start} data-end={project.end}>
+  <Cover
+    tone={project.tone}
+    text={project.coverText}
+    image={project.image && { src: project.image.src, fit: project.image.fit }}
+    shape={wide ? 'wide' : 'tile'}
+    name={project.slug}
+    eager={eager}
+  />
+  <div class="tile-copy">
+    <h3><a href={`/projects/${project.slug}`}>{project.title}</a></h3>
+    <div class="meta-line">
+      {!isCompleted(project) && <span>{stateLabel[project.state]}</span>}
+      <span>{project.kind}</span>
+      <span>{period(project)}</span>
+    </div>
+    <p class="tile-text" set:html={project.summary} />
+  </div>
+</article>

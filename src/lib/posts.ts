@@ -1,3 +1,5 @@
+import type { Tone } from '../data/projects';
+
 export interface PostMeta {
   url: string;
   title: string;
@@ -5,6 +7,8 @@ export interface PostMeta {
   date: string;
   tags: string[];
   readTime?: string;
+  /** 표지 바탕색과 크게 쓰는 글자 */
+  cover: { tone: Tone; text: string };
 }
 
 interface PostModule {

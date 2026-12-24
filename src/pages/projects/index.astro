@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { projects, period, isCompleted, stateLabel } from '../../data/projects';
+import ProjectTile from '../../components/projects/ProjectTile.astro';
+import { projects, isCompleted } from '../../data/projects';
 
 const tiers = [
   {
@@ -59,44 +60,11 @@ const tiers = [
   {tiers.map((tier) => (
     <section class="projects-section" id={tier.id}>
       <h2>{tier.title}</h2>
-      <p class="tier-desc">{tier.desc}</p>
+      <p>{tier.desc}</p>
 
       <div class="project-grid">
         {tier.items.map((project) => (
-          <article
-            class:list={['project', `size-${project.scale}`, { 'has-media': project.image }]}
-            data-start={project.start}
-            data-end={project.end}
-          >
-            {project.image && (
-              <a
-                href={`/projects/${project.slug}`}
-                class:list={['media', { 'is-contain': project.image.fit === 'contain' }]}
-                tabindex="-1"
-                aria-hidden="true"
-              >
-                <img src={project.image.src} alt="" loading={project.scale === 'xl' ? 'eager' : 'lazy'} />
-              </a>
-            )}
-            <div class="project-copy">
-              <h3><a href={`/projects/${project.slug}`}>{project.title}</a></h3>
-              <div class="meta-line">
-                {!isCompleted(project) && <span>{stateLabel[project.state]}</span>}
-                <span>{project.kind}</span>
-                <span>{period(project)}</span>
-              </div>
-              <p class="project-summary" set:html={project.summary} />
-              <ul class="tag-list">
-                {project.tags.map((tag) => <li>{tag}</li>)}
-              </ul>
-              {(project.live || project.github) && (
-                <div class="link-row">
-                  {project.live && <a href={project.live} target="_blank" rel="noopener noreferrer">{project.live.startsWith('/demos/') ? '데모' : '서비스'}</a>}
-                  {project.github && <a href={project.github} target="_blank" rel="noopener noreferrer">GitHub</a>}
-                </div>
-              )}
-            </div>
-          </article>
+          <ProjectTile project={project} wide={project.scale === 'xl'} eager={project.scale === 'xl'} />
         ))}
       </div>
     </section>
@@ -182,103 +150,68 @@ const tiers = [
   .list-controls {
     display: flex;
     flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.25rem 2.5rem;
-    margin-top: 1.5rem;
+    gap: 0.75rem;
+    margin-top: 2rem;
   }
   .projects-section {
-    margin-bottom: 6rem;
+    margin-bottom: var(--gap-section);
   }
   .projects-section h2 {
     margin: 0 0 0.3rem;
   }
-  .tier-desc {
+  .projects-section > p {
     color: var(--text-3);
-    font-size: var(--fs-sm);
   }
   .project-grid {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 3.5rem 2.5rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: dense;
+    gap: 3.5rem 1.5rem;
     margin-top: 1.75rem;
   }
-  .project {
-    grid-column: span 3;
-    min-width: 0;
+  #in-progress .project-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .project.size-xl {
+  .project-grid > :global(.is-wide) {
     grid-column: 1 / -1;
-  }
-  .project.size-md:not(.has-media) {
-    grid-column: span 2;
-  }
-  .project .media {
-    margin-bottom: 1.1rem;
-  }
-  .project.size-xl.has-media {
-    display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-    gap: 2.5rem;
-  }
-  .project-copy {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-  .project-copy h3 {
-    margin: 0;
-    font-size: 1.3rem;
-  }
-  .size-xl .project-copy h3 {
-    font-size: 1.6rem;
-  }
-  .project-summary {
-    font-size: 0.95rem;
-    line-height: 1.72;
   }
 
   [data-view="list"] .project-grid {
     display: block;
   }
-  [data-view="list"] .project,
-  [data-view="list"] .project.size-xl.has-media {
+  [data-view="list"] .project-grid > :global(.tile) {
     display: grid;
-    grid-template-columns: 11rem minmax(0, 1fr);
+    grid-template-columns: 13rem minmax(0, 1fr);
     gap: 1.75rem;
-    padding-block: 1.5rem;
-    border-top: 1px solid var(--border-subtle);
+    align-items: center;
+    padding-block: 1rem;
   }
-  [data-view="list"] .project .media {
-    margin: 0;
-    align-self: start;
+  [data-view="list"] :global(.cover) {
+    aspect-ratio: 16 / 10;
+    border-radius: var(--radius);
   }
-  [data-view="list"] .project-copy {
-    grid-column: 2;
+  [data-view="list"] :global(h3) {
+    font-size: 1.2rem;
   }
-  [data-view="list"] .project-copy h3 {
-    font-size: 1.15rem;
-  }
-  [data-view="list"] .project-summary {
-    display: -webkit-box;
+  [data-view="list"] :global(.tile-text) {
     -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
   }
 
   @media (max-width: 860px) {
-    .project,
-    .project.size-md:not(.has-media) {
-      grid-column: 1 / -1;
-    }
-    .project.size-xl.has-media {
-      display: block;
+    #in-progress .project-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  @media (max-width: 560px) {
-    [data-view="list"] .project,
-    [data-view="list"] .project.size-xl.has-media {
-      grid-template-columns: 5.5rem minmax(0, 1fr);
+  @media (max-width: 640px) {
+    .project-grid,
+    #in-progress .project-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2.5rem;
+    }
+    [data-view="list"] .project-grid > :global(.tile) {
+      grid-template-columns: 6rem minmax(0, 1fr);
       gap: 1rem;
+      align-items: start;
     }
   }
 </style>

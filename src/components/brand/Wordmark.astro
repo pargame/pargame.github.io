@@ -1,0 +1,72 @@
+---
+// 홈의 큰 글자 표식. 포인터가 가까운 글자일수록 획이 가늘어진다.
+import { wordmark } from './glyphs';
+
+const HEAVY = 30;
+const GAP = 9;
+let x = HEAVY / 2;
+const letters = wordmark.map((g) => {
+  const at = x;
+  x += g.width + HEAVY + GAP - (g.tuck ?? 0);
+  return { ...g, at };
+});
+const width = x - GAP - HEAVY / 2;
+---
+
+<svg class="wordmark" viewBox={`0 1 ${width} 142`} aria-hidden="true" style={`--w: ${HEAVY}px`} data-wordmark data-heavy={HEAVY}>
+  {letters.map((g, i) => (
+    <g transform={`translate(${g.at} 0)`} style={`--i: ${i}`} data-center={g.at + g.width / 2}>
+      {g.paths.map((d) => <path d={d} />)}
+      {g.bar && <path class="bar" d={g.bar} />}
+    </g>
+  ))}
+</svg>
+
+<style>
+  .wordmark {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    touch-action: pan-y;
+  }
+  path {
+    fill: none;
+    stroke: var(--brand);
+    stroke-width: var(--w);
+    transition: stroke-width 260ms var(--ease);
+  }
+  .bar {
+    stroke-width: calc(var(--w) * 0.5);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    path {
+      animation: thicken 900ms var(--ease) backwards;
+      animation-delay: calc(var(--i) * 70ms);
+    }
+    @keyframes thicken {
+      from { stroke-width: 2px; }
+    }
+  }
+</style>
+
+<script>
+  const mark = document.querySelector<SVGSVGElement>('[data-wordmark]');
+  if (mark && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const heavy = Number(mark.dataset.heavy);
+    const thin = 6;
+    const reach = 190;
+    const groups = [...mark.querySelectorAll<SVGGElement>('g')];
+    mark.addEventListener('pointermove', (e) => {
+      const box = mark.getBoundingClientRect();
+      const x = ((e.clientX - box.left) / box.width) * mark.viewBox.baseVal.width;
+      groups.forEach((g) => {
+        const near = Math.max(0, 1 - Math.abs(x - Number(g.dataset.center)) / reach);
+        g.style.setProperty('--w', `${heavy - (heavy - thin) * near}px`);
+      });
+    });
+    const reset = () => groups.forEach((g) => g.style.removeProperty('--w'));
+    mark.addEventListener('pointerleave', reset);
+    mark.addEventListener('pointercancel', reset);
+  }
+</script>

@@ -72,18 +72,17 @@ footer {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 7px 14px;
-  border: 1px solid var(--d-border);
-  border-radius: var(--radius-sm);
-  background: none;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--d-cell);
   color: var(--d-text-1);
   font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
 }
 .nav-btn:hover:not(:disabled) {
-  border-color: var(--d-border-strong);
-  background: var(--d-surface);
+  background: var(--surface-3);
 }
 .nav-btn:disabled {
   opacity: 0.4;
@@ -91,13 +90,11 @@ footer {
 }
 .nav-btn.primary {
   flex: 1;
-  border-color: var(--d-accent);
   background: var(--d-accent);
   color: var(--d-on-accent);
   font-weight: 600;
 }
 .nav-btn.primary:hover:not(:disabled) {
-  border-color: var(--accent-strong);
   background: var(--accent-strong);
 }
 

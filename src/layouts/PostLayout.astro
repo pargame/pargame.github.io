@@ -1,6 +1,8 @@
 ---
 import BaseLayout from './BaseLayout.astro';
 import Breadcrumb from '../components/Breadcrumb.astro';
+import Cover from '../components/Cover.astro';
+import type { PostMeta } from '../lib/posts';
 
 interface Frontmatter {
   title: string;
@@ -8,6 +10,7 @@ interface Frontmatter {
   date?: string;
   tags?: string[];
   readTime?: string;
+  cover?: PostMeta['cover'];
 }
 
 interface Props {
@@ -33,7 +36,9 @@ const {
   date,
   tags = [],
   readTime,
+  cover,
 } = fm;
+const slug = Astro.url.pathname.split('/').filter(Boolean).pop();
 ---
 
 <BaseLayout title={title} description={description}>
@@ -54,6 +59,8 @@ const {
         </ul>
       )}
     </header>
+
+    {cover && <div class="post-cover"><Cover {...cover} shape="band" name={slug} /></div>}
 
     <div class="post-body">
       <slot />
@@ -127,7 +134,7 @@ const {
 
   .post-article {
     --post-measure: min(100%, 46rem);
-    --post-wide: min(100%, 66rem);
+    --post-wide: min(100%, 62rem);
     overflow-x: clip;
   }
   .post-header,
@@ -137,7 +144,11 @@ const {
     margin-inline: auto;
   }
   .post-header {
-    margin-bottom: 3rem;
+    margin-bottom: 2rem;
+  }
+  .post-cover {
+    max-width: var(--post-wide);
+    margin: 0 auto 3rem;
   }
   .post-lead {
     margin: 0.9rem 0 1rem;
@@ -185,22 +196,6 @@ const {
     border: 0;
     border-top: 1px solid var(--border-subtle);
   }
-  .post-body > :global(details) {
-    margin-block: 1.6rem;
-    border-block: 1px solid var(--border-subtle);
-  }
-  .post-body > :global(details + details) {
-    margin-top: calc(-1.6rem - 1px);
-  }
-  .post-body > :global(details) > :global(summary) {
-    padding-block: 0.8rem;
-    font-size: 0.95rem;
-    cursor: pointer;
-  }
-  .post-body > :global(details[open]) {
-    padding-bottom: 1.25rem;
-  }
-
   .post-body > :global(figure) {
     margin-block: 2.25rem;
   }

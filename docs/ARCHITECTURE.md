@@ -28,7 +28,7 @@ pargame.github.io/
 ├── src/
 │   ├── consts.ts                  # 사이트 이름, 상단 메뉴(NAV_ITEMS), GitHub 링크
 │   ├── data/
-│   │   ├── projects.ts            # 프로젝트 메타데이터 (SSOT, 목록과 홈 캐러셀 공용)
+│   │   ├── projects.ts            # 프로젝트 메타데이터 (SSOT, 목록과 홈 공용)
 │   │   ├── tracks.json            # 스터디 트랙/토픽 메타데이터 (SSOT)
 │   │   └── decks.ts               # 슬라이드 덱 목록 (SSOT)
 │   ├── lib/posts.ts               # 포스트 목록 수집·정렬 (frontmatter 기반)
@@ -37,13 +37,16 @@ pargame.github.io/
 │   │   ├── ThemeInit.astro        # 테마 초기화 (Base·SlideDeck 레이아웃 공용)
 │   │   ├── Breadcrumb.astro       # 이동 경로
 │   │   ├── Toc.astro              # 옆 목차 (지금 읽는 절 표시)
-│   │   ├── home/                  # 홈 전용 부품 (캐러셀 공용 틀, 대표 프로젝트·최근 포스트 캐러셀)
+│   │   ├── Cover.astro            # 표지 (색 바탕 위 화면 그림이나 큰 글자)
+│   │   ├── PostTile.astro         # 포스트 한 칸 (홈·목록 공용)
+│   │   ├── brand/                 # 로고와 홈 글자 표식
+│   │   ├── home/                  # 홈 전용 부품 (대표 프로젝트, 최근 포스트)
 │   │   ├── posts/                 # 포스트 전용 시각 자료 컴포넌트
 │   │   ├── charts/                # 여러 글이 함께 쓰는 차트 컴포넌트
-│   │   ├── projects/              # 프로젝트 홈·문서 틀(ProjectHub·ProjectDoc)과 문서 공용 부품
+│   │   ├── projects/              # 프로젝트 홈·문서 틀(ProjectHub·ProjectDoc), 목록 칸(ProjectTile), 문서 공용 부품
 │   │   └── cpp-notes/             # C++ 스터디 노트 단원
 │   ├── pages/
-│   │   ├── index.astro            # 홈 (히어로, 대표 프로젝트·최근 포스트 캐러셀)
+│   │   ├── index.astro            # 홈 (글자 표식, 대표 프로젝트, 최근 포스트)
 │   │   ├── projects/              # 프로젝트 목록·프로젝트 홈·프로젝트 문서
 │   │   ├── learn/                 # 스터디 노트 허브와 토픽 페이지
 │   │   ├── posts/                 # 독립 포스트 (.mdx) 및 목록
@@ -65,9 +68,9 @@ pargame.github.io/
 
 **목록 → 프로젝트 홈 → 프로젝트 문서** 3단 구조입니다.
 
-- **프로젝트 메타데이터** (`src/data/projects.ts`): slug, 상태, 종류, 요약, 태그, 대표 이미지, GitHub·라이브 링크, 시작일·종료일, 딸린 문서(`docs`) 배열의 원본입니다. 목록 페이지, 홈 캐러셀, 프로젝트 홈·문서 틀이 함께 읽습니다.
+- **프로젝트 메타데이터** (`src/data/projects.ts`): slug, 상태, 종류, 요약, 태그, 표지(바탕색·대표 이미지·글자), GitHub·라이브 링크, 시작일·종료일, 딸린 문서(`docs`) 배열의 원본입니다. 목록 페이지, 홈, 프로젝트 홈·문서 틀이 함께 읽습니다.
 - **프로젝트 목록** (`src/pages/projects/index.astro`): 메타데이터를 읽어 목록 렌더링, 정렬, 격자·리스트 보기 전환을 맡습니다.
-- **홈 대표 프로젝트 캐러셀** (`src/components/home/FeaturedProjects.astro`): 상태가 `done`이고 대표 이미지가 있는 프로젝트를 종료일 최신순으로 모아 보여 줍니다. 따로 고를 필요 없이 메타데이터만 고치면 반영됩니다. 넘기는 동작은 홈 캐러셀 공용 틀(`src/components/home/Carousel.astro`)이 맡으며, 마우스를 올리거나 포커스가 들어오면 멈추지 않고 느려지고, 화면 밖이나 탭이 숨겨지면 멈추며, `prefers-reduced-motion`이면 자동으로 넘기지 않습니다.
+- **홈 대표 프로젝트** (`src/components/home/FeaturedProjects.astro`): 상태가 `done`이고 대표 이미지가 있는 프로젝트를 종료일 최신순으로 모아 보여 줍니다. 따로 고를 필요 없이 메타데이터만 고치면 반영됩니다. 옆으로 스크롤하거나 화살표 버튼으로 넘기며, 저절로 넘어가지는 않습니다.
 - **프로젝트 홈** (`projects/<slug>/index.astro`): `ProjectHub`에 slug와 소개, 문서별 제목·설명을 넘깁니다. 이동 경로, 상태·기간, 태그, 문서 링크는 메타데이터에서 만들어집니다. 설계 문서가 있으면 개발 기록보다 앞에 둡니다.
 - **프로젝트 문서** (`projects/<slug>/<doc>.astro`): 그 프로젝트에 딸린 문서만 둡니다.
   - 설계 문서: 기획서(GDD)·언어/기능 명세·아키텍처 명세
@@ -85,7 +88,7 @@ pargame.github.io/
 ### 3-3. Posts — 혼자 서는 글
 
 - 프로젝트 문서를 몰라도 처음부터 끝까지 읽히도록 쓴 독립된 글입니다. 여러 프로젝트에 걸친 기록, 도구·워크플로 관찰, 블로그 자체에 대한 글, 그리고 한 프로젝트를 다루더라도 일반 독자를 위해 쓴 글(예: 비개발자용 도입 회고)이 여기에 옵니다. 포스트로 쓸지 프로젝트 문서로 쓸지는 글쓴이가 정하며, 에이전트가 임의로 옮기지 않습니다.
-- `src/pages/posts/<slug>.mdx` 한 파일이 한 포스트이며, frontmatter(`layout`, `title`, `description`, `date`, `tags`, 선택 `readTime`)를 `src/lib/posts.ts`가 모아 날짜 역순으로 목록과 홈의 최근 포스트 캐러셀(`src/components/home/RecentPosts.astro`, 최신 6개)을 만듭니다.
+- `src/pages/posts/<slug>.mdx` 한 파일이 한 포스트이며, frontmatter(`layout`, `title`, `description`, `date`, `tags`, `cover`(바탕색 `tone`과 큰 글자 `text`), 선택 `readTime`)를 `src/lib/posts.ts`가 모아 날짜 역순으로 목록과 홈의 최근 포스트(`src/components/home/RecentPosts.astro`, 최신 5개)을 만듭니다.
 - 포스트 전용 시각 자료는 `src/components/posts/`에 컴포넌트로 둡니다.
 
 ---

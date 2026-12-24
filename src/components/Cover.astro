@@ -1,0 +1,93 @@
+---
+// 목록·프로젝트 홈·포스트 머리에 쓰는 표지. 색 바탕 위에 화면 그림이나 큰 글자를 놓는다.
+import type { Tone } from '../data/projects';
+
+interface Props {
+  tone: Tone;
+  text?: string;
+  image?: { src: string; alt?: string; fit?: 'fill' };
+  shape?: 'tile' | 'wide' | 'band';
+  /** 페이지를 옮길 때 이어질 표지끼리 같은 이름을 준다. */
+  name?: string;
+  eager?: boolean;
+}
+
+const { tone, text, image, shape = 'tile', name, eager = false } = Astro.props;
+---
+
+<div
+  class:list={['cover', `is-${shape}`, image ? (image.fit === 'fill' ? 'is-fill' : 'is-inset') : 'is-text']}
+  data-tone={tone}
+  style={name && `view-transition-name: cover-${name}`}
+>
+  {image
+    ? <img src={image.src} alt={image.alt ?? ''} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+    : <span aria-hidden="true" style={`--len: ${[...(text ?? '')].length}`}>{text}</span>}
+</div>
+
+<style>
+  .cover {
+    position: relative;
+    container-type: inline-size;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-lg);
+    background: var(--tone-bg);
+    color: var(--tone-ink);
+  }
+  .is-wide {
+    aspect-ratio: 2 / 1;
+  }
+  .is-band {
+    aspect-ratio: 3 / 1;
+  }
+  .cover img {
+    position: absolute;
+    display: block;
+    transition: scale 500ms var(--ease);
+  }
+  .is-fill img {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .is-inset img {
+    top: 11cqw;
+    left: 9cqw;
+    width: 91cqw;
+    height: calc(100% - 11cqw);
+    object-fit: cover;
+    object-position: left top;
+    border-radius: var(--radius) 0 0 0;
+    transform-origin: right bottom;
+  }
+  .is-inset.is-wide img {
+    top: 5cqw;
+    left: 10cqw;
+    width: 80cqw;
+    height: calc(100% - 5cqw);
+    object-position: center top;
+    border-radius: var(--radius) var(--radius) 0 0;
+    transform-origin: center bottom;
+  }
+  .is-text {
+    display: grid;
+    place-items: center;
+  }
+  .is-text span {
+    font-size: min(42cqw, calc(120cqw / max(var(--len), 1)));
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.06em;
+    white-space: nowrap;
+    transition: scale 500ms var(--ease);
+  }
+  .is-band span {
+    font-size: min(24cqw, calc(90cqw / max(var(--len), 1)));
+  }
+  :global(a:hover) > .cover > *,
+  :global(.tile:hover) > .cover > * {
+    scale: 1.04;
+  }
+</style>

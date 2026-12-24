@@ -1,5 +1,7 @@
 // 프로젝트 목록(/projects)과 홈 대표 프로젝트 캐러셀이 함께 쓰는 프로젝트 메타데이터.
 
+export type Tone = 'blue' | 'green' | 'yellow' | 'pink' | 'purple' | 'orange' | 'gray';
+
 export interface ProjectItem {
   slug: string;
   title: string;
@@ -10,10 +12,15 @@ export interface ProjectItem {
   tags: string[];
   github: string | null;
   live?: string | null;
+  /** 표지 바탕색 */
+  tone: Tone;
+  /** 대표 이미지가 없을 때 표지에 크게 쓰는 글자 */
+  coverText?: string;
   image?: {
     src: string;
     alt: string;
-    fit?: 'cover' | 'contain';
+    /** 앱 화면은 바탕 위에 띄우고(기본), 게임·3D 화면은 꽉 채운다. */
+    fit?: 'fill';
   };
   docs: { path: string; type: string }[];
   start: string;
@@ -23,6 +30,7 @@ export interface ProjectItem {
 export const projects: ProjectItem[] = [
   {
     slug: 'fungal-space-conquest',
+    tone: 'blue',
     docs: [{ path: 'gdd', type: '기획서' }, { path: 'devlog', type: '포트폴리오' }],
     start: '2026-11-19',
     end: '2026-11-26',
@@ -37,10 +45,12 @@ export const projects: ProjectItem[] = [
     image: {
       src: '/images/projects/fungal-space-conquest/blog-pie-idle.png',
       alt: 'UE 5.9 Lvl_Main 우주 공간에서 부유 중인 곰팡이 우주 정복 대작전 PIE 뷰포트',
+      fit: 'fill',
     },
   },
   {
     slug: 'whynode',
+    tone: 'purple',
     docs: [{ path: 'spec', type: '기능 명세' }, { path: 'portfolio', type: '기술 개발기' }],
     start: '2026-10-23',
     end: '2026-11-25',
@@ -59,6 +69,7 @@ export const projects: ProjectItem[] = [
   },
   {
     slug: 'semantic-rhi-cube',
+    tone: 'blue',
     docs: [{ path: 'portfolio', type: '기술 개발기' }],
     start: '2026-11-29',
     end: '2026-11-29',
@@ -73,10 +84,12 @@ export const projects: ProjectItem[] = [
     image: {
       src: '/images/projects/semantic-rhi-cube/stage0-live-default.png',
       alt: 'Semantic RHI Cube Stage 0 실행 환경 패널과 PBR 큐브 실행 화면',
+      fit: 'fill',
     },
   },
   {
     slug: 'rotating-cube-3d',
+    tone: 'gray',
     docs: [{ path: 'portfolio', type: '기술 개발기' }],
     start: '2026-11-04',
     end: '2026-11-30',
@@ -91,11 +104,12 @@ export const projects: ProjectItem[] = [
     image: {
       src: '/images/projects/rotating-cube-3d/metal-run.png',
       alt: 'Rotating Cube 3D macOS Metal 백엔드 실행 창',
-      fit: 'contain',
+      fit: 'fill',
     },
   },
   {
     slug: 'pocopia',
+    tone: 'green',
     docs: [{ path: 'overview', type: '기술 개발기' }],
     start: '2026-07-01',
     end: '2026-11-25',
@@ -115,6 +129,7 @@ export const projects: ProjectItem[] = [
   },
   {
     slug: 'work-automation',
+    tone: 'yellow',
     docs: [{ path: 'portfolio', type: '기술 개발기' }],
     start: '2026-12-07',
     end: '2026-12-24',
@@ -133,6 +148,7 @@ export const projects: ProjectItem[] = [
   },
   {
     slug: 'safety-storefront',
+    tone: 'orange',
     docs: [{ path: 'portfolio', type: '기술 개발기' }],
     start: '2026-12-09',
     end: '2026-12-24',
@@ -151,6 +167,7 @@ export const projects: ProjectItem[] = [
   },
   {
     slug: 'lte-cctv-control',
+    tone: 'blue',
     docs: [{ path: 'portfolio', type: '기술 개발기' }],
     start: '2026-12-17',
     end: '2026-12-23',
@@ -169,6 +186,7 @@ export const projects: ProjectItem[] = [
   },
   {
     slug: 'unified-editor',
+    tone: 'green',
     docs: [{ path: 'portfolio', type: '기술 개발기' }],
     start: '2026-12-14',
     end: '2026-12-23',
@@ -187,6 +205,7 @@ export const projects: ProjectItem[] = [
   },
   {
     slug: 'docview',
+    tone: 'pink',
     docs: [{ path: 'portfolio', type: '기술 개발기' }],
     start: '2026-12-12',
     end: '2026-12-23',
@@ -206,6 +225,7 @@ export const projects: ProjectItem[] = [
   },
   {
     slug: 'nungengine',
+    tone: 'gray',
     docs: [{ path: 'portfolio', type: '기술 개발기' }],
     start: '2026-11-30',
     end: '2026-12-05',
@@ -220,10 +240,12 @@ export const projects: ProjectItem[] = [
     image: {
       src: '/images/projects/nungengine/arena-attack.png',
       alt: 'NungEngine 아레나 공격 판정 실행 화면',
+      fit: 'fill',
     },
   },
   {
     slug: 'waxppu-dungeon',
+    tone: 'yellow',
     docs: [{ path: 'gdd', type: '기획서' }, { path: 'portfolio', type: '포트폴리오 / 기술 개발기' }],
     start: '2026-11-24',
     end: '2026-11-30',
@@ -238,10 +260,13 @@ export const projects: ProjectItem[] = [
     image: {
       src: '/images/projects/waxppu-dungeon/03-waxball-shatter-core.png',
       alt: 'WaxPpuLab 왁스볼 파괴 후 내부 코어가 노출된 PIE 실행 화면',
+      fit: 'fill',
     },
   },
   {
     slug: 'video-lab',
+    tone: 'pink',
+    coverText: '1080p',
     docs: [{ path: 'portfolio', type: '기술 개발기' }],
     start: '2026-11-30',
     end: '2026-11-30',
@@ -256,6 +281,8 @@ export const projects: ProjectItem[] = [
   },
   {
     slug: 'nung-lang',
+    tone: 'purple',
+    coverText: '눙',
     docs: [{ path: 'spec', type: '언어 명세' }],
     start: '2026-11-04',
     end: '2026-11-18',
@@ -270,6 +297,8 @@ export const projects: ProjectItem[] = [
   },
   {
     slug: 'biz-agent-sim',
+    tone: 'orange',
+    coverText: '19인',
     docs: [{ path: 'architecture', type: '아키텍처 명세' }],
     start: '2026-10-19',
     end: '2026-10-23',

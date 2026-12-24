@@ -37,6 +37,7 @@
   margin-bottom: 0.4rem;
   color: var(--text-3);
   font-size: var(--fs-xs);
+  overflow-wrap: anywhere;
 }
 .code-actions {
   display: flex;

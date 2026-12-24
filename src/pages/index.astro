@@ -2,33 +2,34 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import FeaturedProjects from '../components/home/FeaturedProjects.astro';
 import RecentPosts from '../components/home/RecentPosts.astro';
+import Wordmark from '../components/brand/Wordmark.astro';
 ---
 
 <BaseLayout title="Home" description="pargame - 소프트웨어 시스템 공학 및 개인 스터디 아카이브">
   <section class="hero">
-    <h1 class="hero-title">
-      Thinking in Systems,
-      <br />Building from Scratch.
-    </h1>
-    
-    <p class="hero-desc">
-      저수준 시스템, 모던 C++, 동시성 프로그래밍부터 게임 엔진과 언어 설계까지.<br />
-      컴퓨터 과학의 본질을 직접 탐구하고 내 언어로 체계화하는 개인 엔지니어링 공간입니다.
-    </p>
-
-    <div class="link-row">
-      <a href="/projects" class="btn">프로젝트 보기</a>
-      <a href="/learn">스터디 노트 보기</a>
+    <Wordmark />
+    <div class="hero-copy">
+      <h1>
+        Thinking in Systems,
+        <br />Building from Scratch.
+      </h1>
+      <div>
+        <p>
+          저수준 시스템, 모던 C++, 동시성 프로그래밍부터 게임 엔진과 언어 설계까지.
+          컴퓨터 과학의 본질을 직접 탐구하고 내 언어로 체계화하는 개인 엔지니어링 공간입니다.
+        </p>
+        <div class="link-row">
+          <a href="/projects" class="btn">프로젝트 보기</a>
+          <a href="/learn" class="btn is-quiet">스터디 노트 보기</a>
+        </div>
+      </div>
     </div>
   </section>
 
-  <section class="recent-highlight">
+  <div class="sections">
     <FeaturedProjects />
-
     <RecentPosts />
-  </section>
-
-  <section class="about-section">
+    <section>
     <div class="about-grid">
       <div class="about-col">
         <h2>엔지니어 소개</h2>
@@ -65,56 +66,59 @@ import RecentPosts from '../components/home/RecentPosts.astro';
         </ul>
       </div>
     </div>
-  </section>
+    </section>
+  </div>
 </BaseLayout>
 
 <style>
   .hero {
-    padding: 1.5rem 0 var(--gap-section);
+    padding-block: clamp(1rem, 3vw, 2.5rem) var(--gap-section);
   }
-  .hero-title {
-    margin-bottom: 1.25rem;
-    font-size: clamp(2.1rem, 1.6rem + 2.4vw, 3.3rem);
-    line-height: 1.2;
+  .hero-copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 1.5rem 3rem;
+    align-items: end;
+    margin-top: clamp(2.5rem, 6vw, 4.5rem);
   }
-  .hero-desc {
-    max-width: var(--measure);
-    margin-bottom: 1.75rem;
-    font-size: 1.08rem;
+  .hero-copy h1 {
+    font-size: clamp(2rem, 1.3rem + 2.8vw, 3.4rem);
+    line-height: 1.12;
   }
-  .about-section {
-    margin-top: var(--gap-section);
+  .hero-copy p {
+    margin-bottom: 1.5rem;
+  }
+  .sections {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap-section);
   }
   .about-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2.5rem 4rem;
+    gap: 3rem 4.5rem;
   }
   .about-col h2 {
-    margin: 0 0 1rem;
-    font-size: var(--fs-h3);
+    margin: 0 0 1.25rem;
   }
   .card-text {
     margin-bottom: 1rem;
-    font-size: 0.97rem;
   }
   .purpose-list {
     display: grid;
-    gap: 1rem;
+    gap: 1.5rem;
     list-style: none;
-    font-size: 0.97rem;
-    line-height: 1.7;
   }
   .purpose-list strong,
   .purpose-list span {
     display: block;
   }
-  .recent-highlight {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--gap-section);
+  .purpose-list strong {
+    margin-bottom: 0.2rem;
+    font-size: var(--fs-lg);
   }
   @media (max-width: 760px) {
+    .hero-copy,
     .about-grid {
       grid-template-columns: minmax(0, 1fr);
     }

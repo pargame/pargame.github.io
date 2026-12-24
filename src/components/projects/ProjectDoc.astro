@@ -42,9 +42,9 @@ const hasMedia = Astro.slots.has('media');
           <p><slot name="lead" /></p>
           {(project.live || project.github || others.length > 0) && (
             <div class="link-row">
-              {project.live && <a href={project.live} target="_blank" rel="noopener noreferrer">{project.live.startsWith('/demos/') ? '데모 열기' : '서비스 열기'}</a>}
-              {project.github && <a href={project.github} target="_blank" rel="noopener noreferrer">GitHub 저장소</a>}
-              {others.map((d) => <a href={`/projects/${slug}/${d.path}`}>{d.type}</a>)}
+              {project.live && <a href={project.live} class="btn is-quiet" target="_blank" rel="noopener noreferrer">{project.live.startsWith('/demos/') ? '데모 열기' : '서비스 열기'}</a>}
+              {project.github && <a href={project.github} class="btn is-quiet" target="_blank" rel="noopener noreferrer">GitHub 저장소</a>}
+              {others.map((d) => <a href={`/projects/${slug}/${d.path}`} class="btn is-quiet">{d.type}</a>)}
             </div>
           )}
         </div>

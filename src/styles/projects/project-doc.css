@@ -239,23 +239,6 @@
   font-size: var(--fs-xs);
 }
 
-.drawer {
-  margin-top: 1rem;
-  border-block: 1px solid var(--border-subtle);
-}
-.drawer + .drawer {
-  margin-top: 0;
-  border-top: 0;
-}
-.drawer summary {
-  padding-block: 0.75rem;
-  color: var(--text-2);
-  font-size: var(--fs-sm);
-  cursor: pointer;
-}
-.drawer summary:hover {
-  color: var(--text-1);
-}
 .drawer-body {
   display: grid;
   gap: 0.75rem;
@@ -272,6 +255,8 @@
 .drawer-body ul,
 .drawer-body ol {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: 0.35rem;
   padding-left: 1.2rem;
 }

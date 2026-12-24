@@ -1,55 +1,54 @@
 ---
-import Carousel from './Carousel.astro';
+import PostTile from '../PostTile.astro';
 import { posts } from '../../lib/posts';
 
-interface Props {
-  limit?: number;
-}
-
-const { limit = 6 } = Astro.props;
-const slides = posts.slice(0, limit);
+const [first, ...rest] = posts.slice(0, 5);
 ---
 
-{slides.length > 0 && (
-  <Carousel label="최근 포스트" titles={slides.map((p) => p.title)}>
-    {slides.map((post, i) => (
-      <article
-        class:list={['rp-slide', { 'is-active': i === 0 }]}
-        data-carousel-slide
-        aria-roledescription="slide"
-        aria-label={`${i + 1} / ${slides.length}: ${post.title}`}
-        inert={i !== 0}
-      >
-        <div class="meta-line">
-          <span>{post.date}</span>
-          {post.readTime && <span>{post.readTime}</span>}
-        </div>
-        <h3><a href={post.url}>{post.title}</a></h3>
-        <p>{post.description}</p>
-        <ul class="tag-list">
-          {post.tags.map((tag) => <li>#{tag}</li>)}
-        </ul>
-      </article>
-    ))}
-  </Carousel>
+{first && (
+  <section aria-labelledby="posts-title">
+    <div class="section-head">
+      <h2 id="posts-title">최근 포스트</h2>
+      <a class="btn is-quiet" href="/posts">전체 보기</a>
+    </div>
+    <div class="mosaic">
+      <PostTile post={first} wide />
+      <div class="mosaic-rest">
+        {rest.map((post) => <PostTile post={post} />)}
+      </div>
+    </div>
+  </section>
 )}
 
 <style>
-  .rp-slide {
-    display: flex;
-    flex-direction: column;
-    gap: 0.7rem;
-    max-width: var(--measure);
+  .mosaic {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.5rem 1.5rem;
   }
-  .rp-slide h3 {
-    margin: 0;
-    font-size: 1.4rem;
+  .mosaic-rest {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: space-between;
+    gap: 2.5rem 1.5rem;
   }
-  .rp-slide h3 a {
-    color: inherit;
-    text-decoration: none;
+  .mosaic-rest :global(.cover) {
+    aspect-ratio: 4 / 3;
   }
-  .rp-slide h3 a:hover {
-    text-decoration: underline;
+  .mosaic-rest :global(h3) {
+    font-size: 1.05rem;
+  }
+  .mosaic-rest :global(.tile-text) {
+    display: none;
+  }
+  @media (max-width: 960px) {
+    .mosaic {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 480px) {
+    .mosaic-rest {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

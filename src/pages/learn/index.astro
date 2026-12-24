@@ -1,6 +1,10 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Cover from '../../components/Cover.astro';
 import tracks from '../../data/tracks.json';
+import type { Tone } from '../../data/projects';
+
+const coverOf = (topic: object) => (topic as { cover?: { tone: Tone; text: string } }).cover;
 ---
 
 <BaseLayout title="Study Notes" description="pargame 스터디 노트 - 직접 공부하고 정리한 엔지니어링 지식 아카이브">
@@ -15,14 +19,17 @@ import tracks from '../../data/tracks.json';
     <section class="track">
       <div>
         <h2>{track.koreanName}</h2>
-        <p class="track-desc">{track.description}</p>
+        <p>{track.description}</p>
       </div>
       <ul class="topics">
         {track.topics.map((topic) => (
-          <li class:list={{ 'is-soon': !topic.ready }}>
-            <h3>{topic.ready ? <a href={`/learn/${track.id}/${topic.id}`}>{topic.name}</a> : topic.name}</h3>
-            <p>{topic.summary}</p>
-            {!topic.ready && <span class="soon">준비 중</span>}
+          <li class={topic.ready ? 'tile' : 'soon'}>
+            {topic.ready && <Cover {...coverOf(topic)!} shape="wide" />}
+            <div class="tile-copy">
+              <h3>{topic.ready ? <a href={`/learn/${track.id}/${topic.id}`}>{topic.name}</a> : topic.name}</h3>
+              <p>{topic.summary}</p>
+              {!topic.ready && <span class="meta-line">준비 중</span>}
+            </div>
           </li>
         ))}
       </ul>
@@ -33,38 +40,30 @@ import tracks from '../../data/tracks.json';
 <style>
   .track {
     display: grid;
-    grid-template-columns: 18rem minmax(0, 1fr);
-    gap: 1rem 3.5rem;
-    padding-block: 2.25rem;
-    border-top: 1px solid var(--border-subtle);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
+    gap: 1.5rem 3.5rem;
+  }
+  .track + .track {
+    margin-top: var(--gap-section);
   }
   .track h2 {
-    margin: 0 0 0.4rem;
+    margin: 0 0 0.5rem;
   }
-  .track-desc {
+  .track h2 + p {
     color: var(--text-3);
-    font-size: var(--fs-sm);
   }
   .topics {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
-    gap: 1.75rem 2.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+    gap: 2.5rem 1.5rem;
     list-style: none;
   }
-  .topics h3 {
-    margin: 0 0 0.25rem;
-  }
   .topics p {
-    font-size: 0.93rem;
+    font-size: 0.95rem;
     line-height: 1.65;
   }
-  .is-soon h3,
-  .is-soon p,
-  .soon {
+  .soon :is(h3, p) {
     color: var(--text-3);
-  }
-  .soon {
-    font-size: var(--fs-xs);
   }
   @media (max-width: 860px) {
     .track {

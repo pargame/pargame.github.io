@@ -1,0 +1,22 @@
+---
+import { p } from './glyphs';
+---
+
+<svg class="mark" width="26" height="26" viewBox="-52 -14 172 172" aria-hidden="true">
+  <rect x="-52" y="-14" width="172" height="172" rx="46" />
+  {p.paths.map((d) => <path d={d} />)}
+</svg>
+
+<style>
+  .mark {
+    flex: none;
+  }
+  rect {
+    fill: var(--brand);
+  }
+  path {
+    fill: none;
+    stroke: var(--on-brand);
+    stroke-width: 30;
+  }
+</style>

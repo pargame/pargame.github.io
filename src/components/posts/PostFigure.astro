@@ -1,0 +1,41 @@
+---
+import '../../styles/post-figure.css';
+
+interface Props {
+  as?: 'figure' | 'section';
+  title?: string;
+  desc?: string;
+  note?: string;
+  label?: string;
+  source?: { head: string[]; rows: (string | number)[][] };
+}
+
+const { as: Tag = 'figure', title, desc, note, label, source } = Astro.props;
+const hasTitle = title || Astro.slots.has('title');
+---
+
+<Tag class="post-figure wide" aria-label={label}>
+  {hasTitle && (
+    <div class="fig-head">
+      <h3><slot name="title">{title}</slot></h3>
+      {desc && <p>{desc}</p>}
+    </div>
+  )}
+  <slot />
+  {note && <figcaption><p class="fig-note">{note}</p></figcaption>}
+  {source && (
+    <details class="fig-source">
+      <summary>원본 수치 표 펼쳐 보기</summary>
+      <div class="table-wrap">
+        <table class="data-table is-numeric">
+          <thead>
+            <tr>{source.head.map((h) => <th>{h}</th>)}</tr>
+          </thead>
+          <tbody>
+            {source.rows.map((row) => <tr>{row.map((cell) => <td>{cell}</td>)}</tr>)}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  )}
+</Tag>

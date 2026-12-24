@@ -1,74 +1,22 @@
 ---
-import '../../../styles/projects/hub-design.css';
-import BaseLayout from '../../../layouts/BaseLayout.astro';
+import ProjectHub from '../../../components/projects/ProjectHub.astro';
+
+const docs = [
+  {
+    path: 'portfolio',
+    title: 'LTE 현장 CCTV 통합관제 솔루션 기술 개발기',
+    summary:
+      '저장소 4개의 커밋 이력을 보존한 통합, 네 가지 접속 유형을 수용하는 연결 방식 부품화, 온디맨드 스트리밍, 작업 × 역할 단일 권한 표와 접근 세대 기반 즉시 회수, 기종 차이의 데이터화, 서버 주도 프로비저닝과 AI 도구 연결, 단일 알림 경로에 관한 설계 판단을 정리했습니다.',
+  },
+];
 ---
 
-<BaseLayout
-  title="LTE 현장 CCTV 통합관제 솔루션 — 프로젝트 홈"
+<ProjectHub
+  slug="lte-cctv-control"
   description="동료 개발자가 구축한 저장소 4개를 넘겨받아 단일 저장소로 통합하고 아키텍처를 재설계한 LTE 현장 카메라 통합관제 솔루션 프로젝트 홈입니다."
+  heading="LTE 현장 CCTV 통합관제 솔루션"
+  docsLead="저장소 통합 경과, 전체 아키텍처, 기기 수명 주기, 연결 방식의 변천, 핵심 설계 판단과 검증 결과, 현재 한계를 정리한 기술 개발기입니다."
+  docs={docs}
 >
-  <div class="design-hub" style="--theme-dark-d-accent: #38bdf8; --theme-light-d-accent: #0369a1">
-    <nav class="design-breadcrumb" aria-label="이동 경로">
-      <a href="/projects">Projects</a>
-      <span>/</span>
-      <span class="current">LTE 현장 CCTV 통합관제</span>
-    </nav>
-
-    <header class="design-hero">
-      <div class="design-pills">
-        <span class="design-pill status">
-          <span class="design-dot"></span>
-          IN PROGRESS · PILOT
-        </span>
-        <span class="design-pill private">PRIVATE REPO</span>
-      </div>
-
-      <h1>LTE 현장 CCTV 통합관제 솔루션</h1>
-      <p class="design-desc">
-        LTE 회선으로 분산된 현장 카메라의 출고부터 QR 소유 등록, 웹 앱(PWA) 실시간 관제, 알림까지 한 서버에서 운영하는 관제 솔루션입니다. 영상은 제조사 클라우드를 경유하지 않고 자체 서버로만 수신합니다. 동료 개발자가 작성한 저장소 4개(관제 서버, 출고 도구, 테스트, PC 관제 프로그램)를 2026년 12월 17일부터 인계받아 단일 저장소로 통합하고, 권한·소유권 모델과 기종 프로파일, 연결 구조, 출고 절차를 재설계했습니다. 현재 고정 IP, 현장 VPN, GB28181, RTMP 네 가지 접속 유형을 구현했으며, 실물 카메라 3개 기종으로 일부 기능만 확인한 시범 단계입니다. 사내 비공개 저장소 특성상 소스 코드는 공개하지 않으며, 회사 식별 정보는 익명 처리했습니다.
-      </p>
-
-      <div class="design-tags">
-        <span>#TypeScript</span>
-        <span>#WebRTC</span>
-        <span>#MediaMTX</span>
-        <span>#ONVIF</span>
-        <span>#AccessControl</span>
-        <span>#Monorepo</span>
-      </div>
-
-      <div class="design-actions">
-        <a href="/projects" class="design-btn ghost">
-          ← 프로젝트 목록
-        </a>
-      </div>
-    </header>
-
-    <section class="posts-section">
-      <div class="section-head">
-        <span class="eyebrow">DOCUMENTS IN THIS PROJECT</span>
-        <h2>프로젝트 문서</h2>
-        <p>저장소 통합 경과, 전체 아키텍처, 기기 수명 주기, 연결 방식의 변천, 핵심 설계 판단과 검증 결과, 현재 한계를 정리한 기술 개발기입니다.</p>
-      </div>
-
-      <div class="post-cards">
-        <a href="/projects/lte-cctv-control/portfolio" class="post-card">
-          <div class="post-top">
-            <span class="post-type">DOC 01 · 기술 개발기</span>
-            <span class="post-arrow">→</span>
-          </div>
-          <h3>LTE 현장 CCTV 통합관제 솔루션 기술 개발기</h3>
-          <p>
-            저장소 4개의 커밋 이력을 보존한 통합, 네 가지 접속 유형을 수용하는 연결 방식 부품화, 온디맨드 스트리밍, 작업 × 역할 단일 권한 표와 접근 세대 기반 즉시 회수, 기종 차이의 데이터화, 서버 주도 프로비저닝과 AI 도구 연결, 단일 알림 경로에 관한 설계 판단을 정리했습니다.
-          </p>
-          <div class="post-tags">
-            <span>#포트폴리오</span>
-            <span>#통합관제</span>
-            <span>#권한모델</span>
-            <span>#구조재설계</span>
-          </div>
-        </a>
-      </div>
-    </section>
-  </div>
-</BaseLayout>
+  LTE 회선으로 분산된 현장 카메라의 출고부터 QR 소유 등록, 웹 앱(PWA) 실시간 관제, 알림까지 한 서버에서 운영하는 관제 솔루션입니다. 영상은 제조사 클라우드를 경유하지 않고 자체 서버로만 수신합니다. 동료 개발자가 작성한 저장소 4개(관제 서버, 출고 도구, 테스트, PC 관제 프로그램)를 2026년 12월 17일부터 인계받아 단일 저장소로 통합하고, 권한·소유권 모델과 기종 프로파일, 연결 구조, 출고 절차를 재설계했습니다. 현재 고정 IP, 현장 VPN, GB28181, RTMP 네 가지 접속 유형을 구현했으며, 실물 카메라 3개 기종으로 일부 기능만 확인한 시범 단계입니다. 사내 비공개 저장소 특성상 소스 코드는 공개하지 않으며, 회사 식별 정보는 익명 처리했습니다.
+</ProjectHub>

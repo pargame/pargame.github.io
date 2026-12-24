@@ -17,10 +17,10 @@ import ToolMixChart from '../../components/posts/ToolMixChart.astro';
 
 <KpiCards
   items={[
-    { label: '분석 로그', value: '6,367턴', sub: '로컬 102개 세션 (미상 762턴 제외)', accent: 'cyan' },
-    { label: '최대 병렬 호출', value: '40.3%', sub: 'Gemini 4 Neon · 하네스 변화 포함', accent: 'violet' },
-    { label: '가장 좁은 왕복 구간', value: '6s – 11s', sub: '4 Hydrogen 파일 작업 (단일 세션 92%)', accent: 'green' },
-    { label: '호출 턴당 평균 도구 수', value: '2.08개', sub: '4 Neon (vs 3.8 Flash 1.00~1.01개)', accent: 'amber' },
+    { label: '분석 로그', value: '6,367턴', sub: '로컬 102개 세션 (미상 762턴 제외)' },
+    { label: '최대 병렬 호출', value: '40.3%', sub: 'Gemini 4 Neon · 하네스 변화 포함' },
+    { label: '가장 좁은 왕복 구간', value: '6s – 11s', sub: '4 Hydrogen 파일 작업 (단일 세션 92%)' },
+    { label: '호출 턴당 평균 도구 수', value: '2.08개', sub: '4 Neon (vs 3.8 Flash 1.00~1.01개)' },
   ]}
 />
 
@@ -32,15 +32,15 @@ import ToolMixChart from '../../components/posts/ToolMixChart.astro';
 
 <BatchBarChart
   title="도구 호출 턴 중 병렬 배치율 (≥2개 동시 호출)"
-  subtitle="막대 길이 = 병렬 배치율(%) · 우측 배지 = 호출 턴당 평균 도구 수"
+  subtitle="막대 길이 = 병렬 배치율(%) · 오른쪽 작은 숫자 = 호출 턴당 평균 도구 수"
   footnote="※ 3.8 Flash(9~11월 초)와 Gemini 4(11월 중순) 사이에는 에이전트 시스템 프롬프트의 병렬 배치 지침 강화가 겹쳐 있습니다. 따라서 이 변화는 모델 능력과 하네스 변화가 함께 작용한 결과로 읽어야 합니다."
   rows={[
-    { model: 'Gemini 3.8 Flash (High)', family: 'flash', level: 'High', toolTurns: 2532, batchPct: 1.1, avgTools: '1.01x' },
-    { model: 'Gemini 3.8 Flash (Medium)', family: 'flash', level: 'Medium', toolTurns: 825, batchPct: 0.4, avgTools: '1.00x' },
-    { model: 'Gemini 4 Argon (High)', family: 'gemini4', level: 'High', toolTurns: 212, batchPct: 20.8, avgTools: '1.26x', skewNote: '단일 세션 70%', dividerBefore: true },
-    { model: 'Gemini 4 Argon (Medium)', family: 'gemini4', level: 'Medium', toolTurns: 127, batchPct: 21.3, avgTools: '1.28x' },
-    { model: 'Gemini 4 Hydrogen (Medium)', family: 'gemini4', level: 'Medium', toolTurns: 205, batchPct: 24.9, avgTools: '1.27x', skewNote: '단일 세션 92%' },
-    { model: 'Gemini 4 Neon (Medium)', family: 'gemini4', level: 'Medium', toolTurns: 382, batchPct: 40.3, avgTools: '2.08x', skewNote: '단일 세션 82%' },
+    { model: 'Gemini 3.8 Flash (High)', family: 'flash', toolTurns: 2532, batchPct: 1.1, avgTools: '1.01x' },
+    { model: 'Gemini 3.8 Flash (Medium)', family: 'flash', toolTurns: 825, batchPct: 0.4, avgTools: '1.00x' },
+    { model: 'Gemini 4 Argon (High)', family: 'gemini4', toolTurns: 212, batchPct: 20.8, avgTools: '1.26x', skewNote: '단일 세션 70%', dividerBefore: true },
+    { model: 'Gemini 4 Argon (Medium)', family: 'gemini4', toolTurns: 127, batchPct: 21.3, avgTools: '1.28x' },
+    { model: 'Gemini 4 Hydrogen (Medium)', family: 'gemini4', toolTurns: 205, batchPct: 24.9, avgTools: '1.27x', skewNote: '단일 세션 92%' },
+    { model: 'Gemini 4 Neon (Medium)', family: 'gemini4', toolTurns: 382, batchPct: 40.3, avgTools: '2.08x', skewNote: '단일 세션 82%' },
   ]}
 />
 

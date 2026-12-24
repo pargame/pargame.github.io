@@ -2,17 +2,17 @@
 // 문서 페이지 공용 이미지 확대 보기. .zoomable-img 이미지를 누르면 캡션과 함께 크게 보여 준다.
 ---
 
-<div class="wp-lightbox" id="wp-lightbox" aria-hidden="true" role="dialog" aria-label="이미지 확대 보기">
-  <button type="button" class="wp-lightbox-close" id="wp-lightbox-close" aria-label="닫기">×</button>
-  <img id="wp-lightbox-img" src="" alt="" />
-  <p id="wp-lightbox-cap"></p>
+<div class="lightbox" id="lightbox" aria-hidden="true" role="dialog" aria-label="이미지 확대 보기">
+  <button type="button" class="lightbox-close" id="lightbox-close" aria-label="닫기">×</button>
+  <img id="lightbox-img" src="" alt="" />
+  <p id="lightbox-cap"></p>
 </div>
 
 <script>
-  const lightbox = document.getElementById('wp-lightbox');
-  const lbImg = document.getElementById('wp-lightbox-img') as HTMLImageElement | null;
-  const lbCap = document.getElementById('wp-lightbox-cap');
-  const lbClose = document.getElementById('wp-lightbox-close') as HTMLButtonElement | null;
+  const lightbox = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lightbox-img') as HTMLImageElement | null;
+  const lbCap = document.getElementById('lightbox-cap');
+  const lbClose = document.getElementById('lightbox-close') as HTMLButtonElement | null;
   let lastFocused: HTMLElement | null = null;
 
   document.querySelectorAll<HTMLImageElement>('.zoomable-img').forEach((img) => {

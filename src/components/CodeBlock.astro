@@ -1,0 +1,13 @@
+---
+import { Code } from 'astro:components';
+import { codeThemes } from '../consts';
+
+interface Props {
+  code: string;
+  lang: string;
+}
+
+const { code, lang } = Astro.props;
+---
+
+<Code code={code} lang={lang as any} themes={codeThemes} />

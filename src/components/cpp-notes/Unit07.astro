@@ -1,35 +1,12 @@
-    <!-- ================================================================= -->
-    <!-- 단원 07: 연속 메모리와 뷰 (배열, std::span & std::string_view)     -->
-    <!-- ================================================================= -->
-    <div class="chapter-separator" id="ch-07"></div>
-
-    <div class="lesson-nav-bar" style="margin-top: 3.5rem;">
-      <span class="lesson-badge">PHASE 02 // CHAPTER 07</span>
-      <span class="read-time">예상 학습 시간: 50분</span>
-    </div>
-
-    <header class="lesson-header">
+    <header class="lesson-header" id="ch-07">
       <h2>단원 07: 연속 메모리와 뷰 (배열, std::span &amp; std::string_view)</h2>
-      <p class="lesson-intro">
+      <p>
         물리 메모리에 빈틈없이 나열되는 C 스타일 원시 배열(ISO C++ 배열 선언 규약 [dcl.array])의 배치 원리와 포인터 퇴화(Decay) 메커니즘을 규명하고,
         버퍼 오버플로우와 경계 정보 유실을 원천 차단하는 C++20 <code>std::span</code> 및 C++17 <code>std::string_view</code>의 무복사(Zero-copy) 뷰 아키텍처를 학습합니다.
       </p>
+      <p class="meta-line">예상 학습 시간: 50분</p>
     </header>
 
-    <div class="content-toc">
-      <div class="toc-title">7단원 목차</div>
-      <ul>
-        <li><a href="#sec-7-1">7.1 C 스타일 원시 배열의 물리적 메모리 연속성과 sizeof</a></li>
-        <li><a href="#sec-7-2">7.2 포인터 퇴화(Array-to-pointer Decay) 메커니즘과 경계 정보 유실</a></li>
-        <li><a href="#sec-7-3">7.3 다차원 배열의 메모리 연속성(행 우선, Row-major)과 캐시 지역성</a></li>
-        <li><a href="#sec-7-4">7.4 C++20 표준 뷰 std::span: 안전한 경계 제어와 서브스팬 슬라이싱</a></li>
-        <li><a href="#sec-7-5">7.5 문자열 메모리 모델: C 문자열, std::string, std::string_view 삼각 비교</a></li>
-        <li><a href="#sec-7-6">7.6 실무 스타일 가이드 비교: 원시 배열 금지와 모던 뷰/컨테이너 권장</a></li>
-        <li><a href="#sec-7-7">7.7 터미널 실습 및 디버깅: 원시 배열, std::span &amp; std::string_view 통합 검증</a></li>
-      </ul>
-    </div>
-
-    <!-- 7.1절: C 스타일 원시 배열의 물리적 메모리 연속성과 sizeof -->
     <section class="lesson-section" id="sec-7-1">
       <h3>7.1 C 스타일 원시 배열의 물리적 메모리 연속성과 sizeof</h3>
 
@@ -39,33 +16,33 @@
         컴파일러는 배열 선언 시 지정된 원소 개수 <code>N</code>과 원소 타입의 크기 <code>sizeof(T)</code>를 곱한 만큼의 단일 메모리 블록을 스택 또는 데이터 영역에 확보합니다.
       </p>
 
-      <div class="memory-layout-box">
-        <div style="font-family: var(--font-mono); font-size: 0.82rem; font-weight: 700; color: var(--accent);">
+      <div class="memory-figure">
+        <div class="memory-title">
           스택 메모리 배치: int arr[4] = &#123;10, 20, 30, 40&#125;; (총 16 바이트 연속 블록)
         </div>
         <div class="memory-row">
-          <div class="mem-cell data" style="flex: 1;">
-            <small style="opacity: 0.7;">0x1000</small>
+          <div class="mem-cell data">
+            <small>0x1000</small>
             <code>arr[0] = 10</code>
             <small>4B</small>
           </div>
-          <div class="mem-cell data" style="flex: 1;">
-            <small style="opacity: 0.7;">0x1004</small>
+          <div class="mem-cell data">
+            <small>0x1004</small>
             <code>arr[1] = 20</code>
             <small>4B</small>
           </div>
-          <div class="mem-cell data" style="flex: 1;">
-            <small style="opacity: 0.7;">0x1008</small>
+          <div class="mem-cell data">
+            <small>0x1008</small>
             <code>arr[2] = 30</code>
             <small>4B</small>
           </div>
-          <div class="mem-cell data" style="flex: 1;">
-            <small style="opacity: 0.7;">0x100C</small>
+          <div class="mem-cell data">
+            <small>0x100C</small>
             <code>arr[3] = 40</code>
             <small>4B</small>
           </div>
         </div>
-        <div class="callout callout-info" style="margin-top: 0.8rem; margin-bottom: 0;">
+        <div class="callout" style="margin-top: 0.8rem; margin-bottom: 0;">
           <ul style="margin: 0; padding-left: 1.2rem; font-size: 0.88rem; line-height: 1.6;">
             <li><code>arr</code> (시작 주소): <code>0x1000</code> (&amp;arr[0]과 동일)</li>
             <li><code>arr + 1</code> (포인터 연산): <code>0x1004</code> (<code>sizeof(int) = 4바이트</code> 전진)</li>
@@ -79,12 +56,12 @@
         원시 배열은 선언 시점의 초기화 리스트 작성 방식에 따라 원소의 기본 초기화 여부가 엄격히 결정됩니다.
       </p>
 
-      <div class="spec-table-wrap">
-        <table class="spec-table">
+      <div class="table-wrap">
+        <table class="data-table">
           <colgroup>
-            <col style="width: 26%" />
-            <col style="width: 32%" />
-            <col style="width: 42%" />
+            <col style="width: 26%;" />
+            <col style="width: 32%;" />
+            <col style="width: 42%;" />
           </colgroup>
           <thead>
             <tr>
@@ -125,10 +102,10 @@
         또한 배열 전체 바이트 크기 <code>sizeof(arr)</code>를 개별 원소 크기 <code>sizeof(arr[0])</code>로 나누면 컴파일 타임에 원소 개수를 계산할 수 있습니다:
       </p>
 
-      <div class="code-block-wrap">
+      <div class="code-block">
         <div class="code-header">
-          <span class="file-name">array_sizeof_count.cpp</span>
-          <span class="code-lang">C++26</span>
+          <span>array_sizeof_count.cpp</span>
+          <span>C++26</span>
         </div>
         <pre><code>#include &lt;print&gt;
 #include &lt;cstddef&gt;
@@ -150,7 +127,6 @@ int main() &#123;
       </div>
     </section>
 
-    <!-- 7.2절: 포인터 퇴화(Decay) 메커니즘과 경계 정보 유실의 보안 취약점 -->
     <section class="lesson-section" id="sec-7-2">
       <h3>7.2 포인터 퇴화(Array-to-pointer Decay) 메커니즘과 경계 정보 유실</h3>
 
@@ -160,52 +136,50 @@ int main() &#123;
         표현식에서 평가되는 즉시 <strong>첫 번째 원소를 가리키는 포인터(<code>&amp;arr[0]</code>)로 암시적 형변환</strong>됩니다.
       </p>
 
-      <div class="memory-layout-box">
-        <div style="font-family: var(--font-mono); font-size: 0.82rem; font-weight: 700; color: var(--accent);">
-          스택 프레임 전이: main() ➔ print_array(numbers) 호출 시 포인터 퇴화(Decay)
+      <div class="memory-figure">
+        <div class="memory-title">
+          스택 프레임 전이: main() → print_array(numbers) 호출 시 포인터 퇴화(Decay)
         </div>
         <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: stretch; margin-top: 0.4rem;">
-          <!-- 좌측: 호출자(main) 원본 배열 프레임 -->
-          <div style="flex: 1; min-width: 260px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: 6px; padding: 0.8rem;">
-            <div style="font-size: 0.78rem; font-weight: 700; color: var(--text-1); margin-bottom: 0.5rem;">
+          <div style="flex: 1; min-width: 260px; background: var(--surface-2); padding: 0.8rem;">
+            <div style="font-size: 0.78rem; font-weight: 600; color: var(--text-1); margin-bottom: 0.5rem;">
               caller: <code>main()</code> 스택 프레임
             </div>
-            <div style="font-size: 0.75rem; color: var(--text-2); margin-bottom: 0.4rem;">
+            <div style="font-size: 0.78rem; margin-bottom: 0.4rem;">
               <code>int numbers[5] = &#123;1, 2, 3, 4, 5&#125;;</code> (20 바이트 전체 블록)
             </div>
             <div class="memory-row">
-              <div class="mem-cell data" style="flex: 1;"><code>[1]</code></div>
-              <div class="mem-cell data" style="flex: 1;"><code>[2]</code></div>
-              <div class="mem-cell data" style="flex: 1;"><code>[3]</code></div>
-              <div class="mem-cell data" style="flex: 1;"><code>[4]</code></div>
-              <div class="mem-cell data" style="flex: 1;"><code>[5]</code></div>
+              <div class="mem-cell data"><code>[1]</code></div>
+              <div class="mem-cell data"><code>[2]</code></div>
+              <div class="mem-cell data"><code>[3]</code></div>
+              <div class="mem-cell data"><code>[4]</code></div>
+              <div class="mem-cell data"><code>[5]</code></div>
             </div>
-            <div style="font-size: 0.75rem; color: #10b981; margin-top: 0.5rem; font-weight: 600;">
+            <div style="font-size: 0.78rem; color: var(--data-3); margin-top: 0.5rem; font-weight: 600;">
               ✓ 컴파일러가 원소 5개 인식 (sizeof == 20)
             </div>
           </div>
 
-          <!-- 우측: 피호출자(print_array) 포인터 프레임 -->
-          <div style="flex: 1; min-width: 260px; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: 6px; padding: 0.8rem;">
-            <div style="font-size: 0.78rem; font-weight: 700; color: var(--text-1); margin-bottom: 0.5rem;">
+          <div style="flex: 1; min-width: 260px; background: var(--surface-2); padding: 0.8rem;">
+            <div style="font-size: 0.78rem; font-weight: 600; color: var(--text-1); margin-bottom: 0.5rem;">
               callee: <code>print_array(int* arr)</code> 스택 프레임
             </div>
-            <div style="font-size: 0.75rem; color: var(--text-2); margin-bottom: 0.4rem;">
+            <div style="font-size: 0.78rem; margin-bottom: 0.4rem;">
               <code>int* arr</code> (시작 주소만 복사된 단일 포인터 변수)
             </div>
             <div class="memory-row">
-              <div class="mem-cell padding" style="flex: 1; font-style: normal; color: var(--accent);">
+              <div class="mem-cell padding" style="flex: 1; font-style: normal; color: var(--text-1);">
                 <code>0x7ffee1234</code> (&amp;numbers[0])
               </div>
             </div>
-            <div style="font-size: 0.75rem; color: #ef4444; margin-top: 0.5rem; font-weight: 600;">
-              ⚠ 원소 개수 정보(5) 영구 유실 (sizeof == 8)
+            <div style="font-size: 0.78rem; color: var(--data-4); margin-top: 0.5rem; font-weight: 600;">
+              원소 개수 정보(5) 영구 유실 (sizeof == 8)
             </div>
           </div>
         </div>
       </div>
 
-      <div class="callout callout-warn">
+      <div class="callout" data-type="warning">
         <div class="callout-title">함수 매개변수 선언문 int arr[10]의 허상</div>
         <p>
           C++ 함수 선언에서 <code>void foo(int arr[10])</code> 또는 <code>void foo(int arr[])</code>로 작성하더라도,
@@ -221,10 +195,10 @@ int main() &#123;
         컴파일 타임에 아무런 경고나 차단이 일어나지 않으며, 인접한 스택 변수를 덮어쓰거나 세그멘테이션 오류(Segmentation Fault)를 일으키는 <strong>심각한 보안 취약점(CWE-119: Memory Buffer Bounds Exceeded)</strong>을 유발합니다.
       </p>
 
-      <div class="code-block-wrap">
+      <div class="code-block">
         <div class="code-header">
-          <span class="file-name">decay_trap.cpp</span>
-          <span class="code-lang">C++26</span>
+          <span>decay_trap.cpp</span>
+          <span>C++26</span>
         </div>
         <pre><code>#include &lt;print&gt;
 
@@ -244,7 +218,6 @@ int main() &#123;
       </div>
     </section>
 
-    <!-- 7.3절: 다차원 배열의 메모리 연속성(행 우선, Row-major)과 2차원 인덱싱 -->
     <section class="lesson-section" id="sec-7-3">
       <h3>7.3 다차원 배열의 메모리 연속성(행 우선, Row-major)과 캐시 지역성</h3>
 
@@ -254,87 +227,82 @@ int main() &#123;
         따라서 물리 메모리에는 모든 행(Row)이 끊김 없이 일렬로 직렬화되는 <strong>행 우선 순서(Row-major Order)</strong>로 배치됩니다.
       </p>
 
-      <div class="memory-layout-box">
-        <div style="font-family: var(--font-mono); font-size: 0.82rem; font-weight: 700; color: var(--accent);">
+      <div class="memory-figure">
+        <div class="memory-title">
           2차원 배열 행 우선(Row-major) 직렬화 메모리 레이아웃
         </div>
-        <div style="font-size: 0.8rem; color: var(--text-2); margin-top: 0.2rem;">
+        <div style="font-size: 0.8rem; margin-top: 0.2rem;">
           <code>int grid[2][3] = &#123; &#123;10, 20, 30&#125;, &#123;40, 50, 60&#125; &#125;;</code> (총 24 바이트 연속 블록)
         </div>
 
-        <!-- 논리적 형태: 2행 3열 매트릭스 -->
-        <div style="margin-top: 0.6rem; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: 6px; padding: 0.75rem;">
-          <div style="font-size: 0.76rem; font-weight: 700; color: var(--text-1); margin-bottom: 0.4rem;">
+        <div style="margin-top: 0.6rem; background: var(--surface-2); padding: 0.75rem;">
+          <div style="font-size: 0.78rem; font-weight: 600; color: var(--text-1); margin-bottom: 0.4rem;">
             논리적 형태 (2행 3열 구조)
           </div>
-          <div style="display: flex; flex-direction: column; gap: 0.35rem; font-family: var(--font-mono); font-size: 0.78rem;">
+          <div style="display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.78rem;">
             <div style="display: flex; align-items: center; gap: 0.5rem;">
-              <span style="color: var(--accent); min-width: 48px;">Row 0:</span>
-              <span style="background: var(--surface-1); padding: 0.2rem 0.5rem; border-radius: 4px; border: 1px solid var(--border-subtle);">10</span>
-              <span style="background: var(--surface-1); padding: 0.2rem 0.5rem; border-radius: 4px; border: 1px solid var(--border-subtle);">20</span>
-              <span style="background: var(--surface-1); padding: 0.2rem 0.5rem; border-radius: 4px; border: 1px solid var(--border-subtle);">30</span>
+              <span style="color: var(--text-1); min-width: 48px;">Row 0:</span>
+              <span style="background: var(--surface-1); padding: 0.2rem 0.5rem;">10</span>
+              <span style="background: var(--surface-1); padding: 0.2rem 0.5rem;">20</span>
+              <span style="background: var(--surface-1); padding: 0.2rem 0.5rem;">30</span>
             </div>
             <div style="display: flex; align-items: center; gap: 0.5rem;">
-              <span style="color: #60a5fa; min-width: 48px;">Row 1:</span>
-              <span style="background: var(--surface-1); padding: 0.2rem 0.5rem; border-radius: 4px; border: 1px solid var(--border-subtle);">40</span>
-              <span style="background: var(--surface-1); padding: 0.2rem 0.5rem; border-radius: 4px; border: 1px solid var(--border-subtle);">50</span>
-              <span style="background: var(--surface-1); padding: 0.2rem 0.5rem; border-radius: 4px; border: 1px solid var(--border-subtle);">60</span>
+              <span style="color: var(--data-1); min-width: 48px;">Row 1:</span>
+              <span style="background: var(--surface-1); padding: 0.2rem 0.5rem;">40</span>
+              <span style="background: var(--surface-1); padding: 0.2rem 0.5rem;">50</span>
+              <span style="background: var(--surface-1); padding: 0.2rem 0.5rem;">60</span>
             </div>
           </div>
         </div>
 
-        <!-- 물리적 연속 메모리 배치 -->
         <div style="margin-top: 0.8rem;">
-          <div style="font-size: 0.76rem; font-weight: 700; color: var(--text-1); margin-bottom: 0.4rem;">
+          <div style="font-size: 0.78rem; font-weight: 600; color: var(--text-1); margin-bottom: 0.4rem;">
             물리적 연속 메모리 직렬화 배치 (Row-major Order)
           </div>
           <div class="memory-row" style="flex-wrap: nowrap; overflow-x: auto;">
-            <!-- Row 0: 3개 원소 -->
             <div class="mem-cell data" style="flex: 1; min-width: 75px;">
-              <small style="opacity: 0.7;">0x2000</small>
+              <small>0x2000</small>
               <code>grid[0][0]</code>
               <strong>10</strong>
             </div>
             <div class="mem-cell data" style="flex: 1; min-width: 75px;">
-              <small style="opacity: 0.7;">0x2004</small>
+              <small>0x2004</small>
               <code>grid[0][1]</code>
               <strong>20</strong>
             </div>
             <div class="mem-cell data" style="flex: 1; min-width: 75px;">
-              <small style="opacity: 0.7;">0x2008</small>
+              <small>0x2008</small>
               <code>grid[0][2]</code>
               <strong>30</strong>
             </div>
-            <!-- Row 1: 3개 원소 -->
-            <div class="mem-cell data" style="flex: 1; min-width: 75px; background: color-mix(in srgb, #3b82f6 15%, var(--surface-2));">
-              <small style="opacity: 0.7;">0x200C</small>
+            <div class="mem-cell data" style="flex: 1; min-width: 75px; background: color-mix(in srgb, var(--data-1) 15%, var(--bg));">
+              <small>0x200C</small>
               <code>grid[1][0]</code>
               <strong>40</strong>
             </div>
-            <div class="mem-cell data" style="flex: 1; min-width: 75px; background: color-mix(in srgb, #3b82f6 15%, var(--surface-2));">
-              <small style="opacity: 0.7;">0x2010</small>
+            <div class="mem-cell data" style="flex: 1; min-width: 75px; background: color-mix(in srgb, var(--data-1) 15%, var(--bg));">
+              <small>0x2010</small>
               <code>grid[1][1]</code>
               <strong>50</strong>
             </div>
-            <div class="mem-cell data" style="flex: 1; min-width: 75px; background: color-mix(in srgb, #3b82f6 15%, var(--surface-2));">
-              <small style="opacity: 0.7;">0x2014</small>
+            <div class="mem-cell data" style="flex: 1; min-width: 75px; background: color-mix(in srgb, var(--data-1) 15%, var(--bg));">
+              <small>0x2014</small>
               <code>grid[1][2]</code>
               <strong>60</strong>
             </div>
           </div>
-          <div style="display: flex; font-size: 0.72rem; color: var(--text-2); margin-top: 0.3rem;">
-            <div style="flex: 1; text-align: center; color: var(--accent); font-weight: 600;">▲ Row 0 (12 바이트)</div>
-            <div style="flex: 1; text-align: center; color: #60a5fa; font-weight: 600;">▲ Row 1 (12 바이트)</div>
+          <div style="display: flex; font-size: 0.78rem; margin-top: 0.3rem;">
+            <div style="flex: 1; text-align: center; color: var(--text-1); font-weight: 600;">Row 0 (12 바이트)</div>
+            <div style="flex: 1; text-align: center; color: var(--data-1); font-weight: 600;">Row 1 (12 바이트)</div>
           </div>
         </div>
 
-        <!-- 2차원 주소 공식 콜아웃 -->
-        <div class="callout callout-info" style="margin-top: 0.8rem; margin-bottom: 0;">
-          <div class="callout-title">📐 2차원 배열 주소 오프셋 계산 공식</div>
-          <p style="margin: 0; font-family: var(--font-mono); font-size: 0.84rem;">
+        <div class="callout" style="margin-top: 0.8rem; margin-bottom: 0;">
+          <div class="callout-title">2차원 배열 주소 오프셋 계산 공식</div>
+          <p style="margin: 0; font-size: 0.84rem;">
             <code>&amp;grid[r][c] == BaseAddress + (r * COLS + c) * sizeof(T)</code>
           </p>
-          <p style="margin: 0.3rem 0 0 0; font-size: 0.82rem; color: var(--text-2);">
+          <p style="margin: 0.3rem 0 0 0; font-size: 0.82rem;">
             예: <code>&amp;grid[1][1]</code> = <code>0x2000 + (1 * 3 + 1) * 4</code> = <code>0x2000 + 16(0x10)</code> = <code>0x2010</code>
           </p>
         </div>
@@ -347,10 +315,10 @@ int main() &#123;
         반면 열(Column-wise) 방향으로 건너뛰며 순회하면 캐시 라인을 벗어나는 <strong>캐시 미스(Cache Miss)</strong>가 폭증하여 수 배에서 수십 배의 성능 저하가 발생합니다:
       </p>
 
-      <div class="code-block-wrap">
+      <div class="code-block">
         <div class="code-header">
-          <span class="file-name">matrix_cache_locality.cpp</span>
-          <span class="code-lang">C++26</span>
+          <span>matrix_cache_locality.cpp</span>
+          <span>C++26</span>
         </div>
         <pre><code>#include &lt;print&gt;
 
@@ -380,7 +348,6 @@ int main() &#123;
       </div>
     </section>
 
-    <!-- 7.4절: C++20 표준 뷰 std::span -->
     <section class="lesson-section" id="sec-7-4">
       <h3>7.4 C++20 표준 뷰 std::span: 안전한 경계 제어와 서브스팬 슬라이싱</h3>
 
@@ -391,64 +358,62 @@ int main() &#123;
         64비트 환경에서 오직 <strong>16바이트의 가벼운 크기</strong>를 가지며, 값으로 복사(Pass-by-value)해도 오버헤드가 사실상 전무합니다.
       </p>
 
-      <div class="memory-layout-box">
-        <div style="font-family: var(--font-mono); font-size: 0.82rem; font-weight: 700; color: var(--accent);">
+      <div class="memory-figure">
+        <div class="memory-title">
           std::span&lt;int&gt; 내부 구조와 다형적 연속 메모리 참조 모델
         </div>
 
-        <!-- 1. std::span 경량 래퍼 (16바이트) -->
-        <div style="margin-top: 0.6rem; background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: 6px; padding: 0.8rem;">
-          <div style="font-size: 0.76rem; font-weight: 700; color: var(--text-1); margin-bottom: 0.4rem;">
+        <div style="margin-top: 0.6rem; background: var(--surface-2); padding: 0.8rem;">
+          <div style="font-size: 0.78rem; font-weight: 600; color: var(--text-1); margin-bottom: 0.4rem;">
             <code>std::span&lt;int&gt; sp</code> (포인터 + 길이로 구성된 16바이트 경량 뷰 래퍼)
           </div>
           <div class="memory-row" style="max-width: 500px;">
-            <div class="mem-cell data" style="flex: 1;">
-              <small style="opacity: 0.7;">8 바이트 포인터</small>
+            <div class="mem-cell data">
+              <small>8 바이트 포인터</small>
               <code>ptr_ = &amp;buffer[1]</code>
             </div>
-            <div class="mem-cell data" style="flex: 1; background: color-mix(in srgb, #3b82f6 15%, var(--surface-2));">
-              <small style="opacity: 0.7;">8 바이트 원소 수</small>
+            <div class="mem-cell data" style="flex: 1; background: color-mix(in srgb, var(--data-1) 15%, var(--bg));">
+              <small>8 바이트 원소 수</small>
               <code>size_ = 3</code>
             </div>
           </div>
         </div>
 
-        <!-- 2. 원본 연속 버퍼와 관측 범위 슬라이스 -->
         <div style="margin-top: 0.8rem;">
-          <div style="font-size: 0.76rem; font-weight: 700; color: var(--text-1); margin-bottom: 0.4rem;">
+          <div style="font-size: 0.78rem; font-weight: 600; color: var(--text-1); margin-bottom: 0.4rem;">
             참조 대상 버퍼 (원시 배열, <code>std::vector</code>, <code>std::array</code> 등 메모리 연속 컨테이너)
           </div>
           <div class="memory-row" style="flex-wrap: nowrap; overflow-x: auto;">
             <div class="mem-cell" style="flex: 1; min-width: 70px; opacity: 0.45; background: var(--surface-2);">
               <small>buffer[0]</small>
               <code>10</code>
-              <small style="font-size: 0.65rem;">범위 외</small>
+              <small style="font-size: 0.78rem;">범위 외</small>
             </div>
-            <div class="mem-cell data" style="flex: 1; min-width: 70px; border: 2px solid var(--accent);">
-              <small style="color: var(--accent); font-weight: 700;">sp[0]</small>
+            <div class="mem-cell data" style="flex: 1; min-width: 70px;">
+              <small style="color: var(--text-1); font-weight: 600;">sp[0]</small>
               <code>buffer[1] (20)</code>
-              <small style="color: var(--accent);">▲ ptr_ 시작</small>
+              <small style="color: var(--text-1);">ptr_ 시작</small>
             </div>
-            <div class="mem-cell data" style="flex: 1; min-width: 70px; border-top: 2px solid var(--accent); border-bottom: 2px solid var(--accent);">
-              <small style="color: var(--accent); font-weight: 700;">sp[1]</small>
+            <div class="mem-cell data" style="flex: 1; min-width: 70px;">
+              <small style="color: var(--text-1); font-weight: 600;">sp[1]</small>
               <code>buffer[2] (30)</code>
-              <small style="opacity: 0.7;">관측 중</small>
+              <small>관측 중</small>
             </div>
-            <div class="mem-cell data" style="flex: 1; min-width: 70px; border: 2px solid var(--accent);">
-              <small style="color: var(--accent); font-weight: 700;">sp[2]</small>
+            <div class="mem-cell data" style="flex: 1; min-width: 70px;">
+              <small style="color: var(--text-1); font-weight: 600;">sp[2]</small>
               <code>buffer[3] (40)</code>
-              <small style="color: var(--accent);">size_ = 3 끝</small>
+              <small style="color: var(--text-1);">size_ = 3 끝</small>
             </div>
             <div class="mem-cell" style="flex: 1; min-width: 70px; opacity: 0.45; background: var(--surface-2);">
               <small>buffer[4]</small>
               <code>50</code>
-              <small style="font-size: 0.65rem;">범위 외</small>
+              <small style="font-size: 0.78rem;">범위 외</small>
             </div>
           </div>
         </div>
 
-        <div class="callout callout-info" style="margin-top: 0.8rem; margin-bottom: 0;">
-          <div class="callout-title">💡 무복사(Zero-copy) 뷰의 본질</div>
+        <div class="callout" style="margin-top: 0.8rem; margin-bottom: 0;">
+          <div class="callout-title">무복사(Zero-copy) 뷰의 본질</div>
           <p style="margin: 0; font-size: 0.85rem; line-height: 1.5;">
             <code>std::span</code>은 데이터를 복사하거나 소유하지 않고, 원본 연속 메모리의 시작 주소(<code>ptr_</code>)와 길이(<code>size_</code>)만 빌려와 윈도우처럼 관측하는 경량 비소유 뷰(Non-owning View)입니다.
           </p>
@@ -470,10 +435,10 @@ int main() &#123;
         <code>std::span</code>은 <code>subspan(offset, count)</code> 메서드를 통해 추가적인 메모리 할당 없이 즉시 새로운 뷰를 생성합니다:
       </p>
 
-      <div class="code-block-wrap">
+      <div class="code-block">
         <div class="code-header">
-          <span class="file-name">span_modern_usage.cpp</span>
-          <span class="code-lang">C++26</span>
+          <span>span_modern_usage.cpp</span>
+          <span>C++26</span>
         </div>
         <pre><code>#include &lt;print&gt;
 #include &lt;span&gt;
@@ -510,7 +475,6 @@ int main() &#123;
       </div>
     </section>
 
-    <!-- 7.5절: 문자열 메모리 모델 삼각 비교 -->
     <section class="lesson-section" id="sec-7-5">
       <h3>7.5 문자열 메모리 모델: C 문자열, std::string, std::string_view 삼각 비교</h3>
 
@@ -521,13 +485,13 @@ int main() &#123;
         그리고 C++17에서 도입된 경량 읽기 전용 뷰인 <strong><code>std::string_view</code></strong>입니다.
       </p>
 
-      <div class="spec-table-wrap">
-        <table class="spec-table">
+      <div class="table-wrap">
+        <table class="data-table">
           <colgroup>
-            <col style="width: 18%" />
-            <col style="width: 26%" />
-            <col style="width: 28%" />
-            <col style="width: 28%" />
+            <col style="width: 18%;" />
+            <col style="width: 26%;" />
+            <col style="width: 28%;" />
+            <col style="width: 28%;" />
           </colgroup>
           <thead>
             <tr>
@@ -578,10 +542,10 @@ int main() &#123;
         표현식 평가 직후 소멸하면 소멸된 메모리를 가리키는 댕글링 뷰가 되어 즉시 미정의 동작(UB)을 유발합니다:
       </p>
 
-      <div class="code-block-wrap">
+      <div class="code-block">
         <div class="code-header">
-          <span class="file-name">string_view_dangling_trap.cpp</span>
-          <span class="code-lang">C++26</span>
+          <span>string_view_dangling_trap.cpp</span>
+          <span>C++26</span>
         </div>
         <pre><code>#include &lt;print&gt;
 #include &lt;string&gt;
@@ -606,21 +570,17 @@ int main() &#123;
       </div>
     </section>
 
-    <!-- 7.6절: 실무 스타일 가이드 비교 -->
     <section class="lesson-section" id="sec-7-6">
       <h3>7.6 실무 스타일 가이드 비교: 원시 배열 금지와 모던 뷰/컨테이너 권장</h3>
 
-      <div class="style-comparison-card">
-        <div class="style-card-header">
-          <span class="style-badge">STYLE GUIDE DEBATE</span>
-          <span class="style-card-title">실무 표준 관례 비교: 배열 및 뷰 인터페이스 원칙 (Google vs Core Guidelines)</span>
-        </div>
-        <p style="font-size: 0.92rem; color: var(--text-2); margin-bottom: 0.8rem; line-height: 1.6;">
+      <div>
+        <h4>실무 표준 관례 비교: 배열 및 뷰 인터페이스 원칙 (Google vs Core Guidelines)</h4>
+        <p style="margin-bottom: 0.8rem; line-height: 1.6;">
           연속 메모리 버퍼와 문자열 슬라이스를 안전하게 다루기 위한 산업계 표준 가이드라인을 비교합니다:
         </p>
-        <div class="style-grid">
-          <div class="style-column">
-            <div class="style-col-title">🏢 구글 C++ 스타일 가이드 (Google)</div>
+        <div class="side-by-side">
+          <div>
+            <div class="side-title">구글 C++ 스타일 가이드 (Google)</div>
             <p>
               <strong>1. 원시 C 배열 전면 퇴출:</strong><br>
               고정 크기 스택 배열은 반드시 <code>std::array</code>를 사용하고, 가변 크기 배열은 <code>std::vector</code>를 기본으로 채택합니다.
@@ -634,8 +594,8 @@ int main() &#123;
               원시 포인터와 길이를 쌍으로 전달하는 함수 인터페이스를 금지하고 <code>std::span</code>(또는 <code>absl::Span</code>)을 사용합니다.
             </p>
           </div>
-          <div class="style-column">
-            <div class="style-col-title">🌐 모던 C++ 코어 가이드라인 (Modern C++ Core Guidelines)</div>
+          <div>
+            <div class="side-title">모던 C++ 코어 가이드라인 (Modern C++ Core Guidelines)</div>
             <p>
               <strong>1. Core Guidelines Bounds.1 (포인터 산술 및 비검사 인덱싱 금지):</strong><br>
               경계 검사가 불가능한 원시 포인터 산술과 인덱싱 연산을 금지하고 컨테이너 및 뷰를 사용할 것을 강제합니다.
@@ -653,7 +613,6 @@ int main() &#123;
       </div>
     </section>
 
-    <!-- 7.7절: 터미널 실습 및 디버깅 -->
     <section class="lesson-section" id="sec-7-7">
       <h3>7.7 터미널 실습 및 디버깅: 원시 배열, std::span &amp; std::string_view 통합 검증</h3>
 
@@ -662,10 +621,10 @@ int main() &#123;
         <code>std::string_view</code>의 O(1) 부분 문자열 추출, 그리고 범위 기반 for 루프의 참조자 순회 최적화를 단일 프로그램으로 검증합니다.
       </p>
 
-      <div class="code-block-wrap">
+      <div class="code-block">
         <div class="code-header">
-          <span class="file-name">ch07_arrays_and_views.cpp</span>
-          <span class="code-lang">C++26</span>
+          <span>ch07_arrays_and_views.cpp</span>
+          <span>C++26</span>
         </div>
         <pre><code>#include &lt;print&gt;
 #include &lt;span&gt;
@@ -722,10 +681,10 @@ int main() &#123;
       </div>
 
       <h4>터미널 컴파일 및 실행 커맨드</h4>
-      <div class="code-block-wrap">
+      <div class="code-block">
         <div class="code-header">
-          <span class="file-name">Terminal (macOS zsh)</span>
-          <span class="code-lang">Shell</span>
+          <span>Terminal (macOS zsh)</span>
+          <span>Shell</span>
         </div>
         <pre><code># Clang++ C++26 표준 및 모든 경고 플래그 활성화 빌드
 /opt/homebrew/opt/llvm/bin/clang++ -std=c++26 -Wall -Wextra -Wpedantic ch07_arrays_and_views.cpp -o ch07_arrays_and_views
@@ -735,10 +694,10 @@ int main() &#123;
       </div>
 
       <h4>실행 결과 출력</h4>
-      <div class="code-block-wrap">
+      <div class="code-block">
         <div class="code-header">
-          <span class="file-name">Output</span>
-          <span class="code-lang">Text</span>
+          <span>Output</span>
+          <span>Text</span>
         </div>
         <pre><code>=== [1] 물리 메모리 연속성 및 인덱스 실측 ===
 raw[0] 주소: 0x16fdff1c0 | 값: 100
@@ -765,48 +724,39 @@ raw[3] 주소: 0x16fdff1cc | 값: 400
       </div>
 
       <h4>자주 발생하는 4대 컴파일/런타임 트러블슈팅</h4>
-      <div class="error-trouble-grid">
-        <div class="trouble-card">
-          <div class="err-header">
-            <span class="err-type">컴파일 경고 / 런타임 오류</span>
-            <code>sizeof on array function parameter will return size of 'int *' instead of 'int[10]' [-Wsizeof-array-argument]</code>
-          </div>
+      <div class="parts">
+        <div>
+          <h4>컴파일 경고 / 런타임 오류</h4>
+          <p><code>sizeof on array function parameter will return size of 'int *' instead of 'int[10]' [-Wsizeof-array-argument]</code></p>
           <p><strong>원인:</strong> 함수 매개변수 <code>void func(int arr[10])</code> 내부에서 <code>sizeof(arr)</code>를 수행하여 포인터 크기(8바이트)가 계산되었습니다.</p>
-          <p class="fix"><strong>해결:</strong> 매개변수를 <code>std::span&lt;int&gt;</code> 또는 <code>std::span&lt;const int&gt;</code>로 변경하여 <code>arr.size()</code>로 안전하게 원소 수를 획득합니다.</p>
+          <p><strong>해결:</strong> 매개변수를 <code>std::span&lt;int&gt;</code> 또는 <code>std::span&lt;const int&gt;</code>로 변경하여 <code>arr.size()</code>로 안전하게 원소 수를 획득합니다.</p>
         </div>
 
-        <div class="trouble-card">
-          <div class="err-header">
-            <span class="err-type">AddressSanitizer 런타임 크래시</span>
-            <code>ERROR: AddressSanitizer: stack-use-after-scope on address ... READ of size ...</code>
-          </div>
+        <div>
+          <h4>AddressSanitizer 런타임 크래시</h4>
+          <p><code>ERROR: AddressSanitizer: stack-use-after-scope on address ... READ of size ...</code></p>
           <p><strong>원인:</strong> 함수가 반환한 임시 <code>std::string</code>을 <code>std::string_view</code>로 참조하여, 세미콜론 종료 후 수명이 끝난 임시 객체를 읽으려 했습니다.</p>
-          <p class="fix"><strong>해결:</strong> 뷰가 참조할 실체 객체를 반드시 상위 스코프의 영속 변수로 유지하거나, 함수 반환값을 <code>std::string</code> 값 복사로 받습니다.</p>
+          <p><strong>해결:</strong> 뷰가 참조할 실체 객체를 반드시 상위 스코프의 영속 변수로 유지하거나, 함수 반환값을 <code>std::string</code> 값 복사로 받습니다.</p>
         </div>
 
-        <div class="trouble-card">
-          <div class="err-header">
-            <span class="err-type">컴파일 오류 (Compile Error)</span>
-            <code>error: no matching function for call to 'subspan'</code>
-          </div>
+        <div>
+          <h4>컴파일 오류</h4>
+          <p><code>error: no matching function for call to 'subspan'</code></p>
           <p><strong>원인:</strong> <code>span.subspan(offset, count)</code> 호출 시 <code>offset</code>이 정적 span의 범위를 초과하거나 타입 인자가 일치하지 않습니다.</p>
-          <p class="fix"><strong>해결:</strong> <code>offset + count &lt;= span.size()</code> 조건을 확인하고, 동적 익스텐트 span에서는 유효 범위를 런타임에 방어 검사합니다.</p>
+          <p><strong>해결:</strong> <code>offset + count &lt;= span.size()</code> 조건을 확인하고, 동적 익스텐트 span에서는 유효 범위를 런타임에 방어 검사합니다.</p>
         </div>
 
-        <div class="trouble-card">
-          <div class="err-header">
-            <span class="err-type">컴파일 오류 (Type Mismatch)</span>
-            <code>error: cannot initialize a parameter of type 'int **' with an lvalue of type 'int[2][3]'</code>
-          </div>
+        <div>
+          <h4>컴파일 오류</h4>
+          <p><code>error: cannot initialize a parameter of type 'int **' with an lvalue of type 'int[2][3]'</code></p>
           <p><strong>원인:</strong> 2차원 배열은 <code>int**</code>(포인터의 포인터)로 퇴화하지 않고 <code>int (*)[3]</code>(크기 3인 1차원 배열의 포인터)로 퇴화합니다.</p>
-          <p class="fix"><strong>해결:</strong> 함수 매개변수 타입을 <code>int (*arr)[3]</code>으로 선언하거나, 모던 C++에서는 <code>std::span&lt;int&gt;</code>로 평탄화하여 전달합니다.</p>
+          <p><strong>해결:</strong> 함수 매개변수 타입을 <code>int (*arr)[3]</code>으로 선언하거나, 모던 C++에서는 <code>std::span&lt;int&gt;</code>로 평탄화하여 전달합니다.</p>
         </div>
       </div>
     </section>
 
-    <!-- 단원 07 정리 (핵심 요약 상자) -->
     <footer class="lesson-summary">
-      <div class="summary-box">
+      <div>
         <h3>7단원 핵심 요약</h3>
         <ul>
           <li><strong>메모리 연속성 (ISO C++ 배열 선언 규약 [dcl.array]):</strong> 원시 배열은 <code>sizeof(T) * N</code> 바이트의 단일 메모리 블록에 빈틈없이 배치되며, <code>arr[i]</code>는 정확히 <code>*(arr + i)</code>로 치환됩니다.</li>

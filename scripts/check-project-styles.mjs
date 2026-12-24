@@ -1,23 +1,24 @@
-// 프로젝트 페이지 스타일 일관성 검사 (npm run build 전에 실행)
-//
-// 원칙: 기본 스타일은 src/styles/projects/*.css 공용 파일에만 두고, 페이지의 <style>에는 그 페이지만의 특수화만 둔다.
-// 1. 공용 CSS를 가져오는 페이지는 그 공용 선택자를 다시 정의할 수 없다.
-//    특수화가 필요하면 새 클래스나 공용 CSS의 변수(예: --p-status)를 쓴다.
-// 2. 같은 규칙(선택자 + 선언)이 두 페이지 이상의 <style>에 그대로 있으면 복사로 본다. 공용 CSS로 옮긴다.
+// 디자인 배선 검사 (npm run build 전에 실행). 규칙의 뜻은 STYLE_SPEC.md 참고.
+// 1. 색은 토큰 파일에서만 정하고, 정의한 변수만 쓴다. 금지한 장식을 쓰지 않는다.
+// 2. 페이지와 부품은 공용 CSS의 선택자를 다시 정의하지 않는다.
+// 3. 같은 규칙(선택자 + 선언)이 두 파일 이상의 <style>에 있으면 복사로 본다.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const pagesDir = join(root, 'src/pages/projects');
-const sharedDir = join(root, 'src/styles/projects');
+const srcDir = join(root, 'src');
+const sharedDir = join(srcDir, 'styles');
+// 색을 직접 적을 수 있는 파일: 토큰 원본과 그림 자체인 부품
+const COLOR_FILES = ['styles/tokens.css', 'styles/slides/deck-theme.css', 'components/projects/WaxBall.astro'];
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
     const p = join(dir, name);
-    return statSync(p).isDirectory() ? walk(p) : p.endsWith('.astro') ? [p] : [];
+    return statSync(p).isDirectory() ? walk(p) : [p];
   });
 }
+const srcPath = (file) => relative(srcDir, file).replaceAll('\\', '/');
 
 function unglobal(s) {
   let out = '';
@@ -67,45 +68,70 @@ function parse(css, ctx = '') {
 const styleBlocks = (text) =>
   [...text.matchAll(/<style(?![^>]*is:global)[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
 
-const shared = new Map();
-for (const name of readdirSync(sharedDir).filter((n) => n.endsWith('.css'))) {
-  const keys = new Set(parse(readFileSync(join(sharedDir, name), 'utf8')).map((r) => `${r.ctx}|${r.sel}`));
-  shared.set(name, keys);
+const errors = [];
+const sources = walk(srcDir)
+  .filter((f) => /\.(css|astro|html|js|ts|mdx)$/.test(f))
+  .map((file) => ({ file, path: srcPath(file), text: readFileSync(file, 'utf8') }));
+const cssOf = ({ path, text }) =>
+  (path.endsWith('.css')
+    ? text
+    : [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n')
+  ).replace(/\/\*[\s\S]*?\*\//g, '');
+
+const defined = new Set(sources.flatMap(({ text }) => [...text.matchAll(/(--[\w-]+)(?:['"]?\s*:|['"]\s*,)/g)].map((m) => m[1])));
+const BANNED = [
+  [/border-(?:left|right|top|bottom|inline-start|inline-end|block-start|block-end)(?:-width)?\s*:[^;}]*?\b(?:[3-9]|\d{2,})px/g, '색 띠 테두리'],
+  [/background-clip\s*:\s*text/g, '글자 그라데이션'],
+  [/text-shadow\s*:(?!\s*none)/g, '글자 그림자'],
+  [/box-shadow\s*:(?!\s*none)/g, '그림자'],
+  [/border-radius\s*:\s*999?px/g, '알약 모양'],
+  [/text-transform\s*:\s*uppercase/g, '대문자 머리표'],
+];
+for (const source of sources) {
+  const css = cssOf(source);
+  for (const [, name] of css.matchAll(/var\((--[\w-]+)\s*\)/g)) {
+    if (!defined.has(name)) errors.push(`src/${source.path}: 정의되지 않은 변수 ${name}`);
+  }
+  if (COLOR_FILES.includes(source.path)) continue;
+  for (const [color] of css.matchAll(/#[0-9a-f]{3,8}\b(?=[^{}]*[;}])|\b(?:rgb|hsl)a?\([^)]*\)/gi)) {
+    errors.push(`src/${source.path}: 색 직접 지정 ${color} (토큰을 쓰세요)`);
+  }
+  for (const [pattern, label] of BANNED) {
+    for (const [found] of css.matchAll(pattern)) errors.push(`src/${source.path}: ${label} 금지 "${norm(found)}"`);
+  }
 }
 
-const errors = [];
+const shared = new Map();
+for (const { file, path, text } of sources.filter((s) => s.file.startsWith(sharedDir))) {
+  shared.set(path.split('/').pop(), new Set(parse(text).map((r) => `${r.ctx}|${r.sel}`)));
+}
+const alwaysShared = ['ui.css'];
+
 const seen = new Map();
-for (const file of walk(pagesDir)) {
-  const text = readFileSync(file, 'utf8');
-  const rel = relative(root, file);
+for (const { path, text } of sources.filter((s) => s.path.endsWith('.astro'))) {
   const rules = parse(styleBlocks(text));
-  const imports = [...text.matchAll(/import ['"][^'"]*styles\/projects\/([\w-]+\.css)['"]/g)].map((m) => m[1]);
-  for (const name of imports) {
-    const keys = shared.get(name);
-    if (!keys) {
-      errors.push(`${rel}: 없는 공용 CSS ${name}`);
-      continue;
-    }
+  const imports = [...text.matchAll(/import ['"][^'"]*styles\/(?:[\w-]+\/)?([\w-]+\.css)['"]/g)].map((m) => m[1]);
+  for (const name of [...alwaysShared, ...imports]) {
     for (const r of rules) {
-      if (keys.has(`${r.ctx}|${r.sel}`)) {
-        errors.push(`${rel}: 공용 선택자 재정의 금지 "${r.sel}"${r.ctx ? ` (${r.ctx})` : ''} — ${name}의 변수나 새 클래스로 특수화하세요`);
+      if (shared.get(name)?.has(`${r.ctx}|${r.sel}`)) {
+        errors.push(`src/${path}: 공용 선택자 재정의 금지 "${r.sel}"${r.ctx ? ` (${r.ctx})` : ''} (${name}에 있음)`);
       }
     }
   }
   for (const r of rules) {
     const sig = `${r.ctx}|${r.sel}|${r.body}`;
     if (!seen.has(sig)) seen.set(sig, new Set());
-    seen.get(sig).add(rel);
+    seen.get(sig).add(path);
   }
 }
 for (const [sig, files] of seen) {
   if (files.size > 1) {
     const [ctx, sel] = sig.split('|');
-    errors.push(`복사된 규칙 "${sel}"${ctx ? ` (${ctx})` : ''}: ${[...files].join(', ')} — src/styles/projects/의 공용 CSS로 옮기세요`);
+    errors.push(`복사된 규칙 "${sel}"${ctx ? ` (${ctx})` : ''}: ${[...files].join(', ')} (src/styles의 공용 CSS로 옮기세요)`);
   }
 }
 
-// MDX 포스팅 마크다운 파싱 안전성 검사 (STYLE_SPEC.md §7)
+// MDX 포스팅 마크다운 파싱 안전성 검사 (STYLE_SPEC.md의 MDX 함정)
 const postsDir = join(root, 'src/pages/posts');
 for (const name of readdirSync(postsDir).filter((n) => n.endsWith('.mdx'))) {
   const file = join(postsDir, name);
@@ -145,7 +171,7 @@ for (const name of readdirSync(postsDir).filter((n) => n.endsWith('.mdx'))) {
 }
 
 if (errors.length) {
-  console.error(`프로젝트 스타일 검사 실패 (${errors.length}건)\n` + errors.map((e) => `  - ${e}`).join('\n'));
+  console.error(`스타일 검사 실패 (${errors.length}건)\n` + errors.map((e) => `  - ${e}`).join('\n'));
   process.exit(1);
 }
-console.log('프로젝트 스타일 검사 통과');
+console.log('스타일 검사 통과');

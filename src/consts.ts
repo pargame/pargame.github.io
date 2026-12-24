@@ -8,3 +8,6 @@ export const NAV_ITEMS = [
 ] as const;
 
 export const GITHUB_URL = 'https://github.com/pargame';
+
+// 코드 색. 마크다운(astro.config.mjs)과 CodeBlock 부품이 함께 쓴다.
+export const codeThemes = { light: 'github-light', dark: 'github-dark' } as const;

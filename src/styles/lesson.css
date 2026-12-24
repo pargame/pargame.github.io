@@ -1,0 +1,256 @@
+/* 장과 절로 나뉜 긴 글(C++ 노트, 게임 포트폴리오) */
+.lesson-header {
+  margin-bottom: 2rem;
+  scroll-margin-top: 5rem;
+}
+.lesson-header:not(:first-child) {
+  margin-top: 6rem;
+}
+.lesson-header h2 {
+  margin: 0 0 0.75rem;
+}
+.lesson-section {
+  margin-bottom: 3.5rem;
+  scroll-margin-top: 5rem;
+}
+.lesson-section h3 {
+  margin: 0 0 0.8rem;
+}
+.lesson-section h4 {
+  margin: 1.8rem 0 0.4rem;
+}
+.lesson-section > p {
+  margin-bottom: 1.1rem;
+}
+.lesson-section :is(ul, ol) {
+  padding-left: 1.2rem;
+}
+
+.code-block {
+  margin: 1.4rem 0 1.8rem;
+}
+.code-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.2rem 1rem;
+  margin-bottom: 0.4rem;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+.code-actions {
+  display: flex;
+  gap: 0.8rem;
+}
+.copy-btn {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+.copy-btn:hover {
+  text-decoration: underline;
+}
+.lesson pre {
+  margin: 0;
+  padding: 1.1rem 1.25rem;
+  overflow-x: auto;
+  border-radius: var(--radius);
+  background: var(--code-bg);
+  color: var(--text-1);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: var(--lh-code);
+}
+.lesson pre code {
+  font: inherit;
+}
+
+.lesson .callout {
+  margin-block: 1.5rem;
+}
+.callout-title {
+  margin-bottom: 0.2rem;
+  color: var(--text-1);
+  font-weight: 600;
+}
+.nowrap-code {
+  white-space: nowrap;
+}
+.data-table:not(:has(colgroup)) :is(th, td):first-child {
+  min-width: 10rem;
+}
+
+/* 이름과 설명을 나란히 놓는 목록 */
+.rows {
+  margin: 1.2rem 0 1.5rem;
+}
+.rows > * {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0.2rem 1.5rem;
+  padding-block: 1rem;
+  border-top: 1px solid var(--border-subtle);
+}
+.rows > * > * {
+  min-width: 0;
+}
+.row-key {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+.row-body {
+  font-size: 0.97rem;
+  line-height: 1.78;
+}
+.row-body h4 {
+  margin: 0 0 0.3rem;
+}
+.row-body :is(ul, .cli) {
+  margin-top: 0.6rem;
+}
+
+.parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+  margin-block: 1.4rem 1.8rem;
+}
+.parts h4 {
+  margin: 0 0 0.35rem;
+}
+.parts ul {
+  margin-top: 0.5rem;
+}
+.tip {
+  margin-top: 0.9rem;
+  color: var(--text-1);
+  font-size: 0.95rem;
+}
+.side-by-side {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: 1.5rem 3rem;
+  margin-block: 1.2rem 1.6rem;
+}
+.side-by-side > .is-full {
+  grid-column: 1 / -1;
+}
+.side-by-side h4,
+.side-title {
+  margin: 0 0 0.3rem;
+  color: var(--text-1);
+  font-weight: 600;
+}
+.side-by-side p {
+  font-size: 0.95rem;
+  line-height: 1.75;
+}
+.side-by-side pre {
+  margin-top: 0.7rem;
+}
+.cli {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--radius);
+  background: var(--code-bg);
+  font-size: 0.88rem;
+}
+.cli + .cli {
+  margin-top: 0.4rem;
+}
+.cli code {
+  padding: 0;
+  background: none;
+  overflow-wrap: anywhere;
+}
+.cli span {
+  color: var(--text-3);
+}
+.lesson-summary {
+  margin-top: 3.5rem;
+}
+.lesson-summary h3 {
+  margin: 0 0 0.8rem;
+}
+.lesson-summary ul {
+  display: grid;
+  gap: 0.5rem;
+  padding-left: 1.2rem;
+}
+
+/* 메모리 배치 그림 */
+.memory-figure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.7rem;
+  margin: 1.5rem 0;
+  padding: 1.25rem;
+  border-radius: var(--radius);
+  background: var(--surface-1);
+  font-size: 0.85rem;
+}
+.memory-title {
+  color: var(--text-1);
+  font-weight: 600;
+}
+.memory-row {
+  display: flex;
+  gap: 2px;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.mem-cell {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 0.5rem;
+  background: var(--surface-2);
+  text-align: center;
+}
+.mem-cell.data {
+  background: color-mix(in srgb, var(--data-1) 22%, var(--bg));
+  color: var(--text-1);
+}
+.mem-cell.padding {
+  background: color-mix(in srgb, var(--data-4) 18%, var(--bg));
+}
+.mem-cell code {
+  padding: 0;
+  background: none;
+}
+.stream-diagram {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.5rem 0;
+  font-size: 0.88rem;
+  text-align: center;
+}
+.stream-diagram > * {
+  flex: 1;
+}
+.stream-box {
+  padding: 1rem;
+  border-radius: var(--radius);
+  background: var(--surface-1);
+}
+.stream-diagram span {
+  display: block;
+  color: var(--text-3);
+}
+
+@media (max-width: 640px) {
+  .rows > * {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stream-diagram {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

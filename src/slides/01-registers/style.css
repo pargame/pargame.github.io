@@ -1,358 +1,152 @@
-:root {
-    --deck-accent: var(--d-blue);
-    --deck-badge-bg: #0284c7;
-    --deck-badge-fg: #fff;
-    --bg-color: var(--d-bg);
-    --card-bg: var(--d-surface);
-    --card-border: var(--d-border);
-    --border-subtle: var(--d-border);
-    --accent-blue: var(--d-blue);
-    --accent-green: var(--d-green);
-    --accent-amber: var(--d-amber);
-    --accent-rose: var(--d-rose);
-    --accent-purple: var(--d-purple);
-    --text-main: var(--d-text-1);
-    --text-sub: var(--d-text-3);
-    --code-bg: var(--d-sunken);
-    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-
-.slide {
-    display: none;
-    width: 100%;
-    max-width: 1200px;
-    max-height: 100%;
-    background: var(--card-bg);
-    border: 1px solid var(--card-border);
-    border-radius: 14px;
-    padding: 24px 32px;
-    box-shadow: 0 25px 50px -12px color-mix(in srgb, var(--d-shade) 50%, transparent);
-    animation: fadeIn 0.3s ease-out;
-    overflow-y: auto;
-    box-sizing: border-box;
-}
-
-.slide.active {
-    display: flex;
-    flex-direction: column;
-}
-
-@keyframes fadeIn {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-.slide-title {
-    font-size: 1.65rem;
-    font-weight: 800;
-    margin-bottom: 4px;
-    color: var(--text-main);
-    letter-spacing: -0.5px;
-}
-
-.slide-subtitle {
-    font-size: 0.95rem;
-    color: var(--text-sub);
-    margin-bottom: 16px;
-    line-height: 1.45;
-}
-
-/* Grid Layouts */
-.grid-2 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-    flex: 1;
-}
-
+.grid-2,
 .grid-3 {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+}
+.grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px;
+}
+.grid-2 .diagram {
     gap: 14px;
-    flex: 1;
 }
-
-.card {
-    background: color-mix(in srgb, var(--d-bg) 50%, transparent);
-    border: 1px solid var(--card-border);
-    border-radius: 10px;
-    padding: 16px 20px;
-    display: flex;
-    flex-direction: column;
+.grid-2 .tower-section {
+    padding-block: 9px;
+    font-size: 0.875rem;
 }
-
-.card-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 10px;
+.tower-section b {
+    flex-shrink: 0;
 }
-
-.card-title {
-    font-size: 1.05rem;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.card-content {
-    font-size: 0.95rem;
-    color: var(--text-sub);
-    line-height: 1.6;
-}
-
-.highlight-val {
-    font-family: monospace;
-    background: color-mix(in srgb, var(--d-blue) 10%, transparent);
-    color: var(--accent-blue);
-    padding: 2px 6px;
-    border-radius: 4px;
-    font-size: 0.9rem;
-}
-
-/* Register Box Component */
-.reg-box {
-    font-family: monospace;
-    background: var(--code-bg);
-    border: 1px solid var(--card-border);
-    border-radius: 8px;
-    padding: 12px 16px;
-    margin-bottom: 12px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    transition: all 0.2s;
-}
-
-.reg-box:hover {
-    border-color: var(--accent-blue);
-    transform: translateX(4px);
-}
-
-.reg-name {
-    font-weight: 800;
-    font-size: 1.05rem;
-}
-
-.reg-desc {
-    font-size: 0.85rem;
-    color: var(--text-sub);
+.tower-section > span {
+    color: var(--d-text-2);
     text-align: right;
 }
-
-.reg-bits {
-    font-size: 0.75rem;
-    color: var(--accent-amber);
-    margin-left: 8px;
+.context-switch {
+    margin-top: 22px;
+}
+.context-switch .caption {
+    margin-top: 12px;
 }
 
-/* Address Badge Component (10진수 주소 전용 칩) */
-.addr-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 2px 8px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.82em;
-    font-weight: 700;
-    border-radius: 6px;
-    line-height: 1.2;
-    vertical-align: middle;
-    letter-spacing: 0.5px;
-}
-.addr-code {
-    background: color-mix(in srgb, var(--d-rose) 15%, transparent);
-    color: var(--accent-rose);
-    border: 1.5px solid color-mix(in srgb, var(--d-rose) 45%, transparent);
-}
-.addr-stack {
-    background: color-mix(in srgb, var(--d-blue) 15%, transparent);
-    color: var(--accent-blue);
-    border: 1.5px solid color-mix(in srgb, var(--d-blue) 45%, transparent);
-}
-.addr-va {
-    background: color-mix(in srgb, var(--d-purple) 15%, transparent);
-    color: var(--accent-purple);
-    border: 1px dashed color-mix(in srgb, var(--d-purple) 55%, transparent);
-}
-.addr-pa {
-    background: color-mix(in srgb, var(--d-green) 15%, transparent);
-    color: var(--accent-green);
-    border: 1.5px solid color-mix(in srgb, var(--d-green) 55%, transparent);
-}
-
-/* Interactive Simulator Styles */
-.sim-grid {
+.reg-bank {
     display: grid;
-    grid-template-columns: 1.2fr 1.8fr;
-    gap: 24px;
-    flex: 1;
-    height: 100%;
-    position: relative;
-}
-
-.code-view {
-    background: var(--code-bg);
-    border: 1px solid var(--card-border);
-    border-radius: 10px;
-    padding: 20px;
-    font-family: monospace;
-    font-size: 0.95rem;
-    line-height: 1.8;
-    overflow-y: auto;
-}
-
-.code-line {
-    padding: 4px 10px;
-    border-radius: 4px;
-    display: flex;
-    justify-content: space-between;
-}
-
-.code-line.current {
-    background: color-mix(in srgb, var(--d-blue) 20%, transparent);
-    border-left: 3px solid var(--accent-blue);
-    color: var(--accent-blue);
-    font-weight: 700;
-}
-
-.sim-state {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
-
-.state-panel {
-    background: var(--code-bg);
-    border: 1px solid var(--card-border);
-    border-radius: 10px;
-    padding: 16px;
-}
-
-.state-panel-title {
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: var(--text-sub);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-bottom: 12px;
-}
-
-.memory-cells {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    font-family: monospace;
-    font-size: 0.85rem;
-}
-
-.mem-cell {
-    display: flex;
-    justify-content: space-between;
-    padding: 8px 12px;
-    border-radius: 6px;
-    background: color-mix(in srgb, var(--d-surface) 60%, transparent);
-    border: 1px solid color-mix(in srgb, var(--d-ink) 5%, transparent);
-}
-
-.mem-cell.active-sp {
-    border-color: var(--accent-green);
-    background: color-mix(in srgb, var(--d-green) 15%, transparent);
-}
-
-/* Register Glowing States */
-.reg-box.glow-blue {
-    border-color: var(--accent-blue) !important;
-    background: color-mix(in srgb, var(--d-blue) 20%, transparent) !important;
-    box-shadow: 0 0 16px color-mix(in srgb, var(--d-blue) 40%, transparent);
-    transform: scale(1.02);
-}
-
-.reg-box.glow-green {
-    border-color: var(--accent-green) !important;
-    background: color-mix(in srgb, var(--d-green) 20%, transparent) !important;
-    box-shadow: 0 0 16px color-mix(in srgb, var(--d-green) 40%, transparent);
-    transform: scale(1.02);
-}
-
-.reg-box.glow-amber {
-    border-color: var(--accent-amber) !important;
-    background: color-mix(in srgb, var(--d-amber) 20%, transparent) !important;
-    box-shadow: 0 0 16px color-mix(in srgb, var(--d-amber) 40%, transparent);
-    transform: scale(1.02);
-}
-
-.reg-box.glow-purple {
-    border-color: var(--accent-purple) !important;
-    background: color-mix(in srgb, var(--d-purple) 20%, transparent) !important;
-    box-shadow: 0 0 16px color-mix(in srgb, var(--d-purple) 40%, transparent);
-    transform: scale(1.02);
-}
-
-.reg-box.glow-rose {
-    border-color: var(--accent-rose) !important;
-    background: color-mix(in srgb, var(--d-rose) 20%, transparent) !important;
-    box-shadow: 0 0 16px color-mix(in srgb, var(--d-rose) 40%, transparent);
-    transform: scale(1.02);
-}
-
-/* Floating Flying Data Packets */
-.floating-packet {
-    position: absolute;
-    padding: 5px 12px;
-    border-radius: 6px;
-    font-family: monospace;
-    font-size: 0.82rem;
-    font-weight: 800;
-    z-index: 99;
-    pointer-events: none;
-    opacity: 0;
-    box-shadow: 0 4px 16px color-mix(in srgb, var(--d-shade) 60%, transparent);
-    transform: translate(-50%, -50%);
-    white-space: nowrap;
-}
-
-.pill-btn {
-    background: var(--d-surface);
-    color: var(--text-sub);
-    border: 1px solid var(--card-border);
-    padding: 6px 14px;
-    border-radius: 20px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
-}
-
-.pill-btn:hover {
-    border-color: var(--accent-blue);
-    color: var(--text-main);
-}
-
-.pill-btn.active {
-    background: #0284c7;
-    border-color: var(--d-blue);
-    color: white;
-}
-
-.action-btn {
-    background: #0284c7;
-    color: white;
-    border: none;
-    padding: 8px 16px;
-    border-radius: 8px;
-    font-weight: 700;
+    grid-template-columns: repeat(4, 1fr);
+    border: 1px solid var(--d-border);
+    border-radius: var(--radius-sm);
     font-size: 0.9rem;
-    cursor: pointer;
-    box-shadow: 0 4px 14px color-mix(in srgb, var(--d-blue) 40%, transparent);
-    transition: all 0.2s;
+}
+.reg-bank > div {
     display: flex;
-    align-items: center;
-    gap: 6px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 9px 12px;
+}
+.reg-bank > div + div {
+    border-left: 1px solid var(--d-border);
 }
 
-.action-btn:hover {
-    background: #0369a1;
-    transform: translateY(-1px);
+.reg-guide {
+    gap: 48px 40px;
+    margin-top: 12px;
+}
+.reg-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding: 10px 14px;
+    border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--tone) 10%, transparent);
+}
+.reg-head b,
+.concept .reg-head b {
+    color: var(--tone);
+    font-family: var(--font-mono);
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+.reg-head span {
+    color: var(--d-text-2);
+    font-size: 0.875rem;
+}
+
+.diagram.bit-split {
+    margin-top: 30px;
+    gap: 14px;
+}
+.bit-halves {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 0;
+}
+.bit-ends {
+    display: flex;
+    justify-content: space-between;
+    padding-inline: 4px;
+    color: var(--d-text-3);
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+}
+.bit-half {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px;
+    border: 1px solid var(--tone);
+    background: color-mix(in srgb, var(--tone) 14%, transparent);
+    font-size: 0.9rem;
+    text-align: center;
+}
+.bit-half.upper {
+    border: 1px dashed var(--d-border-strong);
+    border-right: 0;
+    background: none;
+    color: var(--d-text-2);
+}
+.bit-span {
+    padding-top: 8px;
+    border-top: 1px solid var(--tone);
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-align: center;
+}
+
+.reg-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+}
+.reg-box {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 11px 14px;
+    border: 1px solid var(--d-border);
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--mark, transparent) 14%, transparent);
+    font-size: 0.9rem;
+    transition: border-color 0.2s, background 0.2s;
+}
+.reg-box.wide {
+    grid-column: span 2;
+}
+.reg-box b {
+    font-family: var(--font-mono);
+}
+.reg-box[class*="mark-"] {
+    border-color: var(--mark);
+}
+.mark-blue { --mark: var(--d-blue); }
+.mark-green { --mark: var(--d-green); }
+.mark-amber { --mark: var(--d-amber); }
+.mark-purple { --mark: var(--d-purple); }
+.mark-rose { --mark: var(--d-rose); }
+
+#slide-5 .code-line {
+    justify-content: space-between;
+    padding-block: 6px;
 }

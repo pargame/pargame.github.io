@@ -14,7 +14,6 @@
 .deck-back {
   text-decoration: none;
   padding: 6px 14px;
-  font-size: 0.8rem;
   white-space: nowrap;
 }
 .deck-back-short,
@@ -41,6 +40,7 @@
   width: 1100px;
   max-width: none;
   flex-shrink: 0;
+  min-height: 0;
   max-height: none;
 }
 .deck-fit header {
@@ -66,7 +66,7 @@
   line-height: 1.2;
   word-break: keep-all;
 }
-.deck-fit header .badge {
+.deck-fit header .deck-part {
   display: none;
 }
 .deck-fit .deck-header-right {
@@ -120,7 +120,7 @@
   gap: 12px;
   padding: 8px;
   border-top: none;
-  border-left: 1px solid var(--card-border);
+  border-left: 1px solid var(--d-border);
 }
 .deck-landscape footer .nav-btn {
   width: 84px;
@@ -134,11 +134,6 @@
 }
 
 .deck-theme-btn {
-  padding: 6px 10px;
-  font-size: 0.85rem;
-  line-height: 1;
-}
-[data-theme="light"] .deck-theme-dark,
-[data-theme="dark"] .deck-theme-light {
-  display: none;
+  padding: 6px;
+  border-color: transparent;
 }

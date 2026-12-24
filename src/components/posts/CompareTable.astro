@@ -1,0 +1,28 @@
+---
+import '../../styles/post-figure.css';
+
+interface Props {
+  label: string;
+  head: [string, string, string];
+  rows: string[][];
+}
+
+const { label, head, rows } = Astro.props;
+---
+
+<div role="table" aria-label={label}>
+  <div class="compare-row is-head" role="row">
+    {head.map((h) => <span role="columnheader">{h}</span>)}
+  </div>
+  {rows.map(([name, ...cells]) => (
+    <div class="compare-row" role="row">
+      <strong role="rowheader">{name}</strong>
+      {cells.map((cell, i) => (
+        <div role="cell">
+          <span class="cell-label">{head[i + 1]}</span>
+          {cell}
+        </div>
+      ))}
+    </div>
+  ))}
+</div>

@@ -1,0 +1,173 @@
+/* 여러 페이지가 함께 쓰는 부품. 모양을 바꿀 때는 여기만 고친다. */
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.5rem;
+  margin-bottom: 1.25rem;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.breadcrumb a {
+  color: inherit;
+  text-decoration: none;
+}
+.breadcrumb a:hover {
+  color: var(--text-1);
+  text-decoration: underline;
+}
+
+.page-head {
+  margin-bottom: 3rem;
+}
+.page-head h1 {
+  margin: 0 0 0.75rem;
+}
+.page-lead {
+  max-width: var(--measure);
+  color: var(--text-2);
+}
+
+.meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 1rem;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+
+.link-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.4rem;
+  font-size: var(--fs-sm);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.55rem 1.1rem;
+  border-radius: var(--radius-sm);
+  background: var(--text-1);
+  color: var(--bg);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+.btn:hover {
+  background: var(--text-2);
+}
+
+.media {
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.media img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+.media.is-contain img {
+  object-fit: contain;
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 1rem;
+}
+.segmented button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.25rem;
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.segmented button:hover {
+  color: var(--text-1);
+}
+.segmented button[aria-pressed="true"] {
+  color: var(--text-1);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.4em;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin-block: 1.6rem;
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+.data-table th,
+.data-table td {
+  padding: 0.7rem 1rem 0.7rem 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.data-table thead th {
+  border-bottom-color: var(--border-strong);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.data-table tbody th {
+  color: var(--text-1);
+  font-weight: 600;
+}
+.data-table.is-wide {
+  min-width: 760px;
+}
+.data-table.is-numeric {
+  white-space: nowrap;
+}
+.data-table.is-numeric :is(th, td):not(:first-child) {
+  text-align: right;
+}
+@media (min-width: 641px) {
+  .data-table tbody th {
+    min-width: 7.5rem;
+  }
+}
+
+/* 옆 목차가 있는 긴 문서 */
+.with-toc {
+  min-width: 0;
+}
+.with-toc > * {
+  min-width: 0;
+}
+@media (min-width: 1100px) {
+  .with-toc {
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 1fr);
+    gap: 4rem;
+  }
+}

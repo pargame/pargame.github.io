@@ -3,6 +3,7 @@ import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import { readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { codeThemes } from './src/consts';
 
 function buildProjectRedirects() {
   const baseDir = fileURLToPath(new URL('./src/pages/projects', import.meta.url));
@@ -44,10 +45,7 @@ export default defineConfig({
   ],
   markdown: {
     shikiConfig: {
-      themes: {
-        dark: 'tokyo-night',
-        light: 'github-light'
-      },
+      themes: codeThemes,
       wrap: false
     }
   }

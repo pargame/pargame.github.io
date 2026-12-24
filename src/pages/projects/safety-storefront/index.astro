@@ -1,74 +1,22 @@
 ---
-import '../../../styles/projects/hub-design.css';
-import BaseLayout from '../../../layouts/BaseLayout.astro';
+import ProjectHub from '../../../components/projects/ProjectHub.astro';
+
+const docs = [
+  {
+    path: 'portfolio',
+    title: '산업 안전 장비 자사몰 기술 개발기',
+    summary:
+      '제품 특징을 분석해 장비를 선정하는 진단 엔진, 서버 재계산 견적과 사내 문의보드 연동, 결정적 난수 시드 기반 3D 배치와 6,484개 배치 불변식 검사, Blender 스크립트 기반 3D 자산과 공용 장면, 제품 원본 단일화 및 단방향 동기화, 린트와 링크 테스트를 거치는 배포 검증 체계를 정리했습니다.',
+  },
+];
 ---
 
-<BaseLayout
-  title="산업 안전 장비 자사몰 — 프로젝트 홈"
+<ProjectHub
+  slug="safety-storefront"
   description="산업 현장 안전 장비를 판매하는 B2B 회사의 웹사이트를 Cloudflare Workers 기반 Astro SSR 자사몰로 이전하고, 시드 기반 3D 현장 진단 시뮬레이터와 서버 재계산 견적 접수 체계를 구축한 프로젝트 홈입니다."
+  heading="산업 안전 장비 자사몰 (현장 진단 시뮬레이터)"
+  docsLead="전체 아키텍처와 주요 설계 판단, 폐기한 대안, 검증 방식 및 현재 구조의 한계를 정리한 기술 개발기입니다."
+  docs={docs}
 >
-  <div class="design-hub" style="--theme-dark-d-accent: #fb923c; --theme-light-d-accent: #c2410c">
-    <nav class="design-breadcrumb" aria-label="이동 경로">
-      <a href="/projects">Projects</a>
-      <span>/</span>
-      <span class="current">산업 안전 장비 자사몰</span>
-    </nav>
-
-    <header class="design-hero">
-      <div class="design-pills">
-        <span class="design-pill status">
-          <span class="design-dot"></span>
-          COMPLETED · LIVE
-        </span>
-        <span class="design-pill private">PRIVATE REPO</span>
-      </div>
-
-      <h1>산업 안전 장비 자사몰 (현장 진단 시뮬레이터)</h1>
-      <p class="design-desc">
-        산업 현장 안전 장비를 판매하는 B2B 기업의 웹사이트를 호스팅형 쇼핑몰 솔루션에서 Cloudflare Workers 기반 Astro SSR 자사몰로 13일간 이전하고, 이후 현장 진단과 화면 구성을 개편한 프로젝트입니다. 고객이 업종·면적·위험 유형을 선택하면 결정적 난수 시드로 생성한 3D 현장과 추천 장비, 예시 견적을 즉시 제시합니다. 추천 장비는 제품 설명에서 추출한 특징을 기준으로 선정하며, 견적 문의는 서버가 금액을 재계산해 저장한 뒤 사내 문의보드에 등록합니다. 제품 데이터는 사내 제품 앱을 단일 원본으로 두고 매분 변경 사항을 확인해 단방향으로 반영합니다. 사내 비공개 저장소이므로 소스 코드는 공개하지 않으며 기업 식별 정보는 모두 익명 처리했습니다.
-      </p>
-
-      <div class="design-tags">
-        <span>#Astro</span>
-        <span>#CloudflareWorkers</span>
-        <span>#ThreeJS</span>
-        <span>#Blender</span>
-        <span>#D1</span>
-        <span>#B2BCommerce</span>
-      </div>
-
-      <div class="design-actions">
-        <a href="/projects" class="design-btn ghost">
-          ← 프로젝트 목록
-        </a>
-      </div>
-    </header>
-
-    <section class="posts-section">
-      <div class="section-head">
-        <span class="eyebrow">DOCUMENTS IN THIS PROJECT</span>
-        <h2>프로젝트 문서</h2>
-        <p>전체 아키텍처와 주요 설계 판단, 폐기한 대안, 검증 방식 및 현재 구조의 한계를 정리한 기술 개발기입니다.</p>
-      </div>
-
-      <div class="post-cards">
-        <a href="/projects/safety-storefront/portfolio" class="post-card">
-          <div class="post-top">
-            <span class="post-type">DOC 01 · 기술 개발기</span>
-            <span class="post-arrow">→</span>
-          </div>
-          <h3>산업 안전 장비 자사몰 기술 개발기</h3>
-          <p>
-            제품 특징을 분석해 장비를 선정하는 진단 엔진, 서버 재계산 견적과 사내 문의보드 연동, 결정적 난수 시드 기반 3D 배치와 6,484개 배치 불변식 검사, Blender 스크립트 기반 3D 자산과 공용 장면, 제품 원본 단일화 및 단방향 동기화, 린트와 링크 테스트를 거치는 배포 검증 체계를 정리했습니다.
-          </p>
-          <div class="post-tags">
-            <span>#포트폴리오</span>
-            <span>#자사몰</span>
-            <span>#3D시뮬레이터</span>
-            <span>#엣지SSR</span>
-          </div>
-        </a>
-      </div>
-    </section>
-  </div>
-</BaseLayout>
+  산업 현장 안전 장비를 판매하는 B2B 기업의 웹사이트를 호스팅형 쇼핑몰 솔루션에서 Cloudflare Workers 기반 Astro SSR 자사몰로 13일간 이전하고, 이후 현장 진단과 화면 구성을 개편한 프로젝트입니다. 고객이 업종·면적·위험 유형을 선택하면 결정적 난수 시드로 생성한 3D 현장과 추천 장비, 예시 견적을 즉시 제시합니다. 추천 장비는 제품 설명에서 추출한 특징을 기준으로 선정하며, 견적 문의는 서버가 금액을 재계산해 저장한 뒤 사내 문의보드에 등록합니다. 제품 데이터는 사내 제품 앱을 단일 원본으로 두고 매분 변경 사항을 확인해 단방향으로 반영합니다. 사내 비공개 저장소이므로 소스 코드는 공개하지 않으며 기업 식별 정보는 모두 익명 처리했습니다.
+</ProjectHub>

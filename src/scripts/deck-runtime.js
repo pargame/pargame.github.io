@@ -35,8 +35,7 @@ function updateProgress() {
   const current = slides.findIndex((slide) => slide.classList.contains('active')) + 1;
   if (current < 1) return;
   document.querySelectorAll('[data-deck-progress]').forEach((el) => {
-    const text = `${current} / ${slides.length}`;
-    el.textContent = el.dataset.deckProgress === 'full' ? `Slide ${text}` : text;
+    el.textContent = `${current} / ${slides.length}`;
   });
 }
 

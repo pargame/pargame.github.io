@@ -1,0 +1,76 @@
+---
+// 프로젝트 문서 공용 틀. 이동 경로·바깥 링크·이웃 문서·목차를 여기서 만들고, 페이지는 본문만 쓴다.
+import '../../styles/projects/project-doc.css';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../Breadcrumb.astro';
+import Toc from '../Toc.astro';
+import DocLightbox from './DocLightbox.astro';
+import { projects } from '../../data/projects';
+
+interface Props {
+  slug: string;
+  path: string;
+  title: string;
+  description: string;
+  heading: string;
+  toc?: { id: string; label: string }[] | { label?: string; items: { id: string; label: string }[] }[];
+  facts?: { label?: string; value: string; note: string }[];
+}
+
+const { slug, path, title, description, heading, toc = [], facts = [] } = Astro.props;
+const project = projects.find((p) => p.slug === slug)!;
+const doc = project.docs.find((d) => d.path === path)!;
+const others = project.docs.filter((d) => d !== doc);
+const groups = toc.length && 'items' in toc[0] ? toc : toc.length ? [{ items: toc }] : [];
+const hasMedia = Astro.slots.has('media');
+---
+
+<BaseLayout title={title} description={description}>
+  <div class="doc">
+    <Breadcrumb
+      items={[
+        { label: 'Projects', href: '/projects' },
+        { label: project.title, href: `/projects/${slug}` },
+        { label: doc.type },
+      ]}
+    />
+
+    <header class="doc-head">
+      <h1>{heading}</h1>
+      <div class:list={['doc-intro', { 'has-media': hasMedia }]}>
+        <div>
+          <p><slot name="lead" /></p>
+          {(project.live || project.github || others.length > 0) && (
+            <div class="link-row">
+              {project.live && <a href={project.live} target="_blank" rel="noopener noreferrer">{project.live.startsWith('/demos/') ? '데모 열기' : '서비스 열기'}</a>}
+              {project.github && <a href={project.github} target="_blank" rel="noopener noreferrer">GitHub 저장소</a>}
+              {others.map((d) => <a href={`/projects/${slug}/${d.path}`}>{d.type}</a>)}
+            </div>
+          )}
+        </div>
+        <slot name="media" />
+      </div>
+      {facts.length > 0 && (
+        <dl class="facts">
+          {facts.map((f) => (
+            <div>
+              <dt>
+                {f.label && <span class="fact-label">{f.label}</span>}
+                {f.value}
+              </dt>
+              <dd set:html={f.note} />
+            </div>
+          ))}
+        </dl>
+      )}
+    </header>
+
+    <div class:list={{ 'with-toc': groups.length }}>
+      {groups.length > 0 && <Toc groups={groups} />}
+      <div class="doc-main">
+        <slot />
+      </div>
+    </div>
+  </div>
+  <DocLightbox />
+</BaseLayout>

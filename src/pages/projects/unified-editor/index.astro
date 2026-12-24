@@ -1,73 +1,22 @@
 ---
-import '../../../styles/projects/hub-design.css';
-import BaseLayout from '../../../layouts/BaseLayout.astro';
+import ProjectHub from '../../../components/projects/ProjectHub.astro';
+
+const docs = [
+  {
+    path: 'portfolio',
+    title: '통합 파일 에디터 기술 개발기',
+    summary:
+      '플러그인 격리와 엔진 분리, UI 스레드의 동영상 엔진 비차단 규칙, 다섯 편집기의 저장 흐름 통합과 원본 보호, 사람과 AI가 공유하는 편집 단계, 분리된 데스크톱 기반 자동화, 버전별 폴더 설치와 자동 업데이트를 정리했습니다.',
+  },
+];
 ---
 
-<BaseLayout
-  title="통합 파일 에디터 — 프로젝트 홈"
+<ProjectHub
+  slug="unified-editor"
   description="동영상·사진·문서·표·3D 모델을 한 창에서 여는 Windows 편집기입니다. 형식별 엔진을 플러그인으로 분리하고 사람과 AI 도구가 같은 편집 단계를 쓰도록 설계한 프로젝트 홈입니다."
+  heading="통합 파일 에디터"
+  docsLead="전체 아키텍처와 주요 설계 판단, 폐기한 방식, 자동 테스트 결과와 현재 한계를 정리한 기술 개발기입니다."
+  docs={docs}
 >
-  <div class="design-hub" style="--theme-dark-d-accent: #818cf8; --theme-light-d-accent: #4338ca">
-    <nav class="design-breadcrumb" aria-label="이동 경로">
-      <a href="/projects">Projects</a>
-      <span>/</span>
-      <span class="current">통합 파일 에디터</span>
-    </nav>
-
-    <header class="design-hero">
-      <div class="design-pills">
-        <span class="design-pill status">
-          <span class="design-dot"></span>
-          COMPLETED · WINDOWS APP
-        </span>
-      </div>
-
-      <h1>통합 파일 에디터</h1>
-      <p class="design-desc">
-        동영상, 사진, 문서, 표, 3D 모델을 한 창의 탭으로 열어 보고 문서·표·사진은 그 자리에서 편집해 저장하는 Windows 데스크톱 편집기입니다. C#과 WPF(.NET 10)로 구현했으며, 형식별 처리 엔진은 폴더 단위 플러그인으로 분리했습니다. 저장과 이탈 확인은 단일 흐름으로 통합했고, 사용자 화면과 AI 도구(MCP)가 동일한 편집 단계를 호출합니다. 3D 모델은 보기만 지원합니다. 회사 식별 정보는 모두 익명 처리했으며, 이 글의 "통합 파일 에디터"도 실제 제품명이 아닙니다.
-      </p>
-
-      <div class="design-tags">
-        <span>#CSharp</span>
-        <span>#WPF</span>
-        <span>#DotNet10</span>
-        <span>#MCP</span>
-        <span>#WebView2</span>
-        <span>#PluginArchitecture</span>
-      </div>
-
-      <div class="design-actions">
-        <a href="/projects" class="design-btn ghost">
-          ← 프로젝트 목록
-        </a>
-      </div>
-    </header>
-
-    <section class="posts-section">
-      <div class="section-head">
-        <span class="eyebrow">DOCUMENTS IN THIS PROJECT</span>
-        <h2>프로젝트 문서</h2>
-        <p>전체 아키텍처와 주요 설계 판단, 폐기한 방식, 자동 테스트 결과와 현재 한계를 정리한 기술 개발기입니다.</p>
-      </div>
-
-      <div class="post-cards">
-        <a href="/projects/unified-editor/portfolio" class="post-card">
-          <div class="post-top">
-            <span class="post-type">DOC 01 · 기술 개발기</span>
-            <span class="post-arrow">→</span>
-          </div>
-          <h3>통합 파일 에디터 기술 개발기</h3>
-          <p>
-            플러그인 격리와 엔진 분리, UI 스레드의 동영상 엔진 비차단 규칙, 다섯 편집기의 저장 흐름 통합과 원본 보호, 사람과 AI가 공유하는 편집 단계, 분리된 데스크톱 기반 자동화, 버전별 폴더 설치와 자동 업데이트를 정리했습니다.
-          </p>
-          <div class="post-tags">
-            <span>#포트폴리오</span>
-            <span>#플러그인</span>
-            <span>#저장흐름</span>
-            <span>#MCP</span>
-          </div>
-        </a>
-      </div>
-    </section>
-  </div>
-</BaseLayout>
+  동영상, 사진, 문서, 표, 3D 모델을 한 창의 탭으로 열어 보고 문서·표·사진은 그 자리에서 편집해 저장하는 Windows 데스크톱 편집기입니다. C#과 WPF(.NET 10)로 구현했으며, 형식별 처리 엔진은 폴더 단위 플러그인으로 분리했습니다. 저장과 이탈 확인은 단일 흐름으로 통합했고, 사용자 화면과 AI 도구(MCP)가 동일한 편집 단계를 호출합니다. 3D 모델은 보기만 지원합니다. 회사 식별 정보는 모두 익명 처리했으며, 이 글의 "통합 파일 에디터"도 실제 제품명이 아닙니다.
+</ProjectHub>

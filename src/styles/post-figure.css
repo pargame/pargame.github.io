@@ -1,0 +1,230 @@
+/* 포스트 그림의 공통 모양. 부품에는 그 그림만의 배치만 둔다. */
+.post-figure {
+  margin-block: 2.75rem;
+  font-size: var(--fs-sm);
+  line-height: 1.65;
+  color: var(--text-2);
+}
+.post-figure :is(h3, h4) {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+.post-figure h4 {
+  font-size: 1rem;
+}
+.post-figure strong {
+  font-weight: 600;
+}
+.post-figure :is(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.post-figure code {
+  font-size: max(0.75rem, 0.88em);
+  overflow-wrap: anywhere;
+}
+.fig-head {
+  margin-bottom: 1.25rem;
+}
+.fig-head p {
+  max-width: var(--measure);
+  margin-top: 0.25rem;
+  color: var(--text-3);
+}
+.fig-small {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  line-height: 1.55;
+}
+.fig-part {
+  margin-top: 2.25rem;
+}
+.fig-part > h4 {
+  margin-bottom: 0.9rem;
+}
+.fig-note {
+  max-width: var(--measure);
+  margin-top: 1.1rem;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  line-height: 1.65;
+}
+.fig-source {
+  margin-top: 0.75rem;
+}
+.fig-source summary {
+  width: fit-content;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.fig-source summary:hover {
+  color: var(--text-1);
+}
+.fig-source .table-wrap {
+  margin-block: 0.5rem 0;
+}
+
+.fig-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-bottom: 1.25rem;
+  font-size: var(--fs-xs);
+}
+.fig-legend > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.fig-key {
+  flex: none;
+  width: 0.65rem;
+  height: 0.65rem;
+  background: var(--tone, var(--data-1));
+}
+
+/* 이름 · 막대 · 값 한 줄 */
+.fig-rows {
+  display: grid;
+  gap: 0.9rem;
+}
+.fig-row {
+  display: grid;
+  grid-template-columns: var(--cols, 13.5rem minmax(0, 1fr) 6.5rem);
+  gap: 0.35rem 1.25rem;
+  align-items: center;
+}
+.fig-label {
+  min-width: 0;
+  line-height: 1.45;
+}
+.fig-label > :is(strong, span) {
+  display: block;
+}
+.fig-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+}
+.fig-value .fig-small {
+  display: inline-block;
+  min-width: 2.9rem;
+}
+.fig-group {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+.fig-bar {
+  display: flex;
+  height: 0.55rem;
+  background: var(--surface-2);
+}
+.fig-bar > * {
+  height: 100%;
+  background: var(--tone, var(--data-1));
+}
+.is-gray {
+  --tone: var(--text-3);
+}
+.is-pale {
+  --tone: color-mix(in srgb, var(--data-1) 60%, var(--bg));
+}
+.is-second {
+  --tone: var(--data-2);
+}
+.is-third {
+  --tone: var(--data-3);
+}
+
+/* 항목 · 앞 · 뒤 비교 */
+.compare-row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 0.5rem 2rem;
+  padding-block: 0.9rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.compare-row:last-child {
+  border-bottom: 0;
+}
+.compare-row > * {
+  min-width: 0;
+}
+.compare-row.is-head {
+  padding-block: 0 0.6rem;
+  border-bottom-color: var(--border-strong);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+.compare-row .cell-label {
+  display: none;
+}
+
+/* 제목과 설명이 짝인 짧은 항목들 */
+.fig-items {
+  display: grid;
+  grid-template-columns: repeat(var(--count, 3), minmax(0, 1fr));
+  gap: 1.25rem 2rem;
+}
+.fig-items > * > :is(strong, span) {
+  display: block;
+}
+
+/* 구조도 */
+.fig-node {
+  min-width: 0;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius);
+  background: var(--surface-1);
+}
+.fig-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  text-align: center;
+}
+.fig-arrow {
+  font-size: 1.1rem;
+}
+
+@media (max-width: 760px) {
+  .fig-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .fig-row > .fig-wide {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+  .compare-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .compare-row.is-head {
+    display: none;
+  }
+  .compare-row .cell-label {
+    display: block;
+    color: var(--text-3);
+    font-size: var(--fs-xs);
+  }
+  .fig-items {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.9rem;
+  }
+  .fig-link {
+    flex-direction: row;
+    gap: 0.6rem;
+    padding-block: 0.5rem;
+  }
+  .fig-arrow {
+    transform: rotate(90deg);
+  }
+}

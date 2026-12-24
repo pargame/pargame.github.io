@@ -1,0 +1,96 @@
+---
+// 긴 문서의 옆 목차. 넓은 화면에서는 옆에 붙어 있고 지금 읽는 절을 표시한다.
+interface Item {
+  id: string;
+  label: string;
+}
+interface Props {
+  groups: { label?: string; items: Item[] }[];
+  wideOnly?: boolean;
+}
+const { groups, wideOnly = false } = Astro.props;
+---
+
+<nav class:list={['toc', { 'is-wide-only': wideOnly }]} aria-label="문서 목차" data-toc>
+  <strong>목차</strong>
+  {groups.map((group) => (
+    <div class="toc-group">
+      {group.label && <span class="toc-label">{group.label}</span>}
+      {group.items.map((item) => <a href={`#${item.id}`}>{item.label}</a>)}
+    </div>
+  ))}
+</nav>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-toc]').forEach((toc) => {
+    const links = [...toc.querySelectorAll<HTMLAnchorElement>('a')];
+    const targets = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+    let current = -1;
+
+    const update = () => {
+      const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+      let next = atEnd ? targets.length - 1 : -1;
+      if (!atEnd) targets.forEach((t, i) => { if (t && t.getBoundingClientRect().top <= innerHeight * 0.3) next = i; });
+      if (next === current) return;
+      links[current]?.removeAttribute('aria-current');
+      current = next;
+      const link = links[current];
+      if (!link) return;
+      link.setAttribute('aria-current', 'location');
+      if (toc.scrollHeight > toc.clientHeight && !toc.matches(':hover')) {
+        toc.scrollTo({ top: link.offsetTop - toc.clientHeight / 2 });
+      }
+    };
+
+    addEventListener('scroll', update, { passive: true });
+    update();
+  });
+</script>
+
+<style>
+  .toc {
+    position: relative;
+    margin-bottom: 3rem;
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+  }
+  .toc-group {
+    display: grid;
+    gap: 0.55rem;
+    margin-top: 0.7rem;
+  }
+  .toc-group + .toc-group {
+    margin-top: 1.4rem;
+  }
+  .toc-label {
+    color: var(--text-1);
+  }
+  .toc a {
+    color: var(--text-3);
+    text-decoration: none;
+  }
+  .toc a:hover {
+    color: var(--text-1);
+    text-decoration: underline;
+  }
+  .toc a[aria-current] {
+    color: var(--text-1);
+    font-weight: 600;
+  }
+  @media (min-width: 1100px) {
+    .toc {
+      position: sticky;
+      top: 5.5rem;
+      align-self: start;
+      max-height: calc(100vh - 7rem);
+      margin: 0;
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+  }
+  @media (max-width: 1099px) {
+    .is-wide-only {
+      display: none;
+    }
+  }
+</style>

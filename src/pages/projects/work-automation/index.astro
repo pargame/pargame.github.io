@@ -1,76 +1,22 @@
 ---
-import '../../../styles/projects/hub-design.css';
-import BaseLayout from '../../../layouts/BaseLayout.astro';
+import ProjectHub from '../../../components/projects/ProjectHub.astro';
+
+const docs = [
+  {
+    path: 'portfolio',
+    title: '사내 업무 자동화 플랫폼 기술 개발기',
+    summary:
+      '주요 구성 요소의 설계 판단과 검증 결과를 정리했습니다. MCP 서버·채팅 업무봇·통합 웹이 공유하는 단일 도구 계층, 권한 시트 행 단위 접근 제어 모델, 자사몰 문의에서 견적서·거래명세서까지 이어지는 영업 파이프라인을 다룹니다. 단일 공개 판정 모듈을 공유하는 제품 정보 단방향 동기화, 자동 기록 중심으로 전환한 장부 처리, 내용 해시 기반 자료 정리, 프롬프트 캐싱과 도구 지연 로딩을 활용한 LLM 비용 관리, 업무봇 검수 체계, 사무실 PC에서 실행되는 통화기록 프로그램도 함께 기록했습니다.',
+  },
+];
 ---
 
-<BaseLayout
-  title="사내 업무 자동화 플랫폼 — 프로젝트 홈"
+<ProjectHub
+  slug="work-automation"
   description="직원 10명 미만 제조·판매 회사의 근태·결재·회계·영업·자료 관리 업무를 MCP 서버, 채팅 업무봇, 통합 웹이 공유하는 단일 도구 계층으로 통합한 사내 업무 자동화 플랫폼 프로젝트 홈입니다."
+  heading="사내 업무 자동화 플랫폼 (MCP · 채팅 업무봇 · 통합 웹)"
+  docsLead="시스템 아키텍처와 주요 설계 판단, 운영 중 변경된 의사결정과 근거, 검증 체계 및 현재 구조의 한계를 정리한 기술 개발기입니다."
+  docs={docs}
 >
-  <div class="design-hub" style="--theme-dark-d-accent: #34d399; --theme-light-d-accent: #047857">
-    <nav class="design-breadcrumb" aria-label="이동 경로">
-      <a href="/projects">Projects</a>
-      <span>/</span>
-      <span class="current">사내 업무 자동화</span>
-    </nav>
-
-    <header class="design-hero">
-      <div class="design-pills">
-        <span class="design-pill status">
-          <span class="design-dot"></span>
-          COMPLETED · LIVE IN-HOUSE
-        </span>
-        <span class="design-pill private">PRIVATE REPO</span>
-      </div>
-
-      <h1>사내 업무 자동화 플랫폼 (MCP · 채팅 업무봇 · 통합 웹)</h1>
-      <p class="design-desc">
-        직원 10명 미만 제조·판매 회사에 흩어져 있던 근태·결재·회계·영업·자료 관리 업무를 하나의 사내 시스템으로 통합했습니다. 초기 5일 동안 근태·결재·자료 정리·업무봇을 운영 환경에 배포했고, 이후 실사용 피드백을 반영하며 구조를 확장하고 있습니다. 단일 Cloudflare Worker가 MCP 서버(도구 97개), 채팅 업무봇(93개), 통합 웹에 같은 업무 도구 계층을 제공하며, 데이터 원본으로는 Google Workspace를 씁니다. 권한 시트의 37개 행을 따르는 접근 제어, 자사몰 견적 문의의 즉시 등록에서 견적서·거래명세서까지 이어지는 영업 파이프라인, 제품 제원표에서 자사몰로 보내는 단방향 동기화를 구축했습니다. 거래 서류의 장부 자동 기록과 운영과 같은 조건으로 묻는 업무봇 검수 체계도 갖추었습니다. 본문 수치는 2026년 12월 24일 기준이며, 사내 비공개 저장소이므로 소스 코드는 공개하지 않고 회사 식별 정보는 모두 익명화했습니다.
-      </p>
-
-      <div class="design-tags">
-        <span>#MCP</span>
-        <span>#LLMAgent</span>
-        <span>#CloudflareWorkers</span>
-        <span>#GoogleWorkspace</span>
-        <span>#AccessControl</span>
-        <span>#PromptCaching</span>
-        <span>#WorkAutomation</span>
-      </div>
-
-      <div class="design-actions">
-        <a href="/projects" class="design-btn ghost">
-          ← 프로젝트 목록
-        </a>
-      </div>
-    </header>
-
-    <section class="posts-section">
-      <div class="section-head">
-        <span class="eyebrow">DOCUMENTS IN THIS PROJECT</span>
-        <h2>프로젝트 문서</h2>
-        <p>시스템 아키텍처와 주요 설계 판단, 운영 중 변경된 의사결정과 근거, 검증 체계 및 현재 구조의 한계를 정리한 기술 개발기입니다.</p>
-      </div>
-
-      <div class="post-cards">
-        <a href="/projects/work-automation/portfolio" class="post-card">
-          <div class="post-top">
-            <span class="post-type">DOC 01 · 기술 개발기</span>
-            <span class="post-arrow">→</span>
-          </div>
-          <h3>사내 업무 자동화 플랫폼 기술 개발기</h3>
-          <p>
-            주요 구성 요소의 설계 판단과 검증 결과를 정리했습니다. MCP 서버·채팅 업무봇·통합 웹이 공유하는 단일 도구 계층, 권한 시트 행 단위 접근 제어 모델, 자사몰 문의에서 견적서·거래명세서까지 이어지는 영업 파이프라인을 다룹니다. 단일 공개 판정 모듈을 공유하는 제품 정보 단방향 동기화, 자동 기록 중심으로 전환한 장부 처리, 내용 해시 기반 자료 정리, 프롬프트 캐싱과 도구 지연 로딩을 활용한 LLM 비용 관리, 업무봇 검수 체계, 사무실 PC에서 실행되는 통화기록 프로그램도 함께 기록했습니다.
-          </p>
-          <div class="post-tags">
-            <span>#포트폴리오</span>
-            <span>#업무자동화</span>
-            <span>#MCP</span>
-            <span>#권한설계</span>
-            <span>#LLM비용</span>
-          </div>
-        </a>
-      </div>
-    </section>
-  </div>
-</BaseLayout>
+  직원 10명 미만 제조·판매 회사에 흩어져 있던 근태·결재·회계·영업·자료 관리 업무를 하나의 사내 시스템으로 통합했습니다. 초기 5일 동안 근태·결재·자료 정리·업무봇을 운영 환경에 배포했고, 이후 실사용 피드백을 반영하며 구조를 확장하고 있습니다. 단일 Cloudflare Worker가 MCP 서버(도구 97개), 채팅 업무봇(93개), 통합 웹에 같은 업무 도구 계층을 제공하며, 데이터 원본으로는 Google Workspace를 씁니다. 권한 시트의 37개 행을 따르는 접근 제어, 자사몰 견적 문의의 즉시 등록에서 견적서·거래명세서까지 이어지는 영업 파이프라인, 제품 제원표에서 자사몰로 보내는 단방향 동기화를 구축했습니다. 거래 서류의 장부 자동 기록과 운영과 같은 조건으로 묻는 업무봇 검수 체계도 갖추었습니다. 본문 수치는 2026년 12월 24일 기준이며, 사내 비공개 저장소이므로 소스 코드는 공개하지 않고 회사 식별 정보는 모두 익명화했습니다.
+</ProjectHub>

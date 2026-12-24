@@ -1,9 +1,6 @@
 ---
-import '../../../styles/projects/doc-showcase.css';
-import '../../../styles/projects/nav-breadcrumb.css';
-import BaseLayout from '../../../layouts/BaseLayout.astro';
-import DocLightbox from '../../../components/projects/DocLightbox.astro';
-import { Code } from 'astro:components';
+import ProjectDoc from '../../../components/projects/ProjectDoc.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
 
 const codePlugin = `// PluginLoadContext.cs — 의존 DLL은 플러그인마다 따로, Core만 앱과 함께 쓴다
 protected override Assembly? Load(AssemblyName name)
@@ -139,745 +136,600 @@ await Task.Run(() =>
 var doomed = folder.EndsWith(Doomed, StringComparison.Ordinal) ? folder : folder + Doomed;
 if (doomed != folder) Directory.Move(folder, doomed);
 Directory.Delete(doomed, true);`;
+
+const facts = [
+  {
+    label: '지원 형식',
+    value: '확장자 56개',
+    note: '동영상 17, 음악 8, 사진 15, 문서 10, 표 4, 3D 모델 2개 확장자를 엽니다. 편집 후 저장할 수 있는 형식은 이 가운데 일부입니다.',
+  },
+  {
+    value: '엔진 플러그인 5개',
+    note: '동영상, 사진, 문서, CSV, 엑셀 엔진을 독립 프로젝트로 분리하고, 앱 본체는 Core 인터페이스만 참조합니다.',
+  },
+  {
+    value: '저장 흐름 5개 → 1개',
+    note: '표, 글, 한글·Word, 사진, 도장 기능에 분산되어 있던 저장 및 확인 로직을 단일 파일로 통합했습니다.',
+  },
+  {
+    label: 'AI 도구',
+    value: 'MCP 19개 · 채팅 17개',
+    note: 'MCP 서버는 19개 도구를 모두 제공하고, 앱 내 채팅에서는 저장 도구 2개를 제외한 17개만 사용합니다.',
+  },
+  {
+    label: '테스트',
+    value: '105 + 21 통과 · 실패 0',
+    note: 'C# 테스트 105개와 3D 뷰어 테스트 21개를 직접 실행해 모두 통과함을 확인했습니다(2026-12-24).',
+  },
+  {
+    label: '설치 파일',
+    value: '178MB → 66KB + 본체',
+    note: '178MB 단일 실행 파일을 66KB 설치 겸 실행기와 앱 본체로 분리했습니다(변경 당시 기록 기준).',
+  },
+];
+
+const toc = [
+  { id: 'case-01', label: '플러그인과 엔진 분리' },
+  { id: 'case-02', label: 'UI 스레드 규칙' },
+  { id: 'case-03', label: '저장 흐름 통합' },
+  { id: 'case-04', label: '편집 단계 공유' },
+  { id: 'case-05', label: '분리 데스크톱 자동화' },
+  { id: 'case-06', label: '설치와 업데이트' },
+  { id: 'rules', label: '규칙과 자동 테스트' },
+  { id: 'limitations', label: '현재 한계' },
+];
 ---
 
-<BaseLayout
+<ProjectDoc
+  slug="unified-editor"
+  path="portfolio"
   title="통합 파일 에디터 — 기술 개발기"
   description="동영상·사진·문서·표·3D 모델을 한 창에서 여는 Windows 편집기의 기술 개발기입니다. 플러그인 엔진 분리, UI 스레드 규칙, 저장 흐름 통합, 사람과 AI의 편집 단계 공유, 버전별 폴더 업데이트를 정리했습니다."
+  heading="통합 파일 에디터: 엔진 분리와 단일 편집 흐름"
+  toc={toc}
+  facts={facts}
 >
-  <div class="wp-page" style="--theme-dark-wp-border: color-mix(in srgb, var(--wp-coral) 26%, var(--border)); --theme-dark-wp-coral: #818cf8; --theme-dark-wp-glow: 0 18px 44px -18px rgba(129, 140, 248, 0.34); --theme-dark-wp-peach: #f59e0b; --theme-dark-wp-surface: color-mix(in srgb, var(--surface-1) 92%, #6366f1 8%); --theme-dark-wp-surface-soft: color-mix(in srgb, var(--surface-2) 91%, #f59e0b 9%); --theme-light-wp-border: rgba(67, 56, 202, 0.2); --theme-light-wp-coral: #4338ca; --theme-light-wp-glow: 0 16px 36px -18px rgba(67, 56, 202, 0.22); --theme-light-wp-peach: #b45309; --theme-light-wp-surface: #f5f5fd; --theme-light-wp-surface-soft: #fdf7ee">
-    <nav class="wp-breadcrumb" aria-label="이동 경로">
-      <a href="/projects">Projects</a>
-      <span>/</span>
-      <a href="/projects/unified-editor">통합 파일 에디터</a>
-      <span>/</span>
-      <span class="current">기술 개발기</span>
-    </nav>
+  <Fragment slot="lead">
+    동영상·음악, 사진, PDF·한글·Word·마크다운 문서, CSV·엑셀 표, STEP 3D 모델을 한 창에서 여는 Windows 편집기입니다. 2026년 12월 14일 동영상·사진 뷰어로 시작해 23일까지 열흘 동안 문서·표·사진 편집기, 3D 뷰어, AI 연동을 순차적으로 추가했습니다. 기능이 늘어날수록 형식마다 저장, 확인, 단축키 처리가 파편화되기 쉬운 구조였기에, 이 글은 <strong>플러그인 기반 엔진 분리, UI 스레드 비차단 규칙, 저장 흐름 통합, 사람과 AI의 편집 단계 공유, 분리 데스크톱 자동화, 버전별 폴더 업데이트</strong>를 중심으로 설계 판단과 검증 결과를 기록합니다. 회사 식별 정보는 모두 익명 처리했고 제품명도 중립적으로 바꾸었습니다. 세부 구현과 코드 발췌는 각 절 하단의 접기 영역에 있습니다.
+  </Fragment>
 
-    <header class="wp-hero">
-      <div class="wp-hero-top">
-        <div class="wp-hero-copy">
-          <div class="wp-pills">
-            <span class="wp-pill status">
-              <span class="wp-dot"></span>
-              COMPLETED · WINDOWS APP
-            </span>
-            <span class="wp-pill theme-tag">DOC 01 · ENGINEERING PORTFOLIO</span>
-            <span class="wp-pill wave-tag">C# · WPF · .NET 10 · MCP</span>
+    <figure class="shot" slot="media">
+      <img
+        src="/images/projects/unified-editor/model-viewer.webp"
+        alt="편집기 3D 모델 화면. 위쪽에 사진 탭 두 개와 sample-assembly.step 탭이 있다. 왼쪽 부품 목록에 Sample assembly 아래 Base plate, Standoff, Circuit board, Controller 등 부품 17개가 있고 Controller가 선택되어 있다. 가운데에는 받침판, 기둥, 회로 판, 부품, 덮개, 다이얼이 위아래로 벌어진 분해 모습이 보이며 선택한 Controller는 파란색으로 강조되고 30 × 28 × 4 mm 크기가 표시된다. 아래쪽에 분해하기 슬라이더가 있다."
+        width="1100"
+        height="700"
+        class="zoomable-img"
+        loading="eager"
+        fetchpriority="high"
+      />
+      <figcaption>
+        <strong>3D 모델 분해</strong> — 직접 제작한 예제 STEP 조립품(부품 17개)을 열어 분해한 화면입니다. 왼쪽 부품 목록에서 선택한 부품은 화면에서 강조되며 크기가 함께 표시됩니다. 사진 탭 두 개와 3D 모델 탭이 한 창에 나란히 열려 있으며, 사용자 화면과 분리된 백그라운드 앱을 MCP 도구로 제어해 촬영했습니다.
+      </figcaption>
+    </figure>
+
+  <section id="arch">
+    <h2>전체 시스템 아키텍처</h2>
+
+    <figure class="arch-figure" aria-labelledby="archDiagramTitle">
+      <div class="arch-diagram">
+        <div id="archDiagramTitle" class="arch-row-label">입력 → 탭 → 편집기 → 저장</div>
+        <div class="arch-pipeline">
+          <div class="arch-node">
+                          <div class="node-title">사용자 화면 · AI 도구</div>
+            <ul class="node-list">
+              <li>버튼 · 단축키 · 패널</li>
+              <li>앱 안 AI 채팅</li>
+              <li>MCP 서버(외부 AI 도구)</li>
+            </ul>
           </div>
 
-          <h1>통합 파일 에디터: 엔진 분리와 단일 편집 흐름</h1>
-          <p class="wp-lead">
-            동영상·음악, 사진, PDF·한글·Word·마크다운 문서, CSV·엑셀 표, STEP 3D 모델을 한 창에서 여는 Windows 편집기입니다. 2026년 12월 14일 동영상·사진 뷰어로 시작해 23일까지 열흘 동안 문서·표·사진 편집기, 3D 뷰어, AI 연동을 순차적으로 추가했습니다. 기능이 늘어날수록 형식마다 저장, 확인, 단축키 처리가 파편화되기 쉬운 구조였기에, 이 글은 <strong>플러그인 기반 엔진 분리, UI 스레드 비차단 규칙, 저장 흐름 통합, 사람과 AI의 편집 단계 공유, 분리 데스크톱 자동화, 버전별 폴더 업데이트</strong>를 중심으로 설계 판단과 검증 결과를 기록합니다. 회사 식별 정보는 모두 익명 처리했고 제품명도 중립적으로 바꾸었습니다. 세부 구현과 코드 발췌는 각 절 하단의 접기 영역에 있습니다.
+          <div class="arch-conn" aria-hidden="true">
+            <span class="conn-fn">명령</span>
+            <span class="conn-arrow">→</span>
+          </div>
+
+          <div class="arch-node">
+                          <div class="node-title">앱 본체의 탭</div>
+            <ul class="node-list">
+              <li>파일마다 탭 하나</li>
+              <li>확장자로 엔진 선택</li>
+              <li>AI 변경은 편집본 탭</li>
+            </ul>
+          </div>
+
+          <div class="arch-conn" aria-hidden="true">
+            <span class="conn-fn">편집 단계</span>
+            <span class="conn-arrow">→</span>
+          </div>
+
+          <div class="arch-node">
+                          <div class="node-title">형식별 편집기</div>
+            <ul class="node-list">
+              <li>표 · 글 · 사진: 앱 화면</li>
+              <li>한글 · Word: 웹 편집기</li>
+              <li>묶음 적용 · 실행 취소</li>
+            </ul>
+          </div>
+
+          <div class="arch-conn" aria-hidden="true">
+            <span class="conn-fn">저장</span>
+            <span class="conn-arrow">→</span>
+          </div>
+
+          <div class="arch-node">
+                          <div class="node-title">단일 저장 흐름</div>
+            <ul class="node-list">
+              <li>이탈 전 확인</li>
+              <li>임시 파일 기록 후 교체</li>
+              <li>보존 불가 요소 고지</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="arch-row-label sub">형식 엔진 · 자동화 · 배포</div>
+        <div class="arch-bottom-grid">
+          <div class="arch-node">
+                          <div class="node-title">형식 엔진 5개</div>
+            <p class="node-desc">동영상, 사진, 문서, CSV, 엑셀 처리 엔진입니다. 폴더마다 의존 DLL을 별도로 로드합니다.</p>
+          </div>
+          <div class="arch-node">
+                          <div class="node-title">웹 화면 3개</div>
+            <p class="node-desc">한글·Word 편집기와 3D 뷰어입니다. 앱에 포함된 파일을 WebView2로 띄우고 메시지로 문서를 주고받습니다.</p>
+          </div>
+          <div class="arch-node">
+                          <div class="node-title">변환 · 인쇄</div>
+            <p class="node-desc">저장된 파일을 다른 형식으로 변환하거나 인쇄합니다. 문서 PDF는 각 페이지를 이미지로 담습니다.</p>
+          </div>
+        </div>
+        <div class="arch-bottom-grid">
+          <div class="arch-node">
+                          <div class="node-title">백그라운드 앱</div>
+            <p class="node-desc">실행 중인 앱이 없을 때 분리된 데스크톱에서 구동됩니다. 사용자 화면에는 보이지 않습니다.</p>
+          </div>
+          <div class="arch-node">
+                          <div class="node-title">앱 안 AI 채팅</div>
+            <p class="node-desc">저장 도구를 제외한 도구 목록만 사용합니다. 대화는 별도 서버를 거쳐 Claude API로 전달됩니다.</p>
+          </div>
+          <div class="arch-node">
+                          <div class="node-title">설치 겸 실행기</div>
+            <p class="node-desc">현재 버전으로 지정된 폴더의 앱을 실행합니다. 새 버전은 별도 폴더에 설치합니다.</p>
+          </div>
+        </div>
+      </div>
+      <figcaption>
+        <strong>시스템 아키텍처</strong> — 앱 본체는 탭, 저장 흐름, 화면을 담당하고 형식별 처리는 플러그인과 웹 편집기에 위임합니다. 사용자 조작과 AI 도구 요청은 서로 다른 진입점으로 들어오지만 동일한 탭과 편집기를 거치며, 파일 기록 역시 하나의 저장 흐름을 통과합니다. 도장은 원본을 덮어쓰지 않고 새 파일을 생성하며, 3D 모델은 보기 전용이어서 파일을 수정하는 경로가 없습니다.
+      </figcaption>
+    </figure>
+
+    <details class="drawer">
+      <summary>구현 디테일 보기 — 엔진 구성 · 외부 요청 · 라이선스</summary>
+      <div class="drawer-body">
+        <ul>
+          <li><strong>플러그인 5개</strong>: 동영상(libmpv), 사진(Windows 이미지 코덱), 문서(PDF·한글·Word·마크다운·텍스트), CSV, 엑셀(ClosedXML)입니다.</li>
+          <li><strong>웹 화면 3개</strong>: 한글(rhwp-studio), Word(docx-editor.dev), 3D 모델(occt-import-js·three.js)은 Windows WebView2로 구동합니다. 플러그인 DLL 대신 각 폴더의 설정 파일(<code>editor.json</code>)로 탐색하며, 편집기를 띄우지 못하면 문서 플러그인이 렌더링한 페이지 보기로 대체합니다.</li>
+          <li><strong>외부 요청 차단</strong>: 웹 화면의 모든 요청에 필터를 적용해 설정 파일에 명시된 호스트 외에는 403으로 응답합니다. 현재 허용된 대상은 한글 글꼴을 받는 CDN 한 곳뿐입니다.</li>
+          <li><strong>라이선스(저장소 표기 기준)</strong>: 저장소는 GPL-3.0입니다. libmpv 빌드는 GPL 구성 요소를 포함하며, ClosedXML·rhwp·three.js·React는 MIT, docx-editor.dev는 Apache-2.0, Markdig는 BSD-2-Clause, occt-import-js는 LGPL-2.1입니다. occt-import-js 엔진은 번들에 합치지 않고 별도 파일로 둡니다.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <section id="case-01">
+    <h2>폴더 단위 플러그인과 엔진 분리</h2>
+
+    <div class="topic">
+      <article class="topic-main">
+                  <h3>형식별 엔진 차이와 의존성 충돌</h3>
+        <p>
+          동영상, 한글 문서, 엑셀은 필요한 라이브러리와 실행 방식이 모두 다릅니다. 이를 본체에 직접 참조하면 특정 엔진의 의존 DLL 버전이 다른 엔진에 영향을 주고, 형식을 추가할 때마다 본체를 수정해야 합니다. 앱은 파일 형식을 모른 채 인터페이스에만 의존하도록 경계를 분리했습니다.
+        </p>
+        <ul class="bullets">
+          <li><strong>폴더 규칙</strong>: <code>plugins\이름\이름.dll</code> 경로를 탐색해 로드합니다. 폴더를 추가하면 기능이 붙고 제거하면 빠집니다.</li>
+          <li><strong>플러그인별 로드 컨텍스트</strong>: 의존 DLL은 플러그인마다 별도 컨텍스트로 로드하고, 인터페이스를 담은 Core 어셈블리만 앱과 공유해 타입을 일치시킵니다.</li>
+          <li><strong>실패 격리</strong>: 플러그인 로드에 실패하면 사유를 목록에 남긴 뒤 나머지 플러그인만으로 앱을 실행합니다.</li>
+        </ul>
+      </article>
+
+      <article class="topic-notes">
+        <div>
+          <span class="label">버린 대안</span>
+          <h3>모든 플러그인의 탭 간 공유</h3>
+          <p>
+            플러그인마다 인스턴스를 하나만 만들어 모든 탭이 공유하는 구조는 동영상에 맞지 않습니다. 동영상 엔진은 렌더링 대상 창과 재생 상태를 탭마다 따로 유지해야 하기 때문입니다. 탭 생성 시 동영상 엔진만 새로 만들고, 파일을 받아 결과를 반환하는 나머지 엔진은 공유합니다.
           </p>
-
-          <div class="wp-hero-actions">
-            <a href="#arch" class="wp-btn primary">시스템 구조도 ↓</a>
-            <a href="#limitations" class="wp-btn ghost">현재 한계 ↓</a>
-            <a href="/projects/unified-editor" class="wp-btn ghost">← 프로젝트 홈</a>
-          </div>
         </div>
+        <div>
+          <span class="label">감수한 점</span>
+          <h3>로드 격리의 범위</h3>
+          <p>
+            이 구조가 해결하는 범위는 의존성 충돌과 로드 실패 격리까지입니다. 플러그인은 앱과 같은 프로세스·권한으로 실행되므로 보안 격리를 제공하지 않으며, 네이티브 엔진이 비정상 종료하면 앱도 함께 종료됩니다. 3D 모델 뷰어와 웹 편집기는 이 플러그인 규칙 밖에 있어 확장 방식이 둘로 나뉜 점도 남은 비용입니다.
+          </p>
+        </div>
+      </article>
+    </div>
 
-        <figure class="media-card hero-shot">
-          <img
-            src="/images/projects/unified-editor/model-viewer.webp"
-            alt="편집기 3D 모델 화면. 위쪽에 사진 탭 두 개와 sample-assembly.step 탭이 있다. 왼쪽 부품 목록에 Sample assembly 아래 Base plate, Standoff, Circuit board, Controller 등 부품 17개가 있고 Controller가 선택되어 있다. 가운데에는 받침판, 기둥, 회로 판, 부품, 덮개, 다이얼이 위아래로 벌어진 분해 모습이 보이며 선택한 Controller는 파란색으로 강조되고 30 × 28 × 4 mm 크기가 표시된다. 아래쪽에 분해하기 슬라이더가 있다."
-            width="1100"
-            height="700"
-            class="zoomable-img"
-            loading="eager"
-            fetchpriority="high"
-          />
-          <figcaption>
-            <strong>In-App Capture · 3D 모델 분해</strong> — 직접 제작한 예제 STEP 조립품(부품 17개)을 열어 분해한 화면입니다. 왼쪽 부품 목록에서 선택한 부품은 화면에서 강조되며 크기가 함께 표시됩니다. 사진 탭 두 개와 3D 모델 탭이 한 창에 나란히 열려 있으며, 사용자 화면과 분리된 백그라운드 앱을 MCP 도구로 제어해 촬영했습니다.
-          </figcaption>
-        </figure>
+    <details class="drawer">
+      <summary>구현 디테일 보기 — 로드 컨텍스트 · 탭별 묶음 · 빌드 연결</summary>
+      <div class="drawer-body">
+        <ul>
+          <li><strong>인터페이스 13개</strong>: Core에는 재생, 사진 읽기, 문서 렌더링, 표, 글 편집, 변환 인터페이스가 정의되어 있습니다. 확장자에 맞는 첫 번째 플러그인을 동영상, 사진, 문서, 표 순서로 탐색하고, 없으면 웹 보기 화면을 찾습니다.</li>
+          <li><strong>빌드 연결</strong>: 앱 프로젝트는 플러그인을 직접 참조하지 않고 빌드 순서만 지정한 뒤 결과 파일을 <code>plugins</code> 폴더로 복사합니다. 플러그인 폴더에 프로젝트를 추가하면 함께 빌드됩니다.</li>
+          <li><strong>사전 컴파일</strong>: 릴리스 빌드에서는 플러그인만 기계어로 미리 컴파일합니다. 앱 본체까지 포함하면 시작 시간이 약 0.02초 빨라지는 대신 실행 파일이 40MB 넘게 커져 제외했습니다(변경 당시 기록 기준).</li>
+        </ul>
       </div>
-
-      <div class="wp-exec-grid" aria-label="핵심 엔지니어링 요약">
-        <div class="exec-card coral">
-          <span class="exec-k">FORMATS</span>
-          <strong class="exec-v">확장자 56개</strong>
-          <span class="exec-d">동영상 17, 음악 8, 사진 15, 문서 10, 표 4, 3D 모델 2개 확장자를 엽니다. 편집 후 저장할 수 있는 형식은 이 가운데 일부입니다.</span>
-        </div>
-        <div class="exec-card peach">
-          <span class="exec-k">PLUGINS</span>
-          <strong class="exec-v">엔진 플러그인 5개</strong>
-          <span class="exec-d">동영상, 사진, 문서, CSV, 엑셀 엔진을 독립 프로젝트로 분리하고, 앱 본체는 Core 인터페이스만 참조합니다.</span>
-        </div>
-        <div class="exec-card mint">
-          <span class="exec-k">SAVE FLOW</span>
-          <strong class="exec-v">저장 흐름 5개 → 1개</strong>
-          <span class="exec-d">표, 글, 한글·Word, 사진, 도장 기능에 분산되어 있던 저장 및 확인 로직을 단일 파일로 통합했습니다.</span>
-        </div>
-        <div class="exec-card coral">
-          <span class="exec-k">AI TOOLS</span>
-          <strong class="exec-v">MCP 19개 · 채팅 17개</strong>
-          <span class="exec-d">MCP 서버는 19개 도구를 모두 제공하고, 앱 내 채팅에서는 저장 도구 2개를 제외한 17개만 사용합니다.</span>
-        </div>
-        <div class="exec-card peach">
-          <span class="exec-k">TESTS</span>
-          <strong class="exec-v">105 + 21 통과 · 실패 0</strong>
-          <span class="exec-d">C# 테스트 105개와 3D 뷰어 테스트 21개를 직접 실행해 모두 통과함을 확인했습니다(2026-12-24).</span>
-        </div>
-        <div class="exec-card mint">
-          <span class="exec-k">INSTALLER</span>
-          <strong class="exec-v">178MB → 66KB + 본체</strong>
-          <span class="exec-d">178MB 단일 실행 파일을 66KB 설치 겸 실행기와 앱 본체로 분리했습니다(변경 당시 기록 기준).</span>
-        </div>
+      <div class="drawer-code">
+        <CodeBlock code={codePlugin} lang="csharp" />
       </div>
-    </header>
+    </details>
+  </section>
 
-    <section class="wp-section" id="arch">
-      <div class="wp-section-head">
-        <span class="wp-eyebrow">00 // SYSTEM ARCHITECTURE</span>
-        <h2>전체 시스템 아키텍처</h2>
-      </div>
+  <section id="case-02">
+    <h2>UI 스레드의 동영상 엔진 비차단 규칙</h2>
 
-      <figure class="arch-figure" aria-labelledby="archDiagramTitle">
-        <div class="arch-diagram">
-          <div id="archDiagramTitle" class="arch-row-label">EDIT FLOW (입력 → 탭 → 편집기 → 저장)</div>
-          <div class="arch-pipeline">
-            <div class="arch-node accent-coral">
-              <div class="node-tag">INPUT</div>
-              <div class="node-title">사용자 화면 · AI 도구</div>
-              <ul class="node-list">
-                <li>버튼 · 단축키 · 패널</li>
-                <li>앱 안 AI 채팅</li>
-                <li>MCP 서버(외부 AI 도구)</li>
-              </ul>
-            </div>
+    <div class="topic">
+      <article class="topic-main">
+                  <h3>창을 공유하는 두 스레드의 교착 조건</h3>
+        <p>
+          libmpv는 앱이 전달한 창 아래에 자체 스레드로 자식 창을 만들고, 이 과정에서 UI 스레드에 메시지를 보내 응답을 대기합니다. 이때 UI 스레드가 libmpv의 동기 함수를 호출한 상태라면 양쪽이 서로를 기다리며 교착에 빠집니다. 간헐적인 교착을 사후에 추적하기보다 첫 커밋부터 UI 스레드에서 블로킹 호출을 배제하는 규칙을 세웠습니다.
+        </p>
+        <ul class="bullets">
+          <li><strong>초기화와 종료</strong>: 백그라운드 스레드에서 실행합니다. 초기화 전에 전달된 파일은 경로만 보관했다가 준비가 끝나면 엽니다.</li>
+          <li><strong>명령</strong>: 열기, 탐색, 볼륨, 배속 제어는 모두 비동기 명령으로 전달합니다.</li>
+          <li><strong>상태</strong>: 재생 위치와 길이를 직접 조회하지 않습니다. 엔진이 변경 이벤트를 통지할 때마다 값을 저장해 두고, 화면은 저장된 값을 읽습니다.</li>
+        </ul>
+      </article>
 
-            <div class="arch-conn" aria-hidden="true">
-              <span class="conn-fn">명령</span>
-              <span class="conn-arrow">→</span>
-            </div>
-
-            <div class="arch-node accent-mint">
-              <div class="node-tag">SHELL</div>
-              <div class="node-title">앱 본체의 탭</div>
-              <ul class="node-list">
-                <li>파일마다 탭 하나</li>
-                <li>확장자로 엔진 선택</li>
-                <li>AI 변경은 편집본 탭</li>
-              </ul>
-            </div>
-
-            <div class="arch-conn" aria-hidden="true">
-              <span class="conn-fn">편집 단계</span>
-              <span class="conn-arrow">→</span>
-            </div>
-
-            <div class="arch-node accent-peach">
-              <div class="node-tag">EDITORS</div>
-              <div class="node-title">형식별 편집기</div>
-              <ul class="node-list">
-                <li>표 · 글 · 사진: 앱 화면</li>
-                <li>한글 · Word: 웹 편집기</li>
-                <li>묶음 적용 · 실행 취소</li>
-              </ul>
-            </div>
-
-            <div class="arch-conn" aria-hidden="true">
-              <span class="conn-fn">저장</span>
-              <span class="conn-arrow">→</span>
-            </div>
-
-            <div class="arch-node accent-coral">
-              <div class="node-tag">SAVE</div>
-              <div class="node-title">단일 저장 흐름</div>
-              <ul class="node-list">
-                <li>이탈 전 확인</li>
-                <li>임시 파일 기록 후 교체</li>
-                <li>보존 불가 요소 고지</li>
-              </ul>
-            </div>
-          </div>
-
-          <div class="arch-row-label sub">ENGINES &amp; DELIVERY (형식 엔진 · 자동화 · 배포)</div>
-          <div class="arch-bottom-grid">
-            <div class="arch-node compact accent-mint">
-              <div class="node-tag">PLUGINS</div>
-              <div class="node-title">형식 엔진 5개</div>
-              <p class="node-desc">동영상, 사진, 문서, CSV, 엑셀 처리 엔진입니다. 폴더마다 의존 DLL을 별도로 로드합니다.</p>
-            </div>
-            <div class="arch-node compact accent-peach">
-              <div class="node-tag">WEBVIEW2</div>
-              <div class="node-title">웹 화면 3개</div>
-              <p class="node-desc">한글·Word 편집기와 3D 뷰어입니다. 앱에 포함된 파일을 WebView2로 띄우고 메시지로 문서를 주고받습니다.</p>
-            </div>
-            <div class="arch-node compact accent-coral">
-              <div class="node-tag">OUTPUT</div>
-              <div class="node-title">변환 · 인쇄</div>
-              <p class="node-desc">저장된 파일을 다른 형식으로 변환하거나 인쇄합니다. 문서 PDF는 각 페이지를 이미지로 담습니다.</p>
-            </div>
-          </div>
-          <div class="arch-bottom-grid">
-            <div class="arch-node compact accent-mint">
-              <div class="node-tag">SEPARATE DESKTOP</div>
-              <div class="node-title">백그라운드 앱</div>
-              <p class="node-desc">실행 중인 앱이 없을 때 분리된 데스크톱에서 구동됩니다. 사용자 화면에는 보이지 않습니다.</p>
-            </div>
-            <div class="arch-node compact accent-peach">
-              <div class="node-tag">CHAT</div>
-              <div class="node-title">앱 안 AI 채팅</div>
-              <p class="node-desc">저장 도구를 제외한 도구 목록만 사용합니다. 대화는 별도 서버를 거쳐 Claude API로 전달됩니다.</p>
-            </div>
-            <div class="arch-node compact accent-coral">
-              <div class="node-tag">LAUNCHER</div>
-              <div class="node-title">설치 겸 실행기</div>
-              <p class="node-desc">현재 버전으로 지정된 폴더의 앱을 실행합니다. 새 버전은 별도 폴더에 설치합니다.</p>
-            </div>
-          </div>
+      <article class="topic-notes">
+        <div>
+          <span class="label">강제 방법</span>
+          <h3>동기 함수 선언의 원천 제외</h3>
+          <p>
+            주석만으로 호출을 금지하면 기능 수정 중에 동기 호출이 다시 들어올 수 있습니다. 엔진 바인딩에서 동기 명령 함수와 속성 조회 함수 선언 자체를 제외했습니다. 새 코드가 동기 호출을 쓰려면 바인딩부터 추가해야 하므로 규칙 위반이 변경 내용에 바로 드러납니다.
+          </p>
         </div>
+        <div>
+          <span class="label">감수한 점</span>
+          <h3>비동기 상태와 종료 대기의 비용</h3>
+          <p>
+            화면이 읽는 재생 위치는 마지막으로 통지받은 값이므로 엔진의 실제 상태보다 늦을 수 있습니다. 앱 종료 시에는 엔진 정리를 기다려야 해 UI 스레드가 메시지 처리를 계속하면서 대기하도록 구현했습니다. 동영상 영역은 Win32 자식 창이어서 재생 중인 영상 위에 앱 화면을 겹쳐 그릴 수 없으며, 동영상 엔진을 다루는 자동 테스트는 아직 없습니다.
+          </p>
+        </div>
+      </article>
+    </div>
+
+    <details class="drawer">
+      <summary>구현 디테일 보기 — 초기화 · 상태 구독 · 종료 대기</summary>
+      <div class="drawer-body">
+        <ul>
+          <li><strong>초기화</strong>: 창 핸들이 생성되면 <code>Task.Run</code>에서 <code>mpv_create</code>와 <code>mpv_initialize</code>를 실행합니다. 재생 위치, 길이, 일시 정지, 끝 도달 여부는 <code>mpv_observe_property</code>로 구독합니다.</li>
+          <li><strong>종료</strong>: 스레드 풀에서 이벤트 스레드를 종료하고 <code>mpv_terminate_destroy</code>를 호출합니다. UI 스레드는 <code>Dispatcher.PushFrame</code>으로 메시지를 계속 처리하면서 대기합니다.</li>
+        </ul>
+      </div>
+      <div class="drawer-code">
+        <CodeBlock code={codeMpv} lang="csharp" />
+      </div>
+    </details>
+  </section>
+
+  <section id="case-03">
+    <h2>다섯 편집기의 저장 흐름 통합과 원본 보호</h2>
+
+    <div class="topic">
+      <article class="topic-main">
+                  <h3>편집기마다 중복된 저장·확인 절차</h3>
+        <p>
+          표, 글, 한글·Word, 사진, 도장 기능을 순차적으로 붙이면서 저장 여부 확인, 저장, 수정 표시 갱신 코드가 편집기마다 중복 작성되었습니다. 한 곳을 고쳐도 나머지에 반영되지 않는 문제를 없애기 위해, 형식마다 다른 요소만 값으로 받고 공통 절차는 단일 파일에 모으는 구조로 재설계했습니다.
+        </p>
+        <ul class="bullets">
+          <li><strong>형식별 제공 항목 네 가지</strong>: 수정 여부, 저장 방식, 새 파일명 규칙, 이탈 전 확인 메시지입니다.</li>
+          <li><strong>공통 적용 동작</strong>: 저장 버튼, 단축키, 메뉴, 탭의 수정 표시, 닫기 전 확인, AI 편집본 저장이 모두 이 정의에서 나옵니다.</li>
+          <li><strong>파일 기록 방식</strong>: 문서와 표는 같은 폴더의 임시 파일에 끝까지 기록한 뒤 원본과 교체합니다. 도중에 실패하면 임시 파일만 삭제하며, 사진도 별도 코드로 같은 순서를 따릅니다.</li>
+        </ul>
+      </article>
+
+      <article class="topic-notes">
+        <div>
+          <span class="label">버린 대안</span>
+          <h3>화면의 표 데이터만 파일로 쓰는 방식</h3>
+          <p>
+            엑셀 파일을 화면에 보이는 셀 값만으로 다시 만들면 앱이 다루지 않는 서식과 다른 시트의 내용이 유실됩니다. 엑셀은 읽은 원본을 보관하고 사용자의 편집 순서를 목록으로 기록해 원본에 재적용합니다. 목록이 늘어나기만 했으면 추가된 부분만 반영하고, 실행 취소로 줄었으면 원본에서 처음부터 다시 적용합니다.
+          </p>
+        </div>
+        <div>
+          <span class="label">감수한 점</span>
+          <h3>보존 불가 요소의 사전 고지</h3>
+          <p>
+            엑셀 라이브러리가 다루지 못하는 차트, 피벗 테이블, 슬라이서 등은 저장 시 파일에서 빠집니다. 파일을 열 때 이러한 요소가 있는지 검사해, 원본에 처음 저장하기 전 그대로 덮어쓸지 다른 이름으로 저장할지 묻습니다. 손실 자체를 막지는 못하므로 원본을 잃기 전에 사용자에게 알리는 처리입니다.
+          </p>
+        </div>
+      </article>
+    </div>
+
+    <details class="drawer">
+      <summary>구현 디테일 보기 — 저장 정의 · 임시 파일 교체 · 엑셀 재적용</summary>
+      <div class="drawer-body">
+        <ul>
+          <li><strong>이탈 확인</strong>: 저장을 선택하면 저장이 완료된 뒤 닫기나 이동을 다시 실행합니다. 여러 탭을 닫다가 하나라도 취소하면 모든 탭의 "저장 안 함" 응답을 초기화하고 다음에 다시 묻습니다.</li>
+          <li><strong>엑셀 변경 비교</strong>: 이미 적용된 목록과 새 목록의 앞부분이 같으면 뒤에 추가된 변경만 반영합니다. 다르면 보관해 둔 원본 바이트에서 통합 문서를 다시 엽니다.</li>
+          <li><strong>수식 검증</strong>: 새 수식은 빈 통합 문서에서 먼저 계산해 봅니다. 계산할 수 없거나 순환 참조가 발생하는 수식은 텍스트로 입력하고 상태 줄에 알립니다.</li>
+        </ul>
+      </div>
+      <div class="drawer-code">
+        <CodeBlock code={codeSave} lang="csharp" />
+      </div>
+    </details>
+  </section>
+
+  <section id="case-04">
+    <h2>사람과 AI가 공유하는 편집 단계</h2>
+
+    <div class="topic">
+      <article class="topic-main">
+                  <h3>AI 전용 편집 경로 배제</h3>
+        <p>
+          AI 도구가 파일을 직접 수정하면 화면에 열린 내용과 어긋나고, 실행 취소와 수정 표시도 따로 구현해야 합니다. AI 요청도 사람이 쓰는 편집기를 거치도록 설계했습니다. 사진은 자르기, 색 보정, 모자이크 같은 편집 단계 한 벌을 편집 패널과 AI 도구가 함께 호출하며, 문서와 표는 형식별 편집기에 주소가 지정된 변경 목록을 전달합니다.
+        </p>
+        <ul class="bullets">
+          <li><strong>일괄 적용</strong>: 여러 변경을 한 번에 적용하며, 하나라도 잘못되면 전체를 반영하지 않습니다. 성공한 묶음은 실행 취소 한 번으로 되돌아갑니다.</li>
+          <li><strong>좌표의 유효 범위</strong>: AI가 확인한 축소 사진에 배치 번호를 붙입니다. 이후 사진을 자르거나 돌려 번호가 달라지면 이전 좌표로 들어온 요청을 거절하고 다시 확인하게 합니다.</li>
+          <li><strong>편집본 탭</strong>: 보던 탭은 유지한 채 수정 결과를 미저장 상태의 새 탭으로 엽니다.</li>
+        </ul>
+      </article>
+
+      <article class="topic-notes">
+        <div>
+          <span class="label">버린 대안</span>
+          <h3>AI의 직접 저장 허용</h3>
+          <p>
+            앱 내 채팅은 초기에 저장 도구까지 포함하고 있었습니다. 결과를 확인하기 전에 원본이 바뀔 수 있어 저장 도구를 빼고, 저장 버튼과 단축키를 대신 누르는 우회 경로도 막았습니다. 원본에 저장할지, 새 파일로 남길지, 버릴지는 사용자가 직접 결정합니다.
+          </p>
+        </div>
+        <div>
+          <span class="label">감수한 점</span>
+          <h3>외부 도구에 남긴 저장 권한</h3>
+          <p>
+            외부 AI 도구가 연결하는 MCP 서버에는 저장 도구를 유지했습니다. 창을 지켜보는 사람이 없는 상태에서도 작업을 마칠 수 있어야 하며, 이때 저장 여부 확인은 AI 도구 측 승인 절차에 맡깁니다. 앱 내 채팅의 저장 버튼 차단은 버튼 이름 목록으로 판단하므로, 저장 버튼 이름이 바뀌면 차단 목록도 함께 갱신해야 합니다.
+          </p>
+        </div>
+      </article>
+    </div>
+
+    <figure class="shot">
+        <img
+          src="/images/projects/unified-editor/photo-shared-edit.webp"
+          alt="편집기 사진 화면. 위쪽에 sample-photo.png 탭과 편집본 · sample-photo.png 탭이 있다. 가운데 산과 해를 그린 예제 그림에서 해 둘레에 빨간 네모가 있고 왼쪽 아래 표지판은 모자이크되어 있다. 오른쪽 사진 고치기 패널에는 실행 취소, 자르기, 모자이크, 흐리게, 글씨, 펜, 네모, 원, 화살표, 그림 얹기, 돌리기, 기울기, 밝기 조절이 있고, 아래쪽에 원본에 저장, 새 파일로 저장, 버리기 버튼이 있다."
+          width="1100"
+          height="700"
+          class="zoomable-img"
+          loading="lazy"
+        />
         <figcaption>
-          <strong>시스템 아키텍처</strong> — 앱 본체는 탭, 저장 흐름, 화면을 담당하고 형식별 처리는 플러그인과 웹 편집기에 위임합니다. 사용자 조작과 AI 도구 요청은 서로 다른 진입점으로 들어오지만 동일한 탭과 편집기를 거치며, 파일 기록 역시 하나의 저장 흐름을 통과합니다. 도장은 원본을 덮어쓰지 않고 새 파일을 생성하며, 3D 모델은 보기 전용이어서 파일을 수정하는 경로가 없습니다.
+          <strong>편집 단계 공유</strong> — AI 도구가 모자이크, 사각형, 색 보정을 한 묶음으로 적용한 직후 사용자가 사진 편집 패널을 연 화면입니다. 패널의 실행 취소가 AI가 만든 변경에도 그대로 이어지며, 하단에는 원본에 저장, 새 파일로 저장, 버리기 버튼이 표시됩니다. 직접 제작한 예제 이미지입니다.
         </figcaption>
       </figure>
 
-      <details class="wp-code-details">
-        <summary>구현 디테일 보기 — 엔진 구성 · 외부 요청 · 라이선스</summary>
-        <div class="detail-body">
-          <ul>
-            <li><strong>플러그인 5개</strong>: 동영상(libmpv), 사진(Windows 이미지 코덱), 문서(PDF·한글·Word·마크다운·텍스트), CSV, 엑셀(ClosedXML)입니다.</li>
-            <li><strong>웹 화면 3개</strong>: 한글(rhwp-studio), Word(docx-editor.dev), 3D 모델(occt-import-js·three.js)은 Windows WebView2로 구동합니다. 플러그인 DLL 대신 각 폴더의 설정 파일(<code>editor.json</code>)로 탐색하며, 편집기를 띄우지 못하면 문서 플러그인이 렌더링한 페이지 보기로 대체합니다.</li>
-            <li><strong>외부 요청 차단</strong>: 웹 화면의 모든 요청에 필터를 적용해 설정 파일에 명시된 호스트 외에는 403으로 응답합니다. 현재 허용된 대상은 한글 글꼴을 받는 CDN 한 곳뿐입니다.</li>
-            <li><strong>라이선스(저장소 표기 기준)</strong>: 저장소는 GPL-3.0입니다. libmpv 빌드는 GPL 구성 요소를 포함하며, ClosedXML·rhwp·three.js·React는 MIT, docx-editor.dev는 Apache-2.0, Markdig는 BSD-2-Clause, occt-import-js는 LGPL-2.1입니다. occt-import-js 엔진은 번들에 합치지 않고 별도 파일로 둡니다.</li>
-          </ul>
-        </div>
-      </details>
+    <figure class="shot">
+        <img
+          src="/images/projects/unified-editor/table-draft.webp"
+          alt="편집기 표 화면. 편집본 · sample-parts.csv 탭이 선택되어 있고 품목, 분류, 수량, 단가, 금액, 비고 열을 가진 12행 표가 보인다. 4행 비고는 수량 고침, 12행은 합계 342와 130020이다. 아래쪽 상태 줄에 CSV, UTF-8 (BOM), 쉼표, 12행 × 6열, 저장 안 함이 표시되고 원본에 저장, 새 파일로 저장, 버리기 버튼이 있다."
+          width="1100"
+          height="700"
+          class="zoomable-img"
+          loading="lazy"
+        />
+        <figcaption>
+          <strong>CSV 편집본</strong> — AI 도구가 예제 CSV의 4행을 수정하고 합계 행을 추가한 편집본입니다. 원본 탭은 왼쪽에 그대로 유지되며, 상태 줄에는 원본의 인코딩, 구분자, 저장 안 함이 표시됩니다.
+        </figcaption>
+      </figure>
 
-      <nav class="wp-toc" aria-label="문서 목차">
-        <a href="#case-01"><span>C1</span> 플러그인과 엔진 분리</a>
-        <a href="#case-02"><span>C2</span> UI 스레드 규칙</a>
-        <a href="#case-03"><span>C3</span> 저장 흐름 통합</a>
-        <a href="#case-04"><span>C4</span> 편집 단계 공유</a>
-        <a href="#case-05"><span>C5</span> 분리 데스크톱 자동화</a>
-        <a href="#case-06"><span>C6</span> 설치와 업데이트</a>
-        <a href="#rules"><span>07</span> 규칙과 자동 테스트</a>
-        <a href="#limitations"><span>08</span> 현재 한계</a>
-      </nav>
-    </section>
-
-    <section class="wp-section" id="case-01">
-      <div class="wp-section-head">
-        <span class="wp-eyebrow">CASE 01 // ENGINES AS FOLDERS</span>
-        <h2>폴더 단위 플러그인과 엔진 분리</h2>
+    <details class="drawer">
+      <summary>구현 디테일 보기 — 편집 단계 · 일괄 적용 · 배치 번호</summary>
+      <div class="drawer-body">
+        <ul>
+          <li><strong>편집 단계의 형태</strong>: <code>PhotoStep</code>은 설명, 픽셀을 받아 픽셀을 반환하는 함수, 배치 변경 여부를 담습니다. 여러 단계를 순차 적용해 결과가 나온 뒤에만 현재 사진과 편집 기록을 갱신합니다.</li>
+          <li><strong>실행 취소 용량</strong>: 버전마다 사진 전체를 보관하므로 합계가 800MiB를 넘으면 최소 3단계를 남기고 오래된 것부터 삭제합니다.</li>
+        </ul>
       </div>
+      <div class="drawer-code">
+        <CodeBlock code={codePhoto} lang="csharp" />
+      </div>
+    </details>
+  </section>
 
-      <div class="case-grid">
-        <article class="case-card intent">
-          <span class="case-badge">CONSTRAINT → DECISION</span>
-          <h3>형식별 엔진 차이와 의존성 충돌</h3>
+  <section id="case-05">
+    <h2>사용자 화면을 점유하지 않는 자동화</h2>
+
+    <div class="topic">
+      <article class="topic-main">
+                  <h3>마우스와 포커스를 뺏지 않는 제어</h3>
+        <p>
+          AI 도구가 실제 마우스와 키보드를 조작하면 그동안 사용자는 컴퓨터를 쓸 수 없습니다. 앱 내부에서 직접 버튼을 실행하고 창 화면을 이미지로 만들어 반환하게 했습니다. 실행 파일 하나가 앱이자 MCP 서버이므로 별도 연결 프로그램도 필요하지 않습니다.
+        </p>
+        <ul class="bullets">
+          <li><strong>실행 중인 앱이 있을 때</strong>: 해당 앱에 연결해 사용자가 보는 탭을 다룹니다. 도구가 실행되는 동안에는 창을 앞으로 올리거나 포커스를 옮기지 않습니다.</li>
+          <li><strong>실행 중인 앱이 없을 때</strong>: 사용자 화면과 분리된 Windows 데스크톱에 앱을 별도로 실행합니다. 대화 상자까지 모두 그 안에서만 나타납니다.</li>
+          <li><strong>자동 종료</strong>: 연결된 도구 없이 1분이 지나면 스스로 종료합니다. 저장하지 않은 내용이나 진행 중인 작업이 있으면 남겨 둡니다.</li>
+        </ul>
+      </article>
+
+      <article class="topic-notes">
+        <div>
+          <span class="label">버린 대안</span>
+          <h3>화면 밖으로 옮긴 창 방식</h3>
           <p>
-            동영상, 한글 문서, 엑셀은 필요한 라이브러리와 실행 방식이 모두 다릅니다. 이를 본체에 직접 참조하면 특정 엔진의 의존 DLL 버전이 다른 엔진에 영향을 주고, 형식을 추가할 때마다 본체를 수정해야 합니다. 앱은 파일 형식을 모른 채 인터페이스에만 의존하도록 경계를 분리했습니다.
+            처음에는 앱을 활성화하지 않고 다른 창 뒤에 띄웠고, 이어서 창을 화면 밖에 두었습니다. 두 방식 모두 사용자와 같은 데스크톱을 공유하므로 새로 뜨는 대화 상자와 포커스를 일일이 막아야 했습니다. 같은 날 분리된 데스크톱으로 전환해 실행 공간 자체를 격리했습니다.
           </p>
-          <ul class="wp-bullet-list">
-            <li><strong>폴더 규칙</strong>: <code>plugins\이름\이름.dll</code> 경로를 탐색해 로드합니다. 폴더를 추가하면 기능이 붙고 제거하면 빠집니다.</li>
-            <li><strong>플러그인별 로드 컨텍스트</strong>: 의존 DLL은 플러그인마다 별도 컨텍스트로 로드하고, 인터페이스를 담은 Core 어셈블리만 앱과 공유해 타입을 일치시킵니다.</li>
-            <li><strong>실패 격리</strong>: 플러그인 로드에 실패하면 사유를 목록에 남긴 뒤 나머지 플러그인만으로 앱을 실행합니다.</li>
-          </ul>
-        </article>
-
-        <article class="case-card troubleshoot">
-          <div class="ts-step problem">
-            <span class="ts-tag">REJECTED ALTERNATIVES</span>
-            <h3>모든 플러그인의 탭 간 공유</h3>
-            <p>
-              플러그인마다 인스턴스를 하나만 만들어 모든 탭이 공유하는 구조는 동영상에 맞지 않습니다. 동영상 엔진은 렌더링 대상 창과 재생 상태를 탭마다 따로 유지해야 하기 때문입니다. 탭 생성 시 동영상 엔진만 새로 만들고, 파일을 받아 결과를 반환하는 나머지 엔진은 공유합니다.
-            </p>
-          </div>
-          <div class="ts-step solution">
-            <span class="ts-tag">TRADE-OFF</span>
-            <h3>로드 격리의 범위</h3>
-            <p>
-              이 구조가 해결하는 범위는 의존성 충돌과 로드 실패 격리까지입니다. 플러그인은 앱과 같은 프로세스·권한으로 실행되므로 보안 격리를 제공하지 않으며, 네이티브 엔진이 비정상 종료하면 앱도 함께 종료됩니다. 3D 모델 뷰어와 웹 편집기는 이 플러그인 규칙 밖에 있어 확장 방식이 둘로 나뉜 점도 남은 비용입니다.
-            </p>
-          </div>
-        </article>
-      </div>
-
-      <details class="wp-code-details">
-        <summary>구현 디테일 보기 — 로드 컨텍스트 · 탭별 묶음 · 빌드 연결</summary>
-        <div class="detail-body">
-          <ul>
-            <li><strong>인터페이스 13개</strong>: Core에는 재생, 사진 읽기, 문서 렌더링, 표, 글 편집, 변환 인터페이스가 정의되어 있습니다. 확장자에 맞는 첫 번째 플러그인을 동영상, 사진, 문서, 표 순서로 탐색하고, 없으면 웹 보기 화면을 찾습니다.</li>
-            <li><strong>빌드 연결</strong>: 앱 프로젝트는 플러그인을 직접 참조하지 않고 빌드 순서만 지정한 뒤 결과 파일을 <code>plugins</code> 폴더로 복사합니다. 플러그인 폴더에 프로젝트를 추가하면 함께 빌드됩니다.</li>
-            <li><strong>사전 컴파일</strong>: 릴리스 빌드에서는 플러그인만 기계어로 미리 컴파일합니다. 앱 본체까지 포함하면 시작 시간이 약 0.02초 빨라지는 대신 실행 파일이 40MB 넘게 커져 제외했습니다(변경 당시 기록 기준).</li>
-          </ul>
         </div>
-        <div class="code-wrap">
-          <Code code={codePlugin} lang="csharp" theme="github-dark" />
-        </div>
-      </details>
-    </section>
-
-    <section class="wp-section" id="case-02">
-      <div class="wp-section-head">
-        <span class="wp-eyebrow">CASE 02 // NEVER WAIT ON THE UI THREAD</span>
-        <h2>UI 스레드의 동영상 엔진 비차단 규칙</h2>
-      </div>
-
-      <div class="case-grid">
-        <article class="case-card intent">
-          <span class="case-badge">CONSTRAINT → DECISION</span>
-          <h3>창을 공유하는 두 스레드의 교착 조건</h3>
+        <div>
+          <span class="label">감수한 점</span>
+          <h3>분리된 데스크톱의 별도 설정</h3>
           <p>
-            libmpv는 앱이 전달한 창 아래에 자체 스레드로 자식 창을 만들고, 이 과정에서 UI 스레드에 메시지를 보내 응답을 대기합니다. 이때 UI 스레드가 libmpv의 동기 함수를 호출한 상태라면 양쪽이 서로를 기다리며 교착에 빠집니다. 간헐적인 교착을 사후에 추적하기보다 첫 커밋부터 UI 스레드에서 블로킹 호출을 배제하는 규칙을 세웠습니다.
+            분리된 데스크톱에서는 GPU로 그린 화면이 캡처에 나타나지 않아 소프트웨어 렌더링을 사용합니다. 웹 편집기의 데이터 폴더와 파이프 이름도 사용자가 실행한 앱과 분리해, 탐색기에서 연 파일이 보이지 않는 앱으로 들어가지 않게 했습니다. 이 글의 화면 캡처는 모두 이 백그라운드 앱에서 촬영했습니다.
           </p>
-          <ul class="wp-bullet-list">
-            <li><strong>초기화와 종료</strong>: 백그라운드 스레드에서 실행합니다. 초기화 전에 전달된 파일은 경로만 보관했다가 준비가 끝나면 엽니다.</li>
-            <li><strong>명령</strong>: 열기, 탐색, 볼륨, 배속 제어는 모두 비동기 명령으로 전달합니다.</li>
-            <li><strong>상태</strong>: 재생 위치와 길이를 직접 조회하지 않습니다. 엔진이 변경 이벤트를 통지할 때마다 값을 저장해 두고, 화면은 저장된 값을 읽습니다.</li>
-          </ul>
-        </article>
-
-        <article class="case-card troubleshoot">
-          <div class="ts-step problem">
-            <span class="ts-tag">ENFORCEMENT</span>
-            <h3>동기 함수 선언의 원천 제외</h3>
-            <p>
-              주석만으로 호출을 금지하면 기능 수정 중에 동기 호출이 다시 들어올 수 있습니다. 엔진 바인딩에서 동기 명령 함수와 속성 조회 함수 선언 자체를 제외했습니다. 새 코드가 동기 호출을 쓰려면 바인딩부터 추가해야 하므로 규칙 위반이 변경 내용에 바로 드러납니다.
-            </p>
-          </div>
-          <div class="ts-step solution">
-            <span class="ts-tag">TRADE-OFF</span>
-            <h3>비동기 상태와 종료 대기의 비용</h3>
-            <p>
-              화면이 읽는 재생 위치는 마지막으로 통지받은 값이므로 엔진의 실제 상태보다 늦을 수 있습니다. 앱 종료 시에는 엔진 정리를 기다려야 해 UI 스레드가 메시지 처리를 계속하면서 대기하도록 구현했습니다. 동영상 영역은 Win32 자식 창이어서 재생 중인 영상 위에 앱 화면을 겹쳐 그릴 수 없으며, 동영상 엔진을 다루는 자동 테스트는 아직 없습니다.
-            </p>
-          </div>
-        </article>
-      </div>
-
-      <details class="wp-code-details">
-        <summary>구현 디테일 보기 — 초기화 · 상태 구독 · 종료 대기</summary>
-        <div class="detail-body">
-          <ul>
-            <li><strong>초기화</strong>: 창 핸들이 생성되면 <code>Task.Run</code>에서 <code>mpv_create</code>와 <code>mpv_initialize</code>를 실행합니다. 재생 위치, 길이, 일시 정지, 끝 도달 여부는 <code>mpv_observe_property</code>로 구독합니다.</li>
-            <li><strong>종료</strong>: 스레드 풀에서 이벤트 스레드를 종료하고 <code>mpv_terminate_destroy</code>를 호출합니다. UI 스레드는 <code>Dispatcher.PushFrame</code>으로 메시지를 계속 처리하면서 대기합니다.</li>
-          </ul>
         </div>
-        <div class="code-wrap">
-          <Code code={codeMpv} lang="csharp" theme="github-dark" />
-        </div>
-      </details>
-    </section>
+      </article>
+    </div>
 
-    <section class="wp-section" id="case-03">
-      <div class="wp-section-head">
-        <span class="wp-eyebrow">CASE 03 // ONE WAY TO SAVE</span>
-        <h2>다섯 편집기의 저장 흐름 통합과 원본 보호</h2>
+    <details class="drawer">
+      <summary>구현 디테일 보기 — 분리 데스크톱 · 파이프 연결</summary>
+      <div class="drawer-body">
+        <ul>
+          <li><strong>연결 순서</strong>: 사용자가 실행한 앱, 이미 실행 중인 백그라운드 앱, 새 백그라운드 앱 순서로 연결합니다. 파이프 접근은 같은 Windows 사용자와 로그인 세션으로 제한합니다.</li>
+          <li><strong>표준 입출력 분리</strong>: 백그라운드 앱에는 MCP 프로세스의 표준 입출력을 전달하지 않습니다. 전달하면 AI 도구의 세션이 끝나도 연결이 닫히지 않습니다.</li>
+        </ul>
       </div>
+      <div class="drawer-code">
+        <CodeBlock code={codeDesktop} lang="csharp" />
+      </div>
+    </details>
+  </section>
 
-      <div class="case-grid">
-        <article class="case-card intent">
-          <span class="case-badge">CONSTRAINT → DECISION</span>
-          <h3>편집기마다 중복된 저장·확인 절차</h3>
+  <section id="case-06">
+    <h2>경량 설치기와 버전별 폴더 업데이트</h2>
+
+    <div class="topic">
+      <article class="topic-main">
+                  <h3>첫 실행 지연과 실행 파일 자기 교체 문제</h3>
+        <p>
+          앱 전체를 묶은 178MB 단일 실행 파일은 받아서 바로 쓸 수 있었지만, 첫 실행 시 Windows 파일 검사로 5~8초 동안 아무 창도 뜨지 않았습니다. 업데이트 시에도 실행 중인 자기 파일을 바꿔야 해 별도의 보조 스크립트가 필요했습니다. 배포 파일을 작은 설치 겸 실행기로 바꾸고 앱 본체는 따로 내려받도록 분리했습니다.
+        </p>
+        <ul class="bullets">
+          <li><strong>버전별 폴더 설치</strong>: 새 버전은 버전명 폴더에 압축을 풀고, 마지막에 현재 버전을 적은 파일만 갱신합니다. 실행 중인 이전 버전은 건드리지 않습니다.</li>
+          <li><strong>고정된 실행 경로</strong>: 바로 가기, 파일 연결, AI 도구 설정은 모두 같은 실행기를 가리키며, 이 실행기가 현재 버전을 구동합니다.</li>
+          <li><strong>해시 검증</strong>: 내려받은 본체의 SHA-256 값이 릴리스에 적힌 값과 일치할 때만 압축을 풉니다. 실패하면 현재 버전을 그대로 사용합니다.</li>
+        </ul>
+      </article>
+
+      <article class="topic-notes">
+        <div>
+          <span class="label">버린 대안</span>
+          <h3>단일 실행 파일과 자기 교체 방식</h3>
           <p>
-            표, 글, 한글·Word, 사진, 도장 기능을 순차적으로 붙이면서 저장 여부 확인, 저장, 수정 표시 갱신 코드가 편집기마다 중복 작성되었습니다. 한 곳을 고쳐도 나머지에 반영되지 않는 문제를 없애기 위해, 형식마다 다른 요소만 값으로 받고 공통 절차는 단일 파일에 모으는 구조로 재설계했습니다.
+            배포 방식은 두 차례 바뀌었습니다. 처음에는 압축 파일 설치와 단일 실행 파일을 함께 두다가 압축 파일 사용자가 없어 단일 실행 파일만 남겼고, 이후 첫 실행 지연과 자기 교체 문제로 현재 방식에 이르렀습니다. 이전 버전의 업데이트 기능은 릴리스에 올린 실행 파일을 내려받아 기존 파일에 덮어쓰므로, 릴리스 실행 파일을 새 설치기로 교체해 올려 한 번의 업데이트로 새 방식으로 전환하게 했습니다.
           </p>
-          <ul class="wp-bullet-list">
-            <li><strong>형식별 제공 항목 네 가지</strong>: 수정 여부, 저장 방식, 새 파일명 규칙, 이탈 전 확인 메시지입니다.</li>
-            <li><strong>공통 적용 동작</strong>: 저장 버튼, 단축키, 메뉴, 탭의 수정 표시, 닫기 전 확인, AI 편집본 저장이 모두 이 정의에서 나옵니다.</li>
-            <li><strong>파일 기록 방식</strong>: 문서와 표는 같은 폴더의 임시 파일에 끝까지 기록한 뒤 원본과 교체합니다. 도중에 실패하면 임시 파일만 삭제하며, 사진도 별도 코드로 같은 순서를 따릅니다.</li>
-          </ul>
-        </article>
-
-        <article class="case-card troubleshoot">
-          <div class="ts-step problem">
-            <span class="ts-tag">REJECTED ALTERNATIVES</span>
-            <h3>화면의 표 데이터만 파일로 쓰는 방식</h3>
-            <p>
-              엑셀 파일을 화면에 보이는 셀 값만으로 다시 만들면 앱이 다루지 않는 서식과 다른 시트의 내용이 유실됩니다. 엑셀은 읽은 원본을 보관하고 사용자의 편집 순서를 목록으로 기록해 원본에 재적용합니다. 목록이 늘어나기만 했으면 추가된 부분만 반영하고, 실행 취소로 줄었으면 원본에서 처음부터 다시 적용합니다.
-            </p>
-          </div>
-          <div class="ts-step solution">
-            <span class="ts-tag">TRADE-OFF</span>
-            <h3>보존 불가 요소의 사전 고지</h3>
-            <p>
-              엑셀 라이브러리가 다루지 못하는 차트, 피벗 테이블, 슬라이서 등은 저장 시 파일에서 빠집니다. 파일을 열 때 이러한 요소가 있는지 검사해, 원본에 처음 저장하기 전 그대로 덮어쓸지 다른 이름으로 저장할지 묻습니다. 손실 자체를 막지는 못하므로 원본을 잃기 전에 사용자에게 알리는 처리입니다.
-            </p>
-          </div>
-        </article>
-      </div>
-
-      <details class="wp-code-details">
-        <summary>구현 디테일 보기 — 저장 정의 · 임시 파일 교체 · 엑셀 재적용</summary>
-        <div class="detail-body">
-          <ul>
-            <li><strong>이탈 확인</strong>: 저장을 선택하면 저장이 완료된 뒤 닫기나 이동을 다시 실행합니다. 여러 탭을 닫다가 하나라도 취소하면 모든 탭의 "저장 안 함" 응답을 초기화하고 다음에 다시 묻습니다.</li>
-            <li><strong>엑셀 변경 비교</strong>: 이미 적용된 목록과 새 목록의 앞부분이 같으면 뒤에 추가된 변경만 반영합니다. 다르면 보관해 둔 원본 바이트에서 통합 문서를 다시 엽니다.</li>
-            <li><strong>수식 검증</strong>: 새 수식은 빈 통합 문서에서 먼저 계산해 봅니다. 계산할 수 없거나 순환 참조가 발생하는 수식은 텍스트로 입력하고 상태 줄에 알립니다.</li>
-          </ul>
         </div>
-        <div class="code-wrap">
-          <Code code={codeSave} lang="csharp" theme="github-dark" />
+        <div>
+          <span class="label">감수한 점</span>
+          <h3>서명 없는 배포와 식별자 호환</h3>
+          <p>
+            실행 파일에 코드 서명을 하지 않아 첫 실행 시 Windows 보안 경고가 나올 수 있습니다. 해시 검증은 파일이 온전히 전달되었는지만 보장하며 배포자를 증명하지는 않습니다. 실행 파일 이름은 두 번 바뀌었지만 사용자가 지정한 기본 앱 설정은 Windows에 등록된 식별자에 묶여 있어 최초 식별자를 계속 사용하며, 설정 폴더는 새 이름으로 한 번 이전합니다.
+          </p>
         </div>
-      </details>
-    </section>
+      </article>
+    </div>
 
-    <section class="wp-section" id="case-04">
-      <div class="wp-section-head">
-        <span class="wp-eyebrow">CASE 04 // ONE SET OF EDIT STEPS</span>
-        <h2>사람과 AI가 공유하는 편집 단계</h2>
+    <details class="drawer">
+      <summary>구현 디테일 보기 — 해시 검증 · 폴더 교체 · 이전 버전 정리</summary>
+      <div class="drawer-body">
+        <ul>
+          <li><strong>중단 대비</strong>: <code>버전.tmp</code> 폴더에 압축을 모두 푼 뒤 폴더 이름을 바꾸고, 마지막에 <code>current</code> 파일을 기록합니다. 과정이 중간에 끊겨도 이전 버전이 그대로 실행됩니다.</li>
+          <li><strong>이전 버전 삭제</strong>: 삭제하기 전에 폴더 이름 변경을 먼저 시도합니다. 사용 중이면 이름이 바뀌지 않으므로 남겨 두고 다음 실행 시 다시 시도합니다.</li>
+          <li><strong>건너뛰는 조건</strong>: 업데이트 확인은 최대 3초까지만 대기합니다. 저장하지 않은 탭이 있으면 자동 업데이트를 건너뛰며, 메뉴에서 자동 확인을 끌 수 있습니다.</li>
+        </ul>
       </div>
-
-      <div class="case-grid">
-        <article class="case-card intent">
-          <span class="case-badge">CONSTRAINT → DECISION</span>
-          <h3>AI 전용 편집 경로 배제</h3>
-          <p>
-            AI 도구가 파일을 직접 수정하면 화면에 열린 내용과 어긋나고, 실행 취소와 수정 표시도 따로 구현해야 합니다. AI 요청도 사람이 쓰는 편집기를 거치도록 설계했습니다. 사진은 자르기, 색 보정, 모자이크 같은 편집 단계 한 벌을 편집 패널과 AI 도구가 함께 호출하며, 문서와 표는 형식별 편집기에 주소가 지정된 변경 목록을 전달합니다.
-          </p>
-          <ul class="wp-bullet-list">
-            <li><strong>일괄 적용</strong>: 여러 변경을 한 번에 적용하며, 하나라도 잘못되면 전체를 반영하지 않습니다. 성공한 묶음은 실행 취소 한 번으로 되돌아갑니다.</li>
-            <li><strong>좌표의 유효 범위</strong>: AI가 확인한 축소 사진에 배치 번호를 붙입니다. 이후 사진을 자르거나 돌려 번호가 달라지면 이전 좌표로 들어온 요청을 거절하고 다시 확인하게 합니다.</li>
-            <li><strong>편집본 탭</strong>: 보던 탭은 유지한 채 수정 결과를 미저장 상태의 새 탭으로 엽니다.</li>
-          </ul>
-        </article>
-
-        <article class="case-card troubleshoot">
-          <div class="ts-step problem">
-            <span class="ts-tag">REJECTED ALTERNATIVES</span>
-            <h3>AI의 직접 저장 허용</h3>
-            <p>
-              앱 내 채팅은 초기에 저장 도구까지 포함하고 있었습니다. 결과를 확인하기 전에 원본이 바뀔 수 있어 저장 도구를 빼고, 저장 버튼과 단축키를 대신 누르는 우회 경로도 막았습니다. 원본에 저장할지, 새 파일로 남길지, 버릴지는 사용자가 직접 결정합니다.
-            </p>
-          </div>
-          <div class="ts-step solution">
-            <span class="ts-tag">TRADE-OFF</span>
-            <h3>외부 도구에 남긴 저장 권한</h3>
-            <p>
-              외부 AI 도구가 연결하는 MCP 서버에는 저장 도구를 유지했습니다. 창을 지켜보는 사람이 없는 상태에서도 작업을 마칠 수 있어야 하며, 이때 저장 여부 확인은 AI 도구 측 승인 절차에 맡깁니다. 앱 내 채팅의 저장 버튼 차단은 버튼 이름 목록으로 판단하므로, 저장 버튼 이름이 바뀌면 차단 목록도 함께 갱신해야 합니다.
-            </p>
-          </div>
-        </article>
+      <div class="drawer-code">
+        <CodeBlock code={codeUpdate} lang="csharp" />
       </div>
+    </details>
+  </section>
 
-      <figure class="media-card case-shot">
-          <img
-            src="/images/projects/unified-editor/photo-shared-edit.webp"
-            alt="편집기 사진 화면. 위쪽에 sample-photo.png 탭과 편집본 · sample-photo.png 탭이 있다. 가운데 산과 해를 그린 예제 그림에서 해 둘레에 빨간 네모가 있고 왼쪽 아래 표지판은 모자이크되어 있다. 오른쪽 사진 고치기 패널에는 실행 취소, 자르기, 모자이크, 흐리게, 글씨, 펜, 네모, 원, 화살표, 그림 얹기, 돌리기, 기울기, 밝기 조절이 있고, 아래쪽에 원본에 저장, 새 파일로 저장, 버리기 버튼이 있다."
-            width="1100"
-            height="700"
-            class="zoomable-img"
-            loading="lazy"
-          />
-          <figcaption>
-            <strong>In-App Capture · 편집 단계 공유</strong> — AI 도구가 모자이크, 사각형, 색 보정을 한 묶음으로 적용한 직후 사용자가 사진 편집 패널을 연 화면입니다. 패널의 실행 취소가 AI가 만든 변경에도 그대로 이어지며, 하단에는 원본에 저장, 새 파일로 저장, 버리기 버튼이 표시됩니다. 직접 제작한 예제 이미지입니다.
-          </figcaption>
-        </figure>
+  <section id="rules">
+    <h2>단일 경로 규칙과 자동 테스트</h2>
+    <p class="section-lead">
+      기능이 빠르게 늘어나는 동안 같은 일을 두 곳에서 처리하지 않도록 규칙을 문서로 정했습니다. 일부는 자동 테스트나 코드 구조로 강제하고, 나머지는 문서 규칙으로 유지합니다. 테스트 프로그램은 외부 테스트 도구 없이 실행되는 콘솔 프로그램입니다.
+    </p>
 
-      <figure class="media-card case-shot">
-          <img
-            src="/images/projects/unified-editor/table-draft.webp"
-            alt="편집기 표 화면. 편집본 · sample-parts.csv 탭이 선택되어 있고 품목, 분류, 수량, 단가, 금액, 비고 열을 가진 12행 표가 보인다. 4행 비고는 수량 고침, 12행은 합계 342와 130020이다. 아래쪽 상태 줄에 CSV, UTF-8 (BOM), 쉼표, 12행 × 6열, 저장 안 함이 표시되고 원본에 저장, 새 파일로 저장, 버리기 버튼이 있다."
-            width="1100"
-            height="700"
-            class="zoomable-img"
-            loading="lazy"
-          />
-          <figcaption>
-            <strong>In-App Capture · CSV 편집본</strong> — AI 도구가 예제 CSV의 4행을 수정하고 합계 행을 추가한 편집본입니다. 원본 탭은 왼쪽에 그대로 유지되며, 상태 줄에는 원본의 인코딩, 구분자, 저장 안 함이 표시됩니다.
-          </figcaption>
-        </figure>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">영역</th>
+            <th scope="col">규칙</th>
+            <th scope="col">유지 방법</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">저장</th>
+            <td>수정 여부, 저장, 닫기 전 확인, 편집본, AI 저장은 단일 저장 흐름을 거칩니다.</td>
+            <td>공통 구조</td>
+          </tr>
+          <tr>
+            <th scope="row">창과 대화 상자</th>
+            <td>모든 보조 창은 공통 기반 창을 상속하고, Windows 대화 상자는 정해진 폴더에서만 호출합니다.</td>
+            <td>자동 테스트</td>
+          </tr>
+          <tr>
+            <th scope="row">동영상 엔진</th>
+            <td>UI 스레드에서 동영상 엔진의 응답을 기다리지 않습니다.</td>
+            <td>동기 함수 선언 제외</td>
+          </tr>
+          <tr>
+            <th scope="row">조합 키</th>
+            <td>입력된 조합 키는 앱의 공용 진입점으로만 읽어 AI가 보낸 단축키도 같은 경로를 거칩니다.</td>
+            <td>문서 규칙</td>
+          </tr>
+          <tr>
+            <th scope="row">파일 입출력</th>
+            <td>다른 프로그램이 열어 둔 파일도 읽는 함수와 임시 파일을 거쳐 기록하는 함수를 공용으로 사용합니다.</td>
+            <td>문서 규칙</td>
+          </tr>
+          <tr>
+            <th scope="row">화면 색</th>
+            <td>색상은 테마 파일 한 곳에서만 정의하고 화면에는 직접 적지 않습니다.</td>
+            <td>문서 규칙</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
 
-      <details class="wp-code-details">
-        <summary>구현 디테일 보기 — 편집 단계 · 일괄 적용 · 배치 번호</summary>
-        <div class="detail-body">
-          <ul>
-            <li><strong>편집 단계의 형태</strong>: <code>PhotoStep</code>은 설명, 픽셀을 받아 픽셀을 반환하는 함수, 배치 변경 여부를 담습니다. 여러 단계를 순차 적용해 결과가 나온 뒤에만 현재 사진과 편집 기록을 갱신합니다.</li>
-            <li><strong>실행 취소 용량</strong>: 버전마다 사진 전체를 보관하므로 합계가 800MiB를 넘으면 최소 3단계를 남기고 오래된 것부터 삭제합니다.</li>
-          </ul>
-        </div>
-        <div class="code-wrap">
-          <Code code={codePhoto} lang="csharp" theme="github-dark" />
-        </div>
-      </details>
-    </section>
+  <section id="limitations">
+    <h2>현재 한계</h2>
 
-    <section class="wp-section" id="case-05">
-      <div class="wp-section-head">
-        <span class="wp-eyebrow">CASE 05 // AUTOMATION ON ITS OWN DESKTOP</span>
-        <h2>사용자 화면을 점유하지 않는 자동화</h2>
-      </div>
+    <div class="cols">
+      <article>
+                  <h3>엑셀 요소의 손실</h3>
+        <p>
+          차트, 피벗 테이블, 슬라이서, 양식 컨트롤 등은 저장 시 제외되며 저장 전에 알리는 데 그칩니다. 필터, 틀 고정, 차트 생성은 지원하지 않습니다.
+        </p>
+      </article>
 
-      <div class="case-grid">
-        <article class="case-card intent">
-          <span class="case-badge">CONSTRAINT → DECISION</span>
-          <h3>마우스와 포커스를 뺏지 않는 제어</h3>
-          <p>
-            AI 도구가 실제 마우스와 키보드를 조작하면 그동안 사용자는 컴퓨터를 쓸 수 없습니다. 앱 내부에서 직접 버튼을 실행하고 창 화면을 이미지로 만들어 반환하게 했습니다. 실행 파일 하나가 앱이자 MCP 서버이므로 별도 연결 프로그램도 필요하지 않습니다.
-          </p>
-          <ul class="wp-bullet-list">
-            <li><strong>실행 중인 앱이 있을 때</strong>: 해당 앱에 연결해 사용자가 보는 탭을 다룹니다. 도구가 실행되는 동안에는 창을 앞으로 올리거나 포커스를 옮기지 않습니다.</li>
-            <li><strong>실행 중인 앱이 없을 때</strong>: 사용자 화면과 분리된 Windows 데스크톱에 앱을 별도로 실행합니다. 대화 상자까지 모두 그 안에서만 나타납니다.</li>
-            <li><strong>자동 종료</strong>: 연결된 도구 없이 1분이 지나면 스스로 종료합니다. 저장하지 않은 내용이나 진행 중인 작업이 있으면 남겨 둡니다.</li>
-          </ul>
-        </article>
+      <article>
+                  <h3>구형 Office 형식의 외부 의존</h3>
+        <p>
+          구형 형식인 .doc와 .xls는 직접 읽지 않고 PC에 설치된 Word와 Excel로 변환해 엽니다. 해당 프로그램이 없으면 열 수 없으며 원래 형식으로 다시 저장할 수도 없습니다.
+        </p>
+      </article>
 
-        <article class="case-card troubleshoot">
-          <div class="ts-step problem">
-            <span class="ts-tag">REJECTED ALTERNATIVES</span>
-            <h3>화면 밖으로 옮긴 창 방식</h3>
-            <p>
-              처음에는 앱을 활성화하지 않고 다른 창 뒤에 띄웠고, 이어서 창을 화면 밖에 두었습니다. 두 방식 모두 사용자와 같은 데스크톱을 공유하므로 새로 뜨는 대화 상자와 포커스를 일일이 막아야 했습니다. 같은 날 분리된 데스크톱으로 전환해 실행 공간 자체를 격리했습니다.
-            </p>
-          </div>
-          <div class="ts-step solution">
-            <span class="ts-tag">TRADE-OFF</span>
-            <h3>분리된 데스크톱의 별도 설정</h3>
-            <p>
-              분리된 데스크톱에서는 GPU로 그린 화면이 캡처에 나타나지 않아 소프트웨어 렌더링을 사용합니다. 웹 편집기의 데이터 폴더와 파이프 이름도 사용자가 실행한 앱과 분리해, 탐색기에서 연 파일이 보이지 않는 앱으로 들어가지 않게 했습니다. 이 글의 화면 캡처는 모두 이 백그라운드 앱에서 촬영했습니다.
-            </p>
-          </div>
-        </article>
-      </div>
+      <article>
+                  <h3>이미지 기반 PDF 생성</h3>
+        <p>
+          문서를 PDF로 저장하거나 도장을 찍으면 페이지 전체가 이미지로 들어갑니다. 모양은 유지되지만 텍스트를 선택하거나 검색할 수 없습니다.
+        </p>
+      </article>
 
-      <details class="wp-code-details">
-        <summary>구현 디테일 보기 — 분리 데스크톱 · 파이프 연결</summary>
-        <div class="detail-body">
-          <ul>
-            <li><strong>연결 순서</strong>: 사용자가 실행한 앱, 이미 실행 중인 백그라운드 앱, 새 백그라운드 앱 순서로 연결합니다. 파이프 접근은 같은 Windows 사용자와 로그인 세션으로 제한합니다.</li>
-            <li><strong>표준 입출력 분리</strong>: 백그라운드 앱에는 MCP 프로세스의 표준 입출력을 전달하지 않습니다. 전달하면 AI 도구의 세션이 끝나도 연결이 닫히지 않습니다.</li>
-          </ul>
-        </div>
-        <div class="code-wrap">
-          <Code code={codeDesktop} lang="csharp" theme="github-dark" />
-        </div>
-      </details>
-    </section>
+      <article>
+                  <h3>자동 테스트의 범위 한계</h3>
+        <p>
+          자동 테스트는 표, 문서, 사진, 인쇄, 대화 상자, 3D 모델 로드를 다룹니다. 동영상 재생, 웹 편집기의 실제 편집, 업데이트 전체 과정은 시험판을 직접 실행해 확인하며, 커밋마다 테스트를 실행하는 CI도 없습니다.
+        </p>
+      </article>
 
-    <section class="wp-section" id="case-06">
-      <div class="wp-section-head">
-        <span class="wp-eyebrow">CASE 06 // INSTALL SIDE BY SIDE</span>
-        <h2>경량 설치기와 버전별 폴더 업데이트</h2>
-      </div>
+      <article>
+                  <h3>고정되지 않은 동영상 엔진 버전</h3>
+        <p>
+          한글 편집기와 변환 도구는 버전과 해시를 고정해 내려받지만, libmpv는 처음 빌드하는 시점의 최신 빌드를 받습니다. 같은 커밋이라도 빌드 시점에 따라 동영상 엔진이 달라질 수 있습니다.
+        </p>
+      </article>
 
-      <div class="case-grid">
-        <article class="case-card intent">
-          <span class="case-badge">CONSTRAINT → DECISION</span>
-          <h3>첫 실행 지연과 실행 파일 자기 교체 문제</h3>
-          <p>
-            앱 전체를 묶은 178MB 단일 실행 파일은 받아서 바로 쓸 수 있었지만, 첫 실행 시 Windows 파일 검사로 5~8초 동안 아무 창도 뜨지 않았습니다. 업데이트 시에도 실행 중인 자기 파일을 바꿔야 해 별도의 보조 스크립트가 필요했습니다. 배포 파일을 작은 설치 겸 실행기로 바꾸고 앱 본체는 따로 내려받도록 분리했습니다.
-          </p>
-          <ul class="wp-bullet-list">
-            <li><strong>버전별 폴더 설치</strong>: 새 버전은 버전명 폴더에 압축을 풀고, 마지막에 현재 버전을 적은 파일만 갱신합니다. 실행 중인 이전 버전은 건드리지 않습니다.</li>
-            <li><strong>고정된 실행 경로</strong>: 바로 가기, 파일 연결, AI 도구 설정은 모두 같은 실행기를 가리키며, 이 실행기가 현재 버전을 구동합니다.</li>
-            <li><strong>해시 검증</strong>: 내려받은 본체의 SHA-256 값이 릴리스에 적힌 값과 일치할 때만 압축을 풉니다. 실패하면 현재 버전을 그대로 사용합니다.</li>
-          </ul>
-        </article>
-
-        <article class="case-card troubleshoot">
-          <div class="ts-step problem">
-            <span class="ts-tag">REJECTED ALTERNATIVES</span>
-            <h3>단일 실행 파일과 자기 교체 방식</h3>
-            <p>
-              배포 방식은 두 차례 바뀌었습니다. 처음에는 압축 파일 설치와 단일 실행 파일을 함께 두다가 압축 파일 사용자가 없어 단일 실행 파일만 남겼고, 이후 첫 실행 지연과 자기 교체 문제로 현재 방식에 이르렀습니다. 이전 버전의 업데이트 기능은 릴리스에 올린 실행 파일을 내려받아 기존 파일에 덮어쓰므로, 릴리스 실행 파일을 새 설치기로 교체해 올려 한 번의 업데이트로 새 방식으로 전환하게 했습니다.
-            </p>
-          </div>
-          <div class="ts-step solution">
-            <span class="ts-tag">TRADE-OFF</span>
-            <h3>서명 없는 배포와 식별자 호환</h3>
-            <p>
-              실행 파일에 코드 서명을 하지 않아 첫 실행 시 Windows 보안 경고가 나올 수 있습니다. 해시 검증은 파일이 온전히 전달되었는지만 보장하며 배포자를 증명하지는 않습니다. 실행 파일 이름은 두 번 바뀌었지만 사용자가 지정한 기본 앱 설정은 Windows에 등록된 식별자에 묶여 있어 최초 식별자를 계속 사용하며, 설정 폴더는 새 이름으로 한 번 이전합니다.
-            </p>
-          </div>
-        </article>
-      </div>
-
-      <details class="wp-code-details">
-        <summary>구현 디테일 보기 — 해시 검증 · 폴더 교체 · 이전 버전 정리</summary>
-        <div class="detail-body">
-          <ul>
-            <li><strong>중단 대비</strong>: <code>버전.tmp</code> 폴더에 압축을 모두 푼 뒤 폴더 이름을 바꾸고, 마지막에 <code>current</code> 파일을 기록합니다. 과정이 중간에 끊겨도 이전 버전이 그대로 실행됩니다.</li>
-            <li><strong>이전 버전 삭제</strong>: 삭제하기 전에 폴더 이름 변경을 먼저 시도합니다. 사용 중이면 이름이 바뀌지 않으므로 남겨 두고 다음 실행 시 다시 시도합니다.</li>
-            <li><strong>건너뛰는 조건</strong>: 업데이트 확인은 최대 3초까지만 대기합니다. 저장하지 않은 탭이 있으면 자동 업데이트를 건너뛰며, 메뉴에서 자동 확인을 끌 수 있습니다.</li>
-          </ul>
-        </div>
-        <div class="code-wrap">
-          <Code code={codeUpdate} lang="csharp" theme="github-dark" />
-        </div>
-      </details>
-    </section>
-
-    <section class="wp-section" id="rules">
-      <div class="wp-section-head">
-        <span class="wp-eyebrow">07 // RULES &amp; TESTS</span>
-        <h2>단일 경로 규칙과 자동 테스트</h2>
-      </div>
-      <p class="wp-section-lead">
-        기능이 빠르게 늘어나는 동안 같은 일을 두 곳에서 처리하지 않도록 규칙을 문서로 정했습니다. 일부는 자동 테스트나 코드 구조로 강제하고, 나머지는 문서 규칙으로 유지합니다. 테스트 프로그램은 외부 테스트 도구 없이 실행되는 콘솔 프로그램입니다.
-      </p>
-
-      <div class="rule-table-wrap">
-        <table class="rule-table">
-          <thead>
-            <tr>
-              <th scope="col">영역</th>
-              <th scope="col">규칙</th>
-              <th scope="col">유지 방법</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">저장</th>
-              <td>수정 여부, 저장, 닫기 전 확인, 편집본, AI 저장은 단일 저장 흐름을 거칩니다.</td>
-              <td>공통 구조</td>
-            </tr>
-            <tr>
-              <th scope="row">창과 대화 상자</th>
-              <td>모든 보조 창은 공통 기반 창을 상속하고, Windows 대화 상자는 정해진 폴더에서만 호출합니다.</td>
-              <td>자동 테스트</td>
-            </tr>
-            <tr>
-              <th scope="row">동영상 엔진</th>
-              <td>UI 스레드에서 동영상 엔진의 응답을 기다리지 않습니다.</td>
-              <td>동기 함수 선언 제외</td>
-            </tr>
-            <tr>
-              <th scope="row">조합 키</th>
-              <td>입력된 조합 키는 앱의 공용 진입점으로만 읽어 AI가 보낸 단축키도 같은 경로를 거칩니다.</td>
-              <td>문서 규칙</td>
-            </tr>
-            <tr>
-              <th scope="row">파일 입출력</th>
-              <td>다른 프로그램이 열어 둔 파일도 읽는 함수와 임시 파일을 거쳐 기록하는 함수를 공용으로 사용합니다.</td>
-              <td>문서 규칙</td>
-            </tr>
-            <tr>
-              <th scope="row">화면 색</th>
-              <td>색상은 테마 파일 한 곳에서만 정의하고 화면에는 직접 적지 않습니다.</td>
-              <td>문서 규칙</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="wp-section" id="limitations">
-      <div class="wp-section-head">
-        <span class="wp-eyebrow">08 // KNOWN LIMITATIONS</span>
-        <h2>현재 한계</h2>
-      </div>
-
-      <div class="limit-grid">
-        <article class="limit-card">
-          <div class="limit-head"><span class="limit-tag">DATA LOSS</span></div>
-          <h3>엑셀 요소의 손실</h3>
-          <p>
-            차트, 피벗 테이블, 슬라이서, 양식 컨트롤 등은 저장 시 제외되며 저장 전에 알리는 데 그칩니다. 필터, 틀 고정, 차트 생성은 지원하지 않습니다.
-          </p>
-        </article>
-
-        <article class="limit-card">
-          <div class="limit-head"><span class="limit-tag">LEGACY OFFICE</span></div>
-          <h3>구형 Office 형식의 외부 의존</h3>
-          <p>
-            구형 형식인 .doc와 .xls는 직접 읽지 않고 PC에 설치된 Word와 Excel로 변환해 엽니다. 해당 프로그램이 없으면 열 수 없으며 원래 형식으로 다시 저장할 수도 없습니다.
-          </p>
-        </article>
-
-        <article class="limit-card">
-          <div class="limit-head"><span class="limit-tag">RASTER PDF</span></div>
-          <h3>이미지 기반 PDF 생성</h3>
-          <p>
-            문서를 PDF로 저장하거나 도장을 찍으면 페이지 전체가 이미지로 들어갑니다. 모양은 유지되지만 텍스트를 선택하거나 검색할 수 없습니다.
-          </p>
-        </article>
-
-        <article class="limit-card">
-          <div class="limit-head"><span class="limit-tag">TEST GAPS</span></div>
-          <h3>자동 테스트의 범위 한계</h3>
-          <p>
-            자동 테스트는 표, 문서, 사진, 인쇄, 대화 상자, 3D 모델 로드를 다룹니다. 동영상 재생, 웹 편집기의 실제 편집, 업데이트 전체 과정은 시험판을 직접 실행해 확인하며, 커밋마다 테스트를 실행하는 CI도 없습니다.
-          </p>
-        </article>
-
-        <article class="limit-card">
-          <div class="limit-head"><span class="limit-tag">UNPINNED ENGINE</span></div>
-          <h3>고정되지 않은 동영상 엔진 버전</h3>
-          <p>
-            한글 편집기와 변환 도구는 버전과 해시를 고정해 내려받지만, libmpv는 처음 빌드하는 시점의 최신 빌드를 받습니다. 같은 커밋이라도 빌드 시점에 따라 동영상 엔진이 달라질 수 있습니다.
-          </p>
-        </article>
-
-        <article class="limit-card">
-          <div class="limit-head"><span class="limit-tag">WINDOWS ONLY</span></div>
-          <h3>Windows 전용 아키텍처</h3>
-          <p>
-            WPF, Win32 자식 창, WebView2, Windows 이미지·PDF 엔진에 의존하므로 Windows 10·11 64비트에서만 실행됩니다. WebP·HEIC·AVIF 사진은 Microsoft Store의 이미지 확장이 설치되어 있어야 열립니다.
-          </p>
-        </article>
-      </div>
-
-      <footer class="wp-bottom-nav">
-        <a href="/projects/unified-editor" class="wp-btn ghost">← 프로젝트 홈</a>
-        <div class="wp-bottom-right">
-          <a href="#arch" class="wp-btn primary">구조도로 돌아가기 ↑</a>
-        </div>
-      </footer>
-    </section>
-  </div>
-
-  <DocLightbox />
-</BaseLayout>
-
-<style>
-  @media (min-width: 901px) {
-    .wp-exec-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-  .rule-table-wrap {
-    overflow-x: auto;
-    border: 1px solid var(--wp-border);
-    border-radius: 16px;
-    background: var(--surface-1);
-  }
-  .rule-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.86rem;
-    line-height: 1.6;
-  }
-  .rule-table th,
-  .rule-table td {
-    padding: 0.75rem 1rem;
-    text-align: left;
-    vertical-align: top;
-    border-bottom: 1px solid var(--border-subtle);
-  }
-  .rule-table thead th {
-    font-size: 0.74rem;
-    color: var(--text-3);
-    background: var(--wp-surface);
-  }
-  .rule-table tbody th {
-    white-space: nowrap;
-    color: var(--wp-peach);
-    font-weight: 700;
-  }
-  .rule-table td {
-    color: var(--text-2);
-  }
-  .rule-table td:last-child {
-    white-space: nowrap;
-  }
-  .rule-table tbody tr:last-child > * {
-    border-bottom: none;
-  }
-  @media (max-width: 640px) {
-    .rule-table th,
-    .rule-table td {
-      padding: 0.6rem 0.7rem;
-    }
-    .rule-table tbody th,
-    .rule-table td:last-child {
-      white-space: normal;
-      word-break: keep-all;
-      min-width: 4.2rem;
-    }
-  }
-</style>
+      <article>
+                  <h3>Windows 전용 아키텍처</h3>
+        <p>
+          WPF, Win32 자식 창, WebView2, Windows 이미지·PDF 엔진에 의존하므로 Windows 10·11 64비트에서만 실행됩니다. WebP·HEIC·AVIF 사진은 Microsoft Store의 이미지 확장이 설치되어 있어야 열립니다.
+        </p>
+      </article>
+    </div>
+  </section>
+</ProjectDoc>

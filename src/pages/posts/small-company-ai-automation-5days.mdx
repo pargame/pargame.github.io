@@ -22,10 +22,10 @@ import WorkDayOneChart from '../../components/posts/WorkDayOneChart.astro';
 
 <KpiCards
   items={[
-    { label: '구축 기간', value: '5일', sub: '12월 7일 착수 · 11일 실사용 개시', accent: 'cyan' },
-    { label: '옛 자료 정리', value: '6,795건 이관', sub: '12,485건 전수 조사 · 중복 2,414건 제거', accent: 'violet' },
-    { label: '도입 첫날 사용', value: '6 / 7명', sub: '업무봇 6명(질문 89건) · 웹 출근 6명', accent: 'green' },
-    { label: '새로 산 서버', value: '0대', sub: '월 약 7천 원 클라우드 기반 운영', accent: 'amber' },
+    { label: '구축 기간', value: '5일', sub: '12월 7일 착수 · 11일 실사용 개시' },
+    { label: '옛 자료 정리', value: '6,795건 이관', sub: '12,485건 전수 조사 · 중복 2,414건 제거' },
+    { label: '도입 첫날 사용', value: '6 / 7명', sub: '업무봇 6명(질문 89건) · 웹 출근 6명' },
+    { label: '새로 산 서버', value: '0대', sub: '월 약 7천 원 클라우드 기반 운영' },
   ]}
 />
 
@@ -38,7 +38,7 @@ import WorkDayOneChart from '../../components/posts/WorkDayOneChart.astro';
 가장 눈에 띄는 변화는 사내 저장장치 정리에서 나왔습니다. 오랜 기간 쌓인 파일 **12,485개**를 전수 조사해 보니, 파일 이름만 다르고 내용이 완전히 똑같은 중복 파일이 **2,414개**였습니다. 여기에 옛 백업과 임시 파일, 설치 파일, 카메라 원본 사진까지 걸러내어 꼭 필요한 **6,795개**만 공유 드라이브 4곳(전사공용·경영기밀·외부공유·미디어)으로 옮겼습니다. 기존에 드라이브에 있던 문서와 이관 뒤 새로 올라온 자료를 합쳐 이관 완료 시점(12월 11일) 기준 **10,253건**이 중복 0건 상태로 정리되어 있습니다. 옮기지 않은 파일도 혹시 모를 상황에 대비해 지우지 않고 기존 저장장치에 그대로 남겨 두었습니다.
 
 <div class="editorial-split figure-row">
-  <figure class="editorial-figure" style="--ar: calc(1086 / 1398)">
+  <figure style="--ar: calc(1086 / 1398)">
     <img
       src="/images/projects/work-automation/web-home.webp"
       alt="통합 웹 직원 첫 화면. 가명 홍길동님과 대형 시계, 출근·퇴근 버튼, 회사 인터넷 연결 표시, 잔여 연차·진행 중 신청·할 일 보드 카드 3개, 아래쪽의 근태 앱·재고·판매 앱 바로가기 카드가 배치되어 있다."
@@ -47,12 +47,11 @@ import WorkDayOneChart from '../../components/posts/WorkDayOneChart.astro';
       loading="lazy"
     />
     <figcaption>
-      <span class="figure-tag">직원 첫 화면</span>
-      회사 인터넷에 연결된 상태에서만 출근·퇴근 버튼이 동작합니다. 남은 연차·진행 중인 신청·할 일 보드 건수와 보조 앱 바로가기도 같은 화면에서 바로 확인합니다. (예시 데이터)
+      <strong>직원 첫 화면</strong>       회사 인터넷에 연결된 상태에서만 출근·퇴근 버튼이 동작합니다. 남은 연차·진행 중인 신청·할 일 보드 건수와 보조 앱 바로가기도 같은 화면에서 바로 확인합니다. (예시 데이터)
     </figcaption>
   </figure>
 
-  <figure class="editorial-figure" style="--ar: calc(1800 / 950)">
+  <figure style="--ar: calc(1800 / 950)">
     <img
       src="/images/projects/work-automation/web-approvals-top.webp"
       alt="통합 웹 결재 화면. 상단 권한자 전용 메뉴 묶음에서 결재가 선택되어 있으며, 휴가 신청 카드(메모 입력란·승인·반려 버튼)와 출퇴근 정정 카드(출근·퇴근 시각 입력란·메모 입력란·처리 완료·반려 버튼)가 배치되어 있다."
@@ -61,8 +60,7 @@ import WorkDayOneChart from '../../components/posts/WorkDayOneChart.astro';
       loading="lazy"
     />
     <figcaption>
-      <span class="figure-tag">결재 화면</span>
-      승인 권한이 있는 사람에게만 상단 권한자 전용 메뉴 묶음(결재·근태 현황)으로 열립니다. 승인이나 반려를 누르면 신청자에게 1:1 메신저 알림이 즉시 도착합니다. (예시 데이터)
+      <strong>결재 화면</strong>       승인 권한이 있는 사람에게만 상단 권한자 전용 메뉴 묶음(결재·근태 현황)으로 열립니다. 승인이나 반려를 누르면 신청자에게 1:1 메신저 알림이 즉시 도착합니다. (예시 데이터)
     </figcaption>
   </figure>
 </div>
@@ -80,7 +78,7 @@ import WorkDayOneChart from '../../components/posts/WorkDayOneChart.astro';
 회계 역시 같은 방식입니다. 작업함에 세금계산서나 거래명세서가 올라오면 AI가 거래처·일자·품목·합계를 읽어 **장부 초안**까지만 만들고, 같은 거래처에서 ±30일 안에 같은 합계로 잡힌 거래가 있는지도 함께 표시해 줍니다. 그 초안을 회계 담당자가 확인하고 승인해야 실제 장부에 기록됩니다.
 
 <div class="editorial-split figure-row">
-  <figure class="editorial-figure" style="--ar: calc(1800 / 1448)">
+  <figure style="--ar: calc(1800 / 1448)">
     <img
       src="/images/projects/work-automation/web-finance-home.webp"
       alt="통합 웹 회계 한눈에 화면. 상단의 한눈에·판매·구매·재고·거래처·영업·보고서·점검·기장자료·지정자 하위 메뉴와 우측의 판매 등록·구매 등록·기장자료 뽑기 버튼, 본문의 재고 마이너스·60일 넘은 미수·미지급·세금계산서 미처리·시트 정합성 점검 카드와 매출·매입·미수·미지급·7일 안 연락 예정 영업처 요약이 배치되어 있다."
@@ -89,12 +87,11 @@ import WorkDayOneChart from '../../components/posts/WorkDayOneChart.astro';
       loading="lazy"
     />
     <figcaption>
-      <span class="figure-tag">회계 한눈에</span>
-      상단 하위 메뉴로 회계 기능을 묶고, 재고 마이너스나 세금계산서 누락 같은 점검 항목을 맨 위에 두었으며, 세무 대리인 제출용 기장자료 엑셀은 버튼 한 번으로 내려받습니다. 금액은 회계 지정자에게만 보입니다. (예시 데이터)
+      <strong>회계 한눈에</strong>       상단 하위 메뉴로 회계 기능을 묶고, 재고 마이너스나 세금계산서 누락 같은 점검 항목을 맨 위에 두었으며, 세무 대리인 제출용 기장자료 엑셀은 버튼 한 번으로 내려받습니다. 금액은 회계 지정자에게만 보입니다. (예시 데이터)
     </figcaption>
   </figure>
 
-  <figure class="editorial-figure" style="--ar: calc(1800 / 1188)">
+  <figure style="--ar: calc(1800 / 1188)">
     <img
       src="/images/projects/work-automation/web-board.webp"
       alt="통합 웹 할 일 보드 화면. 상단에 WORKS 로고와 홈·일정·문의보드·내 업무·메신저 메뉴, 우측에 테마·업무봇 버튼이 있으며, 내 업무의 할 일 탭에서 회사 공용과 내 개인 탭 아래 할 일·진행 중·완료 3단 보드와 아카이브함 버튼이 표시되어 있다."
@@ -103,8 +100,7 @@ import WorkDayOneChart from '../../components/posts/WorkDayOneChart.astro';
       loading="lazy"
     />
     <figcaption>
-      <span class="figure-tag">할 일 보드</span>
-      회사 공용 업무와 개인 할 일을 한곳에서 관리합니다. 지우거나 비운 카드도 영구 삭제되지 않고 아카이브함에 남아 언제든 되돌릴 수 있습니다. (예시 데이터)
+      <strong>할 일 보드</strong>       회사 공용 업무와 개인 할 일을 한곳에서 관리합니다. 지우거나 비운 카드도 영구 삭제되지 않고 아카이브함에 남아 언제든 되돌릴 수 있습니다. (예시 데이터)
     </figcaption>
   </figure>
 </div>

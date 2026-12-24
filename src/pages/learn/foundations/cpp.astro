@@ -1,6 +1,8 @@
 ---
+import '../../../styles/lesson.css';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
-import '../../../styles/notes/cpp.css';
+import Breadcrumb from '../../../components/Breadcrumb.astro';
+import Toc from '../../../components/Toc.astro';
 import Unit01 from '../../../components/cpp-notes/Unit01.astro';
 import Unit02 from '../../../components/cpp-notes/Unit02.astro';
 import Unit03 from '../../../components/cpp-notes/Unit03.astro';
@@ -10,254 +12,201 @@ import Unit06 from '../../../components/cpp-notes/Unit06.astro';
 import Unit07 from '../../../components/cpp-notes/Unit07.astro';
 import Unit08 from '../../../components/cpp-notes/Unit08.astro';
 import Unit09 from '../../../components/cpp-notes/Unit09.astro';
+
+const phases = [
+  {
+    title: '기초 구조 및 번역 모델',
+    state: '완료',
+    summary: '컴파일러 파이프라인, 번역 단위, 기본 타입 시스템 및 제어 흐름',
+    chapters: [1, 2, 3, 4],
+    planned: [],
+  },
+  {
+    title: '저수준 메모리와 간접 참조',
+    state: '완료',
+    summary: '물리 메모리 모델, 포인터 연산, 참조자, 동적 할당과 수명주기',
+    chapters: [5, 6, 7, 8],
+    planned: [],
+  },
+  {
+    title: '사용자 정의 타입과 객체 모델',
+    state: '학습 진행 중',
+    summary: '캡슐화, 생성자/소멸자, RAII 철학, 상속과 가상 함수(vtable)',
+    chapters: [9],
+    planned: ['10. 생성자, 소멸자 및 RAII 자원 관리', '11. 연산자 오버로딩 & Rule of 0/3/5', '12. 클래스 상속과 다형성(vtable)'],
+  },
+  {
+    title: '일반화 프로그래밍 (Templates)',
+    state: '예정',
+    summary: '컴파일 타임 메타프로그래밍, 템플릿 특수화, constexpr과 C++20 컨셉',
+    chapters: [],
+    planned: ['13. 함수 템플릿 & 클래스 템플릿 기초', '14. 템플릿 특수화와 SFINAE', '15. constexpr과 컴파일 타임 연산', '16. C++20 컨셉(Concepts)과 제약 조건'],
+  },
+  {
+    title: 'STL 및 모던 시스템 프로그래밍',
+    state: '예정',
+    summary: '표준 라이브러리 컨테이너, 스마트 포인터, 완벽 전달과 이동 시맨틱',
+    chapters: [],
+    planned: ['17. STL 시퀀스 & 연관 컨테이너 내부 구조', '18. 스마트 포인터 (unique_ptr, shared_ptr)', '19. 이동 시맨틱(Move)과 완벽 전달(Forwarding)', '20. C++20 모듈(Modules)과 Ranges'],
+  },
+];
+
+const chapters = [
+  {
+    no: 1,
+    name: '프로그램 구조 & 번역 모델',
+    sections: [
+      { id: 'sec-1-1', label: '1.1 컴파일 파이프라인' },
+      { id: 'sec-1-2', label: '1.2 main 함수 규약' },
+      { id: 'sec-1-3', label: '1.3 I/O & std::println' },
+      { id: 'sec-1-4', label: '1.4 주석 & 문법 규약' },
+      { id: 'sec-1-5', label: '1.5 터미널 빌드 실습' },
+    ],
+  },
+  {
+    no: 2,
+    name: '기본 타입 시스템 & 객체 모델',
+    sections: [
+      { id: 'sec-2-1', label: '2.1 기본 데이터 타입' },
+      { id: 'sec-2-2', label: '2.2 고정 너비 & 크기 타입' },
+      { id: 'sec-2-3', label: '2.3 signed/unsigned & UB' },
+      { id: 'sec-2-4', label: '2.4 sizeof & alignof' },
+      { id: 'sec-2-5', label: '2.5 변수 초기화 문법' },
+      { id: 'sec-2-6', label: '2.6 C++26 \'_\' 플레이스홀더' },
+      { id: 'sec-2-7', label: '2.7 터미널 실습 & 디버깅' },
+    ],
+  },
+  {
+    no: 3,
+    name: '연산자와 제어 흐름',
+    sections: [
+      { id: 'sec-3-1', label: '3.1 산술·증감 연산자' },
+      { id: 'sec-3-2', label: '3.2 관계·논리 & 단축평가' },
+      { id: 'sec-3-3', label: '3.3 비트 연산 & 마스크' },
+      { id: 'sec-3-4', label: '3.4 우선순위 & 결합법칙' },
+      { id: 'sec-3-5', label: '3.5 조건문 & if init' },
+      { id: 'sec-3-6', label: '3.6 반복문 & 제어문' },
+      { id: 'sec-3-7', label: '3.7 C++20 <=> 우주선' },
+      { id: 'sec-3-8', label: '3.8 터미널 실습 & 디버깅' },
+    ],
+  },
+  {
+    no: 4,
+    name: '함수 선언·정의 & 인자 전달',
+    sections: [
+      { id: 'sec-4-1', label: '4.1 선언·정의 & ODR' },
+      { id: 'sec-4-2', label: '4.2 스코프 & 수명 주기' },
+      { id: 'sec-4-3', label: '4.3 네임스페이스 충돌 방지' },
+      { id: 'sec-4-4', label: '4.4 인자 전달 메커니즘' },
+      { id: 'sec-4-5', label: '4.5 모던 함수 기능' },
+      { id: 'sec-4-6', label: '4.6 실무 스타일 가이드' },
+      { id: 'sec-4-7', label: '4.7 터미널 실습 & 디버깅' },
+    ],
+  },
+  {
+    no: 5,
+    name: '포인터와 주소 연산 체계',
+    sections: [
+      { id: 'sec-5-1', label: '5.1 메모리 & 주소·역참조' },
+      { id: 'sec-5-2', label: '5.2 nullptr & 구식 NULL 결함' },
+      { id: 'sec-5-3', label: '5.3 포인터 산술 & ptrdiff_t' },
+      { id: 'sec-5-4', label: '5.4 argc/argv & 이중 포인터' },
+      { id: 'sec-5-5', label: '5.5 포인터와 const 한정자' },
+      { id: 'sec-5-6', label: '5.6 실무 스타일 가이드' },
+      { id: 'sec-5-7', label: '5.7 터미널 실습 & 디버깅' },
+    ],
+  },
+  {
+    no: 6,
+    name: '참조자(References)와 const 한정자',
+    sections: [
+      { id: 'sec-6-1', label: '6.1 참조자 & 별칭 본질' },
+      { id: 'sec-6-2', label: '6.2 const 참조 & 수명 연장' },
+      { id: 'sec-6-3', label: '6.3 포인터 vs 참조자 선택' },
+      { id: 'sec-6-4', label: '6.4 static & const_cast' },
+      { id: 'sec-6-5', label: '6.5 댕글링 참조 & UB' },
+      { id: 'sec-6-6', label: '6.6 실무 스타일 가이드' },
+      { id: 'sec-6-7', label: '6.7 터미널 실습 & 디버깅' },
+    ],
+  },
+  {
+    no: 7,
+    name: '배열, std::span & std::string_view',
+    sections: [
+      { id: 'sec-7-1', label: '7.1 원시 배열 & 메모리 연속성' },
+      { id: 'sec-7-2', label: '7.2 포인터 퇴화(Decay)' },
+      { id: 'sec-7-3', label: '7.3 다차원 배열 & 캐시 지역성' },
+      { id: 'sec-7-4', label: '7.4 C++20 std::span 뷰' },
+      { id: 'sec-7-5', label: '7.5 문자열 모델 삼각 비교' },
+      { id: 'sec-7-6', label: '7.6 실무 스타일 가이드' },
+      { id: 'sec-7-7', label: '7.7 터미널 실습 & 디버깅' },
+    ],
+  },
+  {
+    no: 8,
+    name: '힙 메모리와 수동 자원 관리 (new/delete)',
+    sections: [
+      { id: 'sec-8-1', label: '8.1 스택 vs 힙 (자유 저장소)' },
+      { id: 'sec-8-2', label: '8.2 단일 new & delete' },
+      { id: 'sec-8-3', label: '8.3 동적 배열 & 쿠키 오버헤드' },
+      { id: 'sec-8-4', label: '8.4 수동 메모리 4대 악몽' },
+      { id: 'sec-8-5', label: '8.5 nothrow & bad_alloc' },
+      { id: 'sec-8-6', label: '8.6 실무 스타일 가이드' },
+      { id: 'sec-8-7', label: '8.7 터미널 실습 & 디버깅' },
+    ],
+  },
+  {
+    no: 9,
+    name: '구조체(struct)와 클래스(class)',
+    sections: [
+      { id: 'sec-9-1', label: '9.1 struct vs class 본질' },
+      { id: 'sec-9-2', label: '9.2 3대 접근 제어 & 캡슐화' },
+      { id: 'sec-9-3', label: '9.3 멤버 함수 & this 포인터' },
+      { id: 'sec-9-4', label: '9.4 const 멤버 & mutable' },
+      { id: 'sec-9-5', label: '9.5 집합체 & 구조화된 바인딩' },
+      { id: 'sec-9-6', label: '9.6 실무 스타일 가이드' },
+      { id: 'sec-9-7', label: '9.7 터미널 실습 & 디버깅' },
+    ],
+  },
+];
+const pad = (n: number) => String(n).padStart(2, '0');
 ---
 
 <BaseLayout title="C++: 언어 코어 및 표준 규약" description="공식 C++ 표준 규약(ISO/IEC 14882) 및 최신 C++26에 기반한 단계별 C++ 학습 로드맵: Phase 1(1~4단원 언어 코어 모델), Phase 2(5~8단원 저수준 메모리와 간접 참조 완료), Phase 3(객체 지향 모델 준비)">
-  <div class="note-header">
-    <nav class="breadcrumb">
-      <a href="/learn">Study Notes</a>
-      <span>/</span>
-      <a href="/learn">Foundations</a>
-      <span>/</span>
-      <span class="current">C++</span>
-    </nav>
-    
-    <div class="topic-tag">ISO/IEC 14882 C++ STANDARD</div>
+  <Breadcrumb items={[{ label: 'Study Notes', href: '/learn' }, { label: 'C++' }]} />
+  <header class="page-head">
     <h1>C++: 언어 규약 기반 코어 & 저수준 아키텍처</h1>
-    <p class="topic-desc">
+    <p class="page-lead">
       국제 C++ 공식 표준 규약(ISO/IEC 14882) 및 C++ Core Guidelines에 기반하여, 
       소스 코드 번역 모델부터 메모리 수명주기, 객체 지향 모델, 제네릭 템플릿, 그리고 최신 C++26 표준 기능까지 단계별로 엄밀하게 정리한 스터디 노트입니다.
     </p>
-  </div>
+  </header>
 
-  <!-- 전체 학습 로드맵 개요 (Curriculum Overview) -->
-  <section class="curriculum-overview">
-    <div class="section-title-wrap">
-      <span class="badge">CURRICULUM ROADMAP</span>
-      <h2>C++ 표준 학습 단계 구성</h2>
-      <p>공식 문서와 표준 규약이 정의하는 언어 의존성 순서에 따라 5개의 페이즈(Phase)와 세부 단원으로 구성됩니다.</p>
-    </div>
-
-    <div class="roadmap-grid">
-      <!-- Phase 1 -->
-      <div class="phase-card">
-        <div class="phase-header">
-          <span class="phase-num">PHASE 01</span>
-          <span class="phase-status">완료</span>
-        </div>
-        <h3>기초 구조 및 번역 모델</h3>
-        <p class="phase-desc">컴파일러 파이프라인, 번역 단위, 기본 타입 시스템 및 제어 흐름</p>
-        <ul class="phase-list">
-          <li class="current-lesson-item">
-            <a href="#ch-01" class="phase-chapter-link">
-              <span class="lesson-num">01</span>
-              <span class="chapter-name">프로그램 구조 & 번역 모델</span>
-              <span class="goto-icon">➔</span>
-            </a>
-            <div class="sub-lesson-chips" aria-label="1단원 세부 소단원 이동">
-              <a href="#sec-1-1" class="sub-chip">1.1 번역 모델</a>
-              <a href="#sec-1-2" class="sub-chip">1.2 main 규약</a>
-              <a href="#sec-1-3" class="sub-chip">1.3 I/O & print</a>
-              <a href="#sec-1-4" class="sub-chip">1.4 주석 규약</a>
-              <a href="#sec-1-5" class="sub-chip">1.5 터미널 실습</a>
-            </div>
-          </li>
-          <li class="current-lesson-item">
-            <a href="#ch-02" class="phase-chapter-link">
-              <span class="lesson-num">02</span>
-              <span class="chapter-name">기본 타입 시스템 & 객체 모델</span>
-              <span class="goto-icon">➔</span>
-            </a>
-            <div class="sub-lesson-chips" aria-label="2단원 세부 소단원 이동">
-              <a href="#sec-2-1" class="sub-chip">2.1 기본 타입</a>
-              <a href="#sec-2-2" class="sub-chip">2.2 고정 너비</a>
-              <a href="#sec-2-3" class="sub-chip">2.3 UB & Modulo</a>
-              <a href="#sec-2-4" class="sub-chip">2.4 sizeof & 정렬</a>
-              <a href="#sec-2-5" class="sub-chip">2.5 초기화 문법</a>
-              <a href="#sec-2-6" class="sub-chip">2.6 C++26 _ 변수</a>
-              <a href="#sec-2-7" class="sub-chip">2.7 디버깅 실습</a>
-            </div>
-          </li>
-          <li class="current-lesson-item">
-            <a href="#ch-03" class="phase-chapter-link">
-              <span class="lesson-num">03</span>
-              <span class="chapter-name">연산자와 제어 흐름</span>
-              <span class="goto-icon">➔</span>
-            </a>
-            <div class="sub-lesson-chips" aria-label="3단원 세부 소단원 이동">
-              <a href="#sec-3-1" class="sub-chip">3.1 산술·증감</a>
-              <a href="#sec-3-2" class="sub-chip">3.2 관계·논리</a>
-              <a href="#sec-3-3" class="sub-chip">3.3 비트 연산</a>
-              <a href="#sec-3-4" class="sub-chip">3.4 우선순위</a>
-              <a href="#sec-3-5" class="sub-chip">3.5 조건문·if init</a>
-              <a href="#sec-3-6" class="sub-chip">3.6 반복문</a>
-              <a href="#sec-3-7" class="sub-chip">3.7 C++20 &lt;=&gt;</a>
-              <a href="#sec-3-8" class="sub-chip">3.8 실습·디버깅</a>
-            </div>
-          </li>
-          <li class="current-lesson-item">
-            <a href="#ch-04" class="phase-chapter-link">
-              <span class="lesson-num">04</span>
-              <span class="chapter-name">함수 선언·정의 & 인자 전달</span>
-              <span class="goto-icon">➔</span>
-            </a>
-            <div class="sub-lesson-chips" aria-label="4단원 세부 소단원 이동">
-              <a href="#sec-4-1" class="sub-chip">4.1 선언·정의 & ODR</a>
-              <a href="#sec-4-2" class="sub-chip">4.2 스코프 & 수명</a>
-              <a href="#sec-4-3" class="sub-chip">4.3 네임스페이스</a>
-              <a href="#sec-4-4" class="sub-chip">4.4 인자 전달</a>
-              <a href="#sec-4-5" class="sub-chip">4.5 모던 함수 기능</a>
-              <a href="#sec-4-6" class="sub-chip">4.6 실무 스타일 비교</a>
-              <a href="#sec-4-7" class="sub-chip">4.7 실습·디버깅</a>
-            </div>
-          </li>
-        </ul>
-      </div>
-
-      <!-- Phase 2 -->
-      <div class="phase-card">
-        <div class="phase-header">
-          <span class="phase-num">PHASE 02</span>
-          <span class="phase-status">완료</span>
-        </div>
-        <h3>저수준 메모리와 간접 참조</h3>
-        <p class="phase-desc">물리 메모리 모델, 포인터 연산, 참조자, 동적 할당과 수명주기</p>
-        <ul class="phase-list">
-          <li class="current-lesson-item">
-            <a href="#ch-05" class="phase-chapter-link">
-              <span class="lesson-num">05</span>
-              <span class="chapter-name">포인터와 주소 연산 체계</span>
-              <span class="goto-icon">➔</span>
-            </a>
-            <div class="sub-lesson-chips" aria-label="5단원 세부 소단원 이동">
-              <a href="#sec-5-1" class="sub-chip">5.1 메모리 & 주소</a>
-              <a href="#sec-5-2" class="sub-chip">5.2 nullptr & NULL</a>
-              <a href="#sec-5-3" class="sub-chip">5.3 포인터 산술</a>
-              <a href="#sec-5-4" class="sub-chip">5.4 argc/argv & 이중 포인터</a>
-              <a href="#sec-5-5" class="sub-chip">5.5 포인터와 const</a>
-              <a href="#sec-5-6" class="sub-chip">5.6 실무 스타일 비교</a>
-              <a href="#sec-5-7" class="sub-chip">5.7 실습·디버깅</a>
-            </div>
-          </li>
-          <li class="current-lesson-item">
-            <a href="#ch-06" class="phase-chapter-link">
-              <span class="lesson-num">06</span>
-              <span class="chapter-name">참조자(References)와 const 한정자</span>
-              <span class="goto-icon">➔</span>
-            </a>
-            <div class="sub-lesson-chips" aria-label="6단원 세부 소단원 이동">
-              <a href="#sec-6-1" class="sub-chip">6.1 참조자 & 별칭</a>
-              <a href="#sec-6-2" class="sub-chip">6.2 const 참조 & 수명</a>
-              <a href="#sec-6-3" class="sub-chip">6.3 포인터 vs 참조자</a>
-              <a href="#sec-6-4" class="sub-chip">6.4 static_cast & const_cast</a>
-              <a href="#sec-6-5" class="sub-chip">6.5 댕글링 참조 & UB</a>
-              <a href="#sec-6-6" class="sub-chip">6.6 실무 스타일 비교</a>
-              <a href="#sec-6-7" class="sub-chip">6.7 실습·디버깅</a>
-            </div>
-          </li>
-          <li class="current-lesson-item">
-            <a href="#ch-07" class="phase-chapter-link">
-              <span class="lesson-num">07</span>
-              <span class="chapter-name">배열, std::span & std::string_view</span>
-              <span class="goto-icon">➔</span>
-            </a>
-            <div class="sub-lesson-chips" aria-label="7단원 세부 소단원 이동">
-              <a href="#sec-7-1" class="sub-chip">7.1 원시 배열 & 연속성</a>
-              <a href="#sec-7-2" class="sub-chip">7.2 포인터 퇴화(Decay)</a>
-              <a href="#sec-7-3" class="sub-chip">7.3 다차원 배열 & 캐시</a>
-              <a href="#sec-7-4" class="sub-chip">7.4 std::span 뷰</a>
-              <a href="#sec-7-5" class="sub-chip">7.5 문자열 삼각 비교</a>
-              <a href="#sec-7-6" class="sub-chip">7.6 실무 스타일 비교</a>
-              <a href="#sec-7-7" class="sub-chip">7.7 실습·디버깅</a>
-            </div>
-          </li>
-          <li class="current-lesson-item">
-            <a href="#ch-08" class="phase-chapter-link">
-              <span class="lesson-num">08</span>
-              <span class="chapter-name">힙 메모리와 수동 자원 관리 (new/delete)</span>
-              <span class="goto-icon">➔</span>
-            </a>
-            <div class="sub-lesson-chips" aria-label="8단원 세부 소단원 이동">
-              <a href="#sec-8-1" class="sub-chip">8.1 스택 vs 힙</a>
-              <a href="#sec-8-2" class="sub-chip">8.2 단일 new & delete</a>
-              <a href="#sec-8-3" class="sub-chip">8.3 동적 배열 & 쿠키</a>
-              <a href="#sec-8-4" class="sub-chip">8.4 수동 관리 4대 악몽</a>
-              <a href="#sec-8-5" class="sub-chip">8.5 nothrow & bad_alloc</a>
-              <a href="#sec-8-6" class="sub-chip">8.6 실무 스타일 비교</a>
-              <a href="#sec-8-7" class="sub-chip">8.7 실습·디버깅</a>
-            </div>
-          </li>
-        </ul>
-      </div>
-
-      <!-- Phase 3 -->
-      <div class="phase-card active-phase">
-        <div class="phase-header">
-          <span class="phase-num">PHASE 03</span>
-          <span class="phase-status active">학습 진행 중</span>
-        </div>
-        <h3>사용자 정의 타입과 객체 모델</h3>
-        <p class="phase-desc">캡슐화, 생성자/소멸자, RAII 철학, 상속과 가상 함수(vtable)</p>
-        <ul class="phase-list">
-          <li class="current-lesson-item">
-            <a href="#ch-09" class="phase-chapter-link">
-              <span class="lesson-num">09</span>
-              <span class="chapter-name">구조체(struct)와 클래스(class)</span>
-              <span class="goto-icon">➔</span>
-            </a>
-            <div class="sub-lesson-chips" aria-label="9단원 세부 소단원 이동">
-              <a href="#sec-9-1" class="sub-chip">9.1 struct vs class</a>
-              <a href="#sec-9-2" class="sub-chip">9.2 접근 제어·캡슐화</a>
-              <a href="#sec-9-3" class="sub-chip">9.3 멤버 함수 &amp; this</a>
-              <a href="#sec-9-4" class="sub-chip">9.4 const &amp; mutable</a>
-              <a href="#sec-9-5" class="sub-chip">9.5 집합체 &amp; 바인딩</a>
-              <a href="#sec-9-6" class="sub-chip">9.6 실무 스타일 비교</a>
-              <a href="#sec-9-7" class="sub-chip">9.7 실습·디버깅</a>
-            </div>
-          </li>
-          <li><span class="lesson-num">10</span> 생성자, 소멸자 및 RAII 자원 관리</li>
-          <li><span class="lesson-num">11</span> 연산자 오버로딩 & Rule of 0/3/5</li>
-          <li><span class="lesson-num">12</span> 클래스 상속과 다형성(vtable)</li>
-        </ul>
-      </div>
-
-      <!-- Phase 4 -->
-      <div class="phase-card">
-        <div class="phase-header">
-          <span class="phase-num">PHASE 04</span>
-          <span class="phase-status">예정</span>
-        </div>
-        <h3>일반화 프로그래밍 (Templates)</h3>
-        <p class="phase-desc">컴파일 타임 메타프로그래밍, 템플릿 특수화, constexpr과 C++20 컨셉</p>
-        <ul class="phase-list">
-          <li><span class="lesson-num">13</span> 함수 템플릿 & 클래스 템플릿 기초</li>
-          <li><span class="lesson-num">14</span> 템플릿 특수화와 SFINAE</li>
-          <li><span class="lesson-num">15</span> constexpr과 컴파일 타임 연산</li>
-          <li><span class="lesson-num">16</span> C++20 컨셉(Concepts)과 제약 조건</li>
-        </ul>
-      </div>
-
-      <!-- Phase 5 -->
-      <div class="phase-card">
-        <div class="phase-header">
-          <span class="phase-num">PHASE 05</span>
-          <span class="phase-status">예정</span>
-        </div>
-        <h3>STL 및 모던 시스템 프로그래밍</h3>
-        <p class="phase-desc">표준 라이브러리 컨테이너, 스마트 포인터, 완벽 전달과 이동 시맨틱</p>
-        <ul class="phase-list">
-          <li><span class="lesson-num">17</span> STL 시퀀스 & 연관 컨테이너 내부 구조</li>
-          <li><span class="lesson-num">18</span> 스마트 포인터 (unique_ptr, shared_ptr)</li>
-          <li><span class="lesson-num">19</span> 이동 시맨틱(Move)과 완벽 전달(Forwarding)</li>
-          <li><span class="lesson-num">20</span> C++20 모듈(Modules)과 Ranges</li>
-        </ul>
-      </div>
-    </div>
+  <section class="roadmap">
+    <h2>학습 단계</h2>
+    <p>공식 문서와 표준 규약이 정의하는 언어 의존성 순서에 따라 5개의 페이즈(Phase)와 세부 단원으로 구성됩니다.</p>
+    <ol class="rows">
+      {phases.map((phase) => (
+        <li>
+          <span class="row-key">{phase.state}</span>
+          <div class="row-body">
+            <h3>{phase.title}</h3>
+            <p>{phase.summary}</p>
+            <ul>
+              {chapters.filter((c) => phase.chapters.includes(c.no)).map((c) => (
+                <li><a href={`#ch-${pad(c.no)}`}>{c.no}. {c.name}</a></li>
+              ))}
+              {phase.planned.map((name) => <li>{name}</li>)}
+            </ul>
+          </div>
+        </li>
+      ))}
+    </ol>
   </section>
 
-  <!-- 상세 학습 본문 및 사이드 플로팅 네비게이션 -->
-  <div class="study-layout">
-    <article class="lesson-article">
+  <div class="with-toc">
+    <Toc wideOnly groups={chapters.map((c) => ({ label: `${c.no}. ${c.name}`, items: c.sections }))} />
+    <article class="lesson">
       <Unit01 />
       <Unit02 />
       <Unit03 />
@@ -267,463 +216,25 @@ import Unit09 from '../../../components/cpp-notes/Unit09.astro';
       <Unit07 />
       <Unit08 />
       <Unit09 />
-  </article>
-
-  <!-- 사이드 플로팅 네비게이션 UI -->
-  <aside class="floating-nav" id="floatingNav" aria-label="사이드 퀵 네비게이션">
-    <div class="floating-nav-card">
-      <!-- 상단 점프 버튼 -->
-      <button type="button" class="nav-jump-btn" id="scrollTopBtn" title="맨 위로 이동">
-        <span class="jump-icon">▲</span>
-        <span class="jump-text">TOP</span>
-      </button>
-
-      <div class="floating-divider"></div>
-
-      <!-- 세부 섹션 목차 링크 -->
-      <div class="floating-toc-wrap">
-        <div class="floating-toc-label">CHAPTER 01</div>
-        <nav class="floating-toc-list">
-          <a href="#sec-1-1" class="floating-toc-link" data-target="sec-1-1">
-            <span class="toc-badge">1.1</span>
-            <span class="toc-name">컴파일 파이프라인</span>
-          </a>
-          <a href="#sec-1-2" class="floating-toc-link" data-target="sec-1-2">
-            <span class="toc-badge">1.2</span>
-            <span class="toc-name">main 함수 규약</span>
-          </a>
-          <a href="#sec-1-3" class="floating-toc-link" data-target="sec-1-3">
-            <span class="toc-badge">1.3</span>
-            <span class="toc-name">I/O & std::println</span>
-          </a>
-          <a href="#sec-1-4" class="floating-toc-link" data-target="sec-1-4">
-            <span class="toc-badge">1.4</span>
-            <span class="toc-name">주석 & 문법 규약</span>
-          </a>
-          <a href="#sec-1-5" class="floating-toc-link" data-target="sec-1-5">
-            <span class="toc-badge">1.5</span>
-            <span class="toc-name">터미널 빌드 실습</span>
-          </a>
-        </nav>
-
-        <div class="floating-divider" style="margin: 0.6rem 0;"></div>
-
-        <div class="floating-toc-label">CHAPTER 02</div>
-        <nav class="floating-toc-list">
-          <a href="#sec-2-1" class="floating-toc-link" data-target="sec-2-1">
-            <span class="toc-badge">2.1</span>
-            <span class="toc-name">기본 데이터 타입</span>
-          </a>
-          <a href="#sec-2-2" class="floating-toc-link" data-target="sec-2-2">
-            <span class="toc-badge">2.2</span>
-            <span class="toc-name">고정 너비 & 크기 타입</span>
-          </a>
-          <a href="#sec-2-3" class="floating-toc-link" data-target="sec-2-3">
-            <span class="toc-badge">2.3</span>
-            <span class="toc-name">signed/unsigned & UB</span>
-          </a>
-          <a href="#sec-2-4" class="floating-toc-link" data-target="sec-2-4">
-            <span class="toc-badge">2.4</span>
-            <span class="toc-name">sizeof & alignof</span>
-          </a>
-          <a href="#sec-2-5" class="floating-toc-link" data-target="sec-2-5">
-            <span class="toc-badge">2.5</span>
-            <span class="toc-name">변수 초기화 문법</span>
-          </a>
-          <a href="#sec-2-6" class="floating-toc-link" data-target="sec-2-6">
-            <span class="toc-badge">2.6</span>
-            <span class="toc-name">C++26 '_' 플레이스홀더</span>
-          </a>
-          <a href="#sec-2-7" class="floating-toc-link" data-target="sec-2-7">
-            <span class="toc-badge">2.7</span>
-            <span class="toc-name">터미널 실습 & 디버깅</span>
-          </a>
-        </nav>
-
-        <div class="floating-divider" style="margin: 0.6rem 0;"></div>
-
-        <div class="floating-toc-label">CHAPTER 03</div>
-        <nav class="floating-toc-list">
-          <a href="#sec-3-1" class="floating-toc-link" data-target="sec-3-1">
-            <span class="toc-badge">3.1</span>
-            <span class="toc-name">산술·증감 연산자</span>
-          </a>
-          <a href="#sec-3-2" class="floating-toc-link" data-target="sec-3-2">
-            <span class="toc-badge">3.2</span>
-            <span class="toc-name">관계·논리 & 단축평가</span>
-          </a>
-          <a href="#sec-3-3" class="floating-toc-link" data-target="sec-3-3">
-            <span class="toc-badge">3.3</span>
-            <span class="toc-name">비트 연산 & 마스크</span>
-          </a>
-          <a href="#sec-3-4" class="floating-toc-link" data-target="sec-3-4">
-            <span class="toc-badge">3.4</span>
-            <span class="toc-name">우선순위 & 결합법칙</span>
-          </a>
-          <a href="#sec-3-5" class="floating-toc-link" data-target="sec-3-5">
-            <span class="toc-badge">3.5</span>
-            <span class="toc-name">조건문 & if init</span>
-          </a>
-          <a href="#sec-3-6" class="floating-toc-link" data-target="sec-3-6">
-            <span class="toc-badge">3.6</span>
-            <span class="toc-name">반복문 & 제어문</span>
-          </a>
-          <a href="#sec-3-7" class="floating-toc-link" data-target="sec-3-7">
-            <span class="toc-badge">3.7</span>
-            <span class="toc-name">C++20 &lt;=&gt; 우주선</span>
-          </a>
-          <a href="#sec-3-8" class="floating-toc-link" data-target="sec-3-8">
-            <span class="toc-badge">3.8</span>
-            <span class="toc-name">터미널 실습 & 디버깅</span>
-          </a>
-        </nav>
-
-        <div class="floating-divider" style="margin: 0.6rem 0;"></div>
-
-        <div class="floating-toc-label">CHAPTER 04</div>
-        <nav class="floating-toc-list">
-          <a href="#sec-4-1" class="floating-toc-link" data-target="sec-4-1">
-            <span class="toc-badge">4.1</span>
-            <span class="toc-name">선언·정의 & ODR</span>
-          </a>
-          <a href="#sec-4-2" class="floating-toc-link" data-target="sec-4-2">
-            <span class="toc-badge">4.2</span>
-            <span class="toc-name">스코프 & 수명 주기</span>
-          </a>
-          <a href="#sec-4-3" class="floating-toc-link" data-target="sec-4-3">
-            <span class="toc-badge">4.3</span>
-            <span class="toc-name">네임스페이스 충돌 방지</span>
-          </a>
-          <a href="#sec-4-4" class="floating-toc-link" data-target="sec-4-4">
-            <span class="toc-badge">4.4</span>
-            <span class="toc-name">인자 전달 메커니즘</span>
-          </a>
-          <a href="#sec-4-5" class="floating-toc-link" data-target="sec-4-5">
-            <span class="toc-badge">4.5</span>
-            <span class="toc-name">모던 함수 기능</span>
-          </a>
-          <a href="#sec-4-6" class="floating-toc-link" data-target="sec-4-6">
-            <span class="toc-badge">4.6</span>
-            <span class="toc-name">실무 스타일 가이드</span>
-          </a>
-          <a href="#sec-4-7" class="floating-toc-link" data-target="sec-4-7">
-            <span class="toc-badge">4.7</span>
-            <span class="toc-name">터미널 실습 & 디버깅</span>
-          </a>
-        </nav>
-
-        <div class="floating-divider" style="margin: 0.6rem 0;"></div>
-
-        <div class="floating-toc-label">CHAPTER 05</div>
-        <nav class="floating-toc-list">
-          <a href="#sec-5-1" class="floating-toc-link" data-target="sec-5-1">
-            <span class="toc-badge">5.1</span>
-            <span class="toc-name">메모리 & 주소·역참조</span>
-          </a>
-          <a href="#sec-5-2" class="floating-toc-link" data-target="sec-5-2">
-            <span class="toc-badge">5.2</span>
-            <span class="toc-name">nullptr & 구식 NULL 결함</span>
-          </a>
-          <a href="#sec-5-3" class="floating-toc-link" data-target="sec-5-3">
-            <span class="toc-badge">5.3</span>
-            <span class="toc-name">포인터 산술 & ptrdiff_t</span>
-          </a>
-          <a href="#sec-5-4" class="floating-toc-link" data-target="sec-5-4">
-            <span class="toc-badge">5.4</span>
-            <span class="toc-name">argc/argv & 이중 포인터</span>
-          </a>
-          <a href="#sec-5-5" class="floating-toc-link" data-target="sec-5-5">
-            <span class="toc-badge">5.5</span>
-            <span class="toc-name">포인터와 const 한정자</span>
-          </a>
-          <a href="#sec-5-6" class="floating-toc-link" data-target="sec-5-6">
-            <span class="toc-badge">5.6</span>
-            <span class="toc-name">실무 스타일 가이드</span>
-          </a>
-          <a href="#sec-5-7" class="floating-toc-link" data-target="sec-5-7">
-            <span class="toc-badge">5.7</span>
-            <span class="toc-name">터미널 실습 & 디버깅</span>
-          </a>
-        </nav>
-
-        <div class="floating-divider" style="margin: 0.6rem 0;"></div>
-
-        <div class="floating-toc-label">CHAPTER 06</div>
-        <nav class="floating-toc-list">
-          <a href="#sec-6-1" class="floating-toc-link" data-target="sec-6-1">
-            <span class="toc-badge">6.1</span>
-            <span class="toc-name">참조자 & 별칭 본질</span>
-          </a>
-          <a href="#sec-6-2" class="floating-toc-link" data-target="sec-6-2">
-            <span class="toc-badge">6.2</span>
-            <span class="toc-name">const 참조 & 수명 연장</span>
-          </a>
-          <a href="#sec-6-3" class="floating-toc-link" data-target="sec-6-3">
-            <span class="toc-badge">6.3</span>
-            <span class="toc-name">포인터 vs 참조자 선택</span>
-          </a>
-          <a href="#sec-6-4" class="floating-toc-link" data-target="sec-6-4">
-            <span class="toc-badge">6.4</span>
-            <span class="toc-name">static & const_cast</span>
-          </a>
-          <a href="#sec-6-5" class="floating-toc-link" data-target="sec-6-5">
-            <span class="toc-badge">6.5</span>
-            <span class="toc-name">댕글링 참조 & UB</span>
-          </a>
-          <a href="#sec-6-6" class="floating-toc-link" data-target="sec-6-6">
-            <span class="toc-badge">6.6</span>
-            <span class="toc-name">실무 스타일 가이드</span>
-          </a>
-          <a href="#sec-6-7" class="floating-toc-link" data-target="sec-6-7">
-            <span class="toc-badge">6.7</span>
-            <span class="toc-name">터미널 실습 & 디버깅</span>
-          </a>
-        </nav>
-
-        <div class="floating-divider" style="margin: 0.6rem 0;"></div>
-
-        <!-- CHAPTER 07 -->
-        <div class="floating-toc-label">CHAPTER 07</div>
-        <nav class="floating-toc-list" aria-label="7단원 목차">
-          <a href="#sec-7-1" class="floating-toc-link" data-target="sec-7-1">
-            <span class="toc-badge">7.1</span>
-            <span class="toc-name">원시 배열 & 메모리 연속성</span>
-          </a>
-          <a href="#sec-7-2" class="floating-toc-link" data-target="sec-7-2">
-            <span class="toc-badge">7.2</span>
-            <span class="toc-name">포인터 퇴화(Decay)</span>
-          </a>
-          <a href="#sec-7-3" class="floating-toc-link" data-target="sec-7-3">
-            <span class="toc-badge">7.3</span>
-            <span class="toc-name">다차원 배열 & 캐시 지역성</span>
-          </a>
-          <a href="#sec-7-4" class="floating-toc-link" data-target="sec-7-4">
-            <span class="toc-badge">7.4</span>
-            <span class="toc-name">C++20 std::span 뷰</span>
-          </a>
-          <a href="#sec-7-5" class="floating-toc-link" data-target="sec-7-5">
-            <span class="toc-badge">7.5</span>
-            <span class="toc-name">문자열 모델 삼각 비교</span>
-          </a>
-          <a href="#sec-7-6" class="floating-toc-link" data-target="sec-7-6">
-            <span class="toc-badge">7.6</span>
-            <span class="toc-name">실무 스타일 가이드</span>
-          </a>
-          <a href="#sec-7-7" class="floating-toc-link" data-target="sec-7-7">
-            <span class="toc-badge">7.7</span>
-            <span class="toc-name">터미널 실습 & 디버깅</span>
-          </a>
-        </nav>
-
-        <div class="floating-divider" style="margin: 0.6rem 0;"></div>
-
-        <!-- CHAPTER 08 -->
-        <div class="floating-toc-label">CHAPTER 08</div>
-        <nav class="floating-toc-list" aria-label="8단원 목차">
-          <a href="#sec-8-1" class="floating-toc-link" data-target="sec-8-1">
-            <span class="toc-badge">8.1</span>
-            <span class="toc-name">스택 vs 힙 (자유 저장소)</span>
-          </a>
-          <a href="#sec-8-2" class="floating-toc-link" data-target="sec-8-2">
-            <span class="toc-badge">8.2</span>
-            <span class="toc-name">단일 new & delete</span>
-          </a>
-          <a href="#sec-8-3" class="floating-toc-link" data-target="sec-8-3">
-            <span class="toc-badge">8.3</span>
-            <span class="toc-name">동적 배열 & 쿠키 오버헤드</span>
-          </a>
-          <a href="#sec-8-4" class="floating-toc-link" data-target="sec-8-4">
-            <span class="toc-badge">8.4</span>
-            <span class="toc-name">수동 메모리 4대 악몽</span>
-          </a>
-          <a href="#sec-8-5" class="floating-toc-link" data-target="sec-8-5">
-            <span class="toc-badge">8.5</span>
-            <span class="toc-name">nothrow & bad_alloc</span>
-          </a>
-          <a href="#sec-8-6" class="floating-toc-link" data-target="sec-8-6">
-            <span class="toc-badge">8.6</span>
-            <span class="toc-name">실무 스타일 가이드</span>
-          </a>
-          <a href="#sec-8-7" class="floating-toc-link" data-target="sec-8-7">
-            <span class="toc-badge">8.7</span>
-            <span class="toc-name">터미널 실습 & 디버깅</span>
-          </a>
-        </nav>
-
-        <div class="floating-divider" style="margin: 0.6rem 0;"></div>
-
-        <!-- CHAPTER 09 -->
-        <div class="floating-toc-label">CHAPTER 09</div>
-        <nav class="floating-toc-list" aria-label="9단원 목차">
-          <a href="#sec-9-1" class="floating-toc-link" data-target="sec-9-1">
-            <span class="toc-badge">9.1</span>
-            <span class="toc-name">struct vs class 본질</span>
-          </a>
-          <a href="#sec-9-2" class="floating-toc-link" data-target="sec-9-2">
-            <span class="toc-badge">9.2</span>
-            <span class="toc-name">3대 접근 제어 &amp; 캡슐화</span>
-          </a>
-          <a href="#sec-9-3" class="floating-toc-link" data-target="sec-9-3">
-            <span class="toc-badge">9.3</span>
-            <span class="toc-name">멤버 함수 &amp; this 포인터</span>
-          </a>
-          <a href="#sec-9-4" class="floating-toc-link" data-target="sec-9-4">
-            <span class="toc-badge">9.4</span>
-            <span class="toc-name">const 멤버 &amp; mutable</span>
-          </a>
-          <a href="#sec-9-5" class="floating-toc-link" data-target="sec-9-5">
-            <span class="toc-badge">9.5</span>
-            <span class="toc-name">집합체 &amp; 구조화된 바인딩</span>
-          </a>
-          <a href="#sec-9-6" class="floating-toc-link" data-target="sec-9-6">
-            <span class="toc-badge">9.6</span>
-            <span class="toc-name">실무 스타일 가이드</span>
-          </a>
-          <a href="#sec-9-7" class="floating-toc-link" data-target="sec-9-7">
-            <span class="toc-badge">9.7</span>
-            <span class="toc-name">터미널 실습 &amp; 디버깅</span>
-          </a>
-        </nav>
-      </div>
-
-      <div class="floating-divider"></div>
-
-      <!-- 하단 점프 버튼 -->
-      <button type="button" class="nav-jump-btn" id="scrollBottomBtn" title="맨 아래로 이동">
-        <span class="jump-icon">▼</span>
-        <span class="jump-text">BOTTOM</span>
-      </button>
-    </div>
-  </aside>
-</div>
-
-<!-- 사이드 네비게이션 동작 스크립트 -->
-<script is:inline>
-  document.addEventListener('DOMContentLoaded', () => {
-    const topBtn = document.getElementById('scrollTopBtn');
-    const bottomBtn = document.getElementById('scrollBottomBtn');
-    const navCard = document.querySelector('.floating-nav-card');
-    const tocLinks = document.querySelectorAll('.floating-toc-link');
-    const sections = Array.from(document.querySelectorAll('.lesson-section'));
-
-    let currentActiveId = null;
-    let isNavHovered = false;
-    let isManualClick = false;
-    let clickTimeout = null;
-
-    if (navCard) {
-      navCard.addEventListener('mouseenter', () => { isNavHovered = true; });
-      navCard.addEventListener('mouseleave', () => { isNavHovered = false; });
-    }
-
-    // 본문 스크롤에 맞춰 사이드바 내부 스크롤도 활성 항목을 따라가도록 자동 동기화
-    function scrollNavCardToActive(linkEl, force = false) {
-      if (!navCard || !linkEl) return;
-      if (window.innerWidth <= 1180) return; // 모바일/태블릿 반응형 뷰에서는 제외
-      if (isNavHovered && !force) return; // 마우스로 사이드바를 직접 탐색 중일 때는 자동 스크롤 간섭 방지
-
-      const cardRect = navCard.getBoundingClientRect();
-      const linkRect = linkEl.getBoundingClientRect();
-
-      // 링크가 사이드바 가시 영역의 상/하단 여백(45px) 밖으로 벗어났거나 강제 이동 시 스크롤
-      const isPartiallyHidden = linkRect.top < cardRect.top + 45 || linkRect.bottom > cardRect.bottom - 45;
-      if (isPartiallyHidden || force) {
-        const relativeTop = linkRect.top - cardRect.top;
-        const targetScrollTop = navCard.scrollTop + relativeTop - (navCard.clientHeight / 2) + (linkRect.height / 2);
-        navCard.scrollTo({
-          top: targetScrollTop,
-          behavior: 'smooth'
-        });
-      }
-    }
-
-    function setActiveLink(targetId, forceScroll = false) {
-      if (!targetId) return;
-      if (targetId === currentActiveId && !forceScroll) return;
-      currentActiveId = targetId;
-
-      let activeLinkEl = null;
-      tocLinks.forEach((link) => {
-        if (link.getAttribute('data-target') === targetId) {
-          link.classList.add('active');
-          link.setAttribute('aria-current', 'true');
-          activeLinkEl = link;
-        } else {
-          link.classList.remove('active');
-          link.removeAttribute('aria-current');
-        }
-      });
-
-      if (activeLinkEl) {
-        scrollNavCardToActive(activeLinkEl, forceScroll);
-      }
-    }
-
-    if (topBtn) {
-      topBtn.addEventListener('click', () => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        if (navCard) navCard.scrollTo({ top: 0, behavior: 'smooth' });
-      });
-    }
-
-    if (bottomBtn) {
-      bottomBtn.addEventListener('click', () => {
-        window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
-        if (navCard) navCard.scrollTo({ top: navCard.scrollHeight, behavior: 'smooth' });
-      });
-    }
-
-    // 링크 클릭 시 즉시 active 전환 및 중앙 정렬
-    tocLinks.forEach((link) => {
-      link.addEventListener('click', () => {
-        const targetId = link.getAttribute('data-target');
-        setActiveLink(targetId, true);
-        isManualClick = true;
-        clearTimeout(clickTimeout);
-        clickTimeout = setTimeout(() => {
-          isManualClick = false;
-        }, 800);
-      });
-    });
-
-    // 스크롤 감지 (최하단 도달 보정 및 정밀 ScrollSpy)
-    function onScroll() {
-      if (isManualClick) return;
-
-      const scrollY = window.scrollY;
-      const windowHeight = window.innerHeight;
-      const documentHeight = document.documentElement.scrollHeight;
-
-      // 1. 페이지 바닥 근처(150px 이내)에 도달한 경우 마지막 섹션 강제 활성화
-      if (scrollY + windowHeight >= documentHeight - 150) {
-        if (sections.length > 0) {
-          const lastSection = sections[sections.length - 1];
-          setActiveLink(lastSection.getAttribute('id'));
-          return;
-        }
-      }
-
-      // 2. 뷰포트 기준선(상단 160px)을 지난 가장 최근 섹션 검색
-      let currentSectionId = null;
-      for (let i = 0; i < sections.length; i++) {
-        const rect = sections[i].getBoundingClientRect();
-        if (rect.top <= 160) {
-          currentSectionId = sections[i].getAttribute('id');
-        } else {
-          break;
-        }
-      }
-
-      if (currentSectionId) {
-        setActiveLink(currentSectionId);
-      } else if (sections.length > 0 && scrollY < 250) {
-        setActiveLink(sections[0].getAttribute('id'));
-      }
-    }
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    // 초기 로드 시 1회 실행
-    onScroll();
-  });
-</script>
+    </article>
+  </div>
 </BaseLayout>
+
+<style>
+  .roadmap {
+    margin-bottom: var(--gap-section);
+  }
+  .roadmap h2 {
+    margin-top: 0;
+  }
+  .roadmap h3 {
+    margin: 0 0 0.2rem;
+  }
+  .roadmap ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 1.5rem;
+    margin-top: 0.4rem;
+    list-style: none;
+  }
+</style>

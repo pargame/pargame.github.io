@@ -1,377 +1,98 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../../components/Breadcrumb.astro';
+
+const studios = [
+  {
+    href: '/slides/01-registers/',
+    slides: 5,
+    title: '프로세스와 CPU 레지스터',
+    summary: 'OS 가상 메모리(Stack·Heap·Code)와 CPU 코어 물리 레지스터 사이의 데이터 이동 파이프라인',
+    topics: ['컨텍스트 스위칭', 'ARM64 레지스터 맵', '스택 프레임'],
+  },
+  {
+    href: '/slides/02-cycle/',
+    slides: 3,
+    title: '명령어 사이클 & 클럭 스튜디오',
+    summary: '클럭 신호에 맞춰 명령어를 인출·해독·실행하는 4단계 CPU 하드웨어 데이터 흐름 시뮬레이터',
+    topics: ['Fetch-Decode-Execute', 'L1 캐시 vs RAM 레이턴시', '기계어 비트 제어'],
+  },
+  {
+    href: '/slides/03-paging/',
+    slides: 4,
+    title: '가상 메모리와 MMU 페이징',
+    summary: '128TB 독점 아파트 환상, 1,000B 낱장 책과 도서관 목차(페이지 테이블), TLB 초고속 책갈피와 Page Fault 원리',
+    topics: ['10진수 1,000B 모델', 'TLB 고속 캐시', '도서관 목차 변환'],
+  },
+  {
+    href: '/slides/04-stack/',
+    slides: 4,
+    title: '함수 호출과 콜 스택',
+    summary: '함수 호출 시 스택 프레임 생성과 해제(LIFO), 높은 주소에서 낮은 주소로 자라는 메모리 구조와 스택 오버플로우',
+    topics: ['스택 프레임(SP & FP)', '복귀 주소(Return Address)', '스택 오버플로우 시뮬레이터'],
+  },
+  {
+    href: '/slides/05-heap/',
+    slides: 4,
+    title: '동적 할당과 힙(Heap) 메모리',
+    summary: 'new와 delete 객체 라이프사이클, 포인터 주소 매핑, 메모리 누수(Leak) 및 외부 단편화(Fragmentation) 원리',
+    topics: ['스택 vs 힙 타워', '메모리 누수 원리', '외부 단편화 시뮬레이터'],
+  },
+  {
+    href: '/slides/06-cache/',
+    slides: 4,
+    title: '캐시 메모리와 참조 지역성',
+    summary: '메모리 계층 피라미드와 64B 캐시 라인, 행 우선 vs 열 우선 순회에 따른 공간·시간적 지역성 및 캐시 적중률 원리',
+    topics: ['메모리 벽 (Memory Wall)', '64B 캐시 라인', '캐시 라인 시뮬레이터'],
+  },
+  {
+    href: '/slides/07-pipeline/',
+    slides: 4,
+    title: '명령어 파이프라인과 분기 예측',
+    summary: 'RISC 5단계 파이프라인(IF-ID-EX-MEM-WB), 데이터 해저드와 실시간 포워딩(Bypassing), 분기 예측 실패와 파이프라인 플러시 페널티 원리',
+    topics: ['RISC 5단계 파이프라인', '데이터 해저드 & 포워딩', '분기 예측 실패 & 플러시'],
+  },
+];
 ---
 
 <BaseLayout title="Core CS: 컴퓨터 아키텍처" description="CPU 레지스터, 프로세스 메모리 구조 및 인스트럭션 실행 사이클 인터랙티브 스터디">
-  <div class="note-header">
-    <nav class="breadcrumb">
-      <a href="/learn">Study Notes</a>
-      <span>/</span>
-      <a href="/learn">Foundations</a>
-      <span>/</span>
-      <span class="current">Core CS</span>
-    </nav>
-    
-    <div class="topic-tag">COMPUTER ARCHITECTURE</div>
+  <Breadcrumb items={[{ label: 'Study Notes', href: '/learn' }, { label: 'Core CS' }]} />
+  <header class="page-head">
     <h1>Core CS: 컴퓨터 하드웨어 아키텍처 & CPU 인스트럭션 사이클</h1>
-    <p class="topic-desc">
+    <p class="page-lead">
       운영체제의 가상 메모리 공간과 CPU 코어 레지스터의 상호작용, 그리고 클럭 신호에 맞춰 명령어를 인출·해독·실행하는 하드웨어 내부 파이프라인을 직접 제작한 인터랙티브 스튜디오로 시각화하여 정리한 기록입니다.
     </p>
-  </div>
+  </header>
 
-  <!-- Interactive Slide Studios Section -->
-  <section class="slides-section">
-    <div class="section-title-wrap">
-      <span class="badge">INTERACTIVE STUDIOS</span>
-      <h2>하드웨어 시각화 슬라이드 스튜디오</h2>
-      <p>아래 슬라이드는 캔버스 애니메이션과 키보드 조작(`←`, `→`, `Space`)을 지원하는 독립형 인터랙티브 앱입니다.</p>
-    </div>
-
-    <div class="studios-grid">
-      <!-- Studio 1: Registers -->
-      <a href="/slides/01-registers/" class="studio-card">
-        <div class="card-top">
-          <span class="studio-badge">PART 01 // 5 SLIDES</span>
-          <span class="open-indicator">슬라이드 열기 →</span>
-        </div>
-        <h3>프로세스와 CPU 레지스터</h3>
-        <p class="studio-desc">
-          OS 가상 메모리(Stack·Heap·Code)와 CPU 코어 물리 레지스터 사이의 데이터 이동 파이프라인
-        </p>
-
-        <div class="card-tags">
-          <span class="card-tag">컨텍스트 스위칭</span>
-          <span class="card-tag">ARM64 레지스터 맵</span>
-          <span class="card-tag">스택 프레임</span>
-        </div>
-
-        <div class="card-action">
-          <span>인터랙티브 스튜디오 실행</span>
-          <span class="arrow-icon">→</span>
-        </div>
-      </a>
-
-      <!-- Studio 2: Instruction Cycle -->
-      <a href="/slides/02-cycle/" class="studio-card highlight-card">
-        <div class="card-top">
-          <span class="studio-badge">PART 02 // 3 SLIDES</span>
-          <span class="open-indicator">슬라이드 열기 →</span>
-        </div>
-        <h3>명령어 사이클 & 클럭 스튜디오</h3>
-        <p class="studio-desc">
-          클럭 신호에 맞춰 명령어를 인출·해독·실행하는 4단계 CPU 하드웨어 데이터 흐름 시뮬레이터
-        </p>
-
-        <div class="card-tags">
-          <span class="card-tag">Fetch-Decode-Execute</span>
-          <span class="card-tag">L1 캐시 vs RAM 레이턴시</span>
-          <span class="card-tag">기계어 비트 제어</span>
-        </div>
-
-        <div class="card-action">
-          <span>인터랙티브 스튜디오 실행</span>
-          <span class="arrow-icon">→</span>
-        </div>
-      </a>
-
-      <!-- Studio 3: Virtual Memory & MMU Paging -->
-      <a href="/slides/03-paging/" class="studio-card">
-        <div class="card-top">
-          <span class="studio-badge" style="color: var(--accent);">PART 03 // 4 SLIDES</span>
-          <span class="open-indicator">슬라이드 열기 →</span>
-        </div>
-        <h3>가상 메모리와 MMU 페이징</h3>
-        <p class="studio-desc">
-          128TB 독점 아파트 환상, 1,000B 낱장 책과 도서관 목차(페이지 테이블), TLB 초고속 책갈피와 Page Fault 원리
-        </p>
-
-        <div class="card-tags">
-          <span class="card-tag">10진수 1,000B 모델</span>
-          <span class="card-tag">TLB 고속 캐시</span>
-          <span class="card-tag">도서관 목차 변환</span>
-        </div>
-
-        <div class="card-action">
-          <span>인터랙티브 스튜디오 실행</span>
-          <span class="arrow-icon">→</span>
-        </div>
-      </a>
-
-      <!-- Studio 4: Call Stack & Stack Frame -->
-      <a href="/slides/04-stack/" class="studio-card">
-        <div class="card-top">
-          <span class="studio-badge" style="color: #38bdf8;">PART 04 // 4 SLIDES</span>
-          <span class="open-indicator">슬라이드 열기 →</span>
-        </div>
-        <h3>함수 호출과 콜 스택</h3>
-        <p class="studio-desc">
-          함수 호출 시 스택 프레임 생성과 해제(LIFO), 높은 주소에서 낮은 주소로 자라는 메모리 구조와 스택 오버플로우
-        </p>
-
-        <div class="card-tags">
-          <span class="card-tag">스택 프레임(SP & FP)</span>
-          <span class="card-tag">복귀 주소(Return Address)</span>
-          <span class="card-tag">스택 오버플로우 시뮬레이터</span>
-        </div>
-
-        <div class="card-action">
-          <span>인터랙티브 스튜디오 실행</span>
-          <span class="arrow-icon">→</span>
-        </div>
-      </a>
-
-      <!-- Studio 5: Dynamic Allocation & Heap Memory -->
-      <a href="/slides/05-heap/" class="studio-card">
-        <div class="card-top">
-          <span class="studio-badge" style="color: #4ade80;">PART 05 // 4 SLIDES</span>
-          <span class="open-indicator">슬라이드 열기 →</span>
-        </div>
-        <h3>동적 할당과 힙(Heap) 메모리</h3>
-        <p class="studio-desc">
-          new와 delete 객체 라이프사이클, 포인터 주소 매핑, 메모리 누수(Leak) 및 외부 단편화(Fragmentation) 원리
-        </p>
-
-        <div class="card-tags">
-          <span class="card-tag">스택 vs 힙 타워</span>
-          <span class="card-tag">메모리 누수 원리</span>
-          <span class="card-tag">외부 단편화 시뮬레이터</span>
-        </div>
-
-        <div class="card-action">
-          <span>인터랙티브 스튜디오 실행</span>
-          <span class="arrow-icon">→</span>
-        </div>
-      </a>
-
-      <!-- Studio 6: Cache Memory & Locality -->
-      <a href="/slides/06-cache/" class="studio-card">
-        <div class="card-top">
-          <span class="studio-badge" style="color: #f59e0b;">PART 06 // 4 SLIDES</span>
-          <span class="open-indicator">슬라이드 열기 →</span>
-        </div>
-        <h3>캐시 메모리와 참조 지역성</h3>
-        <p class="studio-desc">
-          메모리 계층 피라미드와 64B 캐시 라인, 행 우선 vs 열 우선 순회에 따른 공간·시간적 지역성 및 캐시 적중률 원리
-        </p>
-
-        <div class="card-tags">
-          <span class="card-tag">메모리 벽 (Memory Wall)</span>
-          <span class="card-tag">64B 캐시 라인</span>
-          <span class="card-tag">캐시 라인 시뮬레이터</span>
-        </div>
-
-        <div class="card-action">
-          <span>인터랙티브 스튜디오 실행</span>
-          <span class="arrow-icon">→</span>
-        </div>
-      </a>
-
-      <!-- Studio 7: Instruction Pipeline & Branch Prediction -->
-      <a href="/slides/07-pipeline/" class="studio-card">
-        <div class="card-top">
-          <span class="studio-badge" style="color: #ec4899;">PART 07 // 4 SLIDES</span>
-          <span class="open-indicator">슬라이드 열기 →</span>
-        </div>
-        <h3>명령어 파이프라인과 분기 예측</h3>
-        <p class="studio-desc">
-          RISC 5단계 파이프라인(IF-ID-EX-MEM-WB), 데이터 해저드와 실시간 포워딩(Bypassing), 분기 예측 실패와 파이프라인 플러시 페널티 원리
-        </p>
-
-        <div class="card-tags">
-          <span class="card-tag">RISC 5단계 파이프라인</span>
-          <span class="card-tag">데이터 해저드 & 포워딩</span>
-          <span class="card-tag">분기 예측 실패 & 플러시</span>
-        </div>
-
-        <div class="card-action">
-          <span>인터랙티브 스튜디오 실행</span>
-          <span class="arrow-icon">→</span>
-        </div>
-      </a>
-    </div>
-  </section>
+  <h2>하드웨어 시각화 슬라이드 스튜디오</h2>
+  <p>아래 슬라이드는 캔버스 애니메이션과 키보드 조작(←, →, Space)을 지원하는 독립형 인터랙티브 앱입니다.</p>
+  <ol class="studios">
+    {studios.map((s) => (
+      <li>
+        <h3><a href={s.href}>{s.title}</a></h3>
+        <p>{s.summary}</p>
+        <ul class="tag-list">
+          <li>슬라이드 {s.slides}장</li>
+          {s.topics.map((t) => <li>{t}</li>)}
+        </ul>
+      </li>
+    ))}
+  </ol>
 </BaseLayout>
 
 <style>
-  .note-header {
-    padding-bottom: 2rem;
-    border-bottom: 1px solid var(--border-subtle);
-    margin-bottom: 3rem;
-  }
-  .breadcrumb {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-family: var(--font-mono);
-    font-size: 0.85rem;
-    color: var(--text-3);
-    margin-bottom: 1rem;
-  }
-  .breadcrumb a {
-    color: var(--text-2);
-    text-decoration: none;
-  }
-  .breadcrumb a:hover {
-    color: var(--accent);
-  }
-  .breadcrumb .current {
-    color: var(--accent);
-  }
-  .topic-tag {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    font-weight: 700;
-    color: var(--accent);
-    letter-spacing: 0.08em;
-    margin-bottom: 0.5rem;
-  }
-  .note-header h1 {
-    margin: 0 0 1rem;
-    font-size: clamp(1.8rem, 1.5rem + 1.5vw, 2.6rem);
-  }
-  .topic-desc {
-    font-size: 1.05rem;
-    color: var(--text-2);
-    line-height: 1.7;
-    max-width: 850px;
-  }
-
-  /* Studios Grid */
-  .slides-section {
-    margin-bottom: 4rem;
-  }
-  .section-title-wrap {
-    margin-bottom: 2rem;
-  }
-  .section-title-wrap .badge {
-    display: inline-block;
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    font-weight: 700;
-    color: var(--accent-2);
-    margin-bottom: 0.4rem;
-  }
-  .section-title-wrap h2 {
-    margin: 0 0 0.5rem;
-  }
-  .section-title-wrap p {
-    color: var(--text-3);
-  }
-
-  .studios-grid {
+  .studios {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
-    gap: 2rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr));
+    gap: 2.25rem 3rem;
+    margin-top: 2rem;
+    list-style: none;
   }
-  .studio-card {
-    background: var(--surface-1);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 1.8rem;
-    display: flex;
-    flex-direction: column;
-    text-decoration: none;
-    color: inherit;
-    cursor: pointer;
-    transition: transform var(--dur), border-color var(--dur), box-shadow var(--dur);
+  .studios h3 {
+    margin: 0 0 0.3rem;
   }
-  .studio-card:hover {
-    transform: translateY(-4px);
-    border-color: var(--accent);
-    box-shadow: 0 12px 36px -10px hsla(189, 94%, 60%, 0.25);
-  }
-  .highlight-card {
-    border-color: color-mix(in srgb, var(--accent-2) 40%, transparent);
-  }
-  .highlight-card:hover {
-    border-color: var(--accent-2);
-    box-shadow: 0 12px 36px -10px hsla(258, 90%, 72%, 0.3);
-  }
-  .card-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 0.8rem;
-  }
-  .studio-badge {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    font-weight: 700;
-    color: var(--accent);
-  }
-  .highlight-card .studio-badge {
-    color: var(--accent-2);
-  }
-  .open-indicator {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    color: var(--text-3);
-    transition: color var(--dur-fast);
-  }
-  .studio-card:hover .open-indicator {
-    color: var(--accent);
-  }
-  .highlight-card:hover .open-indicator {
-    color: var(--accent-2);
-  }
-  .studio-card h3 {
-    margin: 0 0 0.6rem;
-    font-size: 1.3rem;
-    color: var(--text-1);
-    transition: color var(--dur-fast);
-  }
-  .studio-card:hover h3 {
-    color: var(--accent);
-  }
-  .highlight-card:hover h3 {
-    color: var(--accent-2);
-  }
-  .studio-desc {
-    font-size: 0.92rem;
-    color: var(--text-2);
-    line-height: 1.6;
-    margin-bottom: 1.5rem;
-  }
-  .card-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: auto;
-    margin-bottom: 1.5rem;
-  }
-  .card-tag {
-    font-family: var(--font-mono);
-    font-size: 0.78rem;
-    padding: 3px 8px;
-    border-radius: 4px;
-    background: var(--surface-2);
-    color: var(--text-3);
-    border: 1px solid var(--border-subtle);
-    transition: all var(--dur-fast);
-  }
-  .studio-card:hover .card-tag {
-    border-color: var(--border);
-    color: var(--text-2);
-  }
-  .card-action {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 0.88rem;
-    font-weight: 600;
-    color: var(--accent);
-    padding-top: 1rem;
-    border-top: 1px solid var(--border-subtle);
-    transition: color var(--dur-fast);
-  }
-  .highlight-card .card-action {
-    color: var(--accent-2);
-  }
-  .arrow-icon {
-    font-size: 1.1rem;
-    transition: transform var(--dur-fast);
-  }
-  .studio-card:hover .arrow-icon {
-    transform: translateX(4px);
+  .studios p {
+    margin-bottom: 0.4rem;
+    font-size: 0.95rem;
   }
 </style>

@@ -2,58 +2,30 @@ export interface Deck {
   slug: string;
   part: number;
   title: string;
-  pageTitle: string;
   hint: string;
 }
 
+const key = (keys: string, action: string) => `<span><b>${keys}</b> ${action}</span>`;
+const SLIDE_HINT = key('← →', '슬라이드 이동');
+const SIM_HINT = [
+  SLIDE_HINT,
+  key('Enter ↓', '시뮬레이터 다음'),
+  key('↑', '이전'),
+  key('P', '자동 재생'),
+  key('R', '초기화'),
+].join('');
+
 export const decks: Deck[] = [
   {
-    slug: "01-registers",
+    slug: '01-registers',
     part: 1,
-    title: "Process & CPU Register Studio",
-    pageTitle: "CPU Architecture: Process & Registers",
-    hint: "키보드 방향키 [←] [→] 또는 [Space] 로 넘길 수 있습니다",
+    title: '프로세스와 CPU 레지스터',
+    hint: key('← → Space', '슬라이드 이동'),
   },
-  {
-    slug: "02-cycle",
-    part: 2,
-    title: "Instruction Cycle & Clock Studio",
-    pageTitle: "CPU Architecture: Instruction Cycle & Clock Studio",
-    hint: "⌨️ 단축키: <b>[←] [→]</b> 슬라이드 이동 &nbsp;|&nbsp; <b>[Enter] / [↓]</b> 시뮬레이터 다음 &nbsp;|&nbsp; <b>[↑]</b> 이전 &nbsp;|&nbsp; <b>[P]</b> 자동재생 &nbsp;|&nbsp; <b>[R]</b> 초기화",
-  },
-  {
-    slug: "03-paging",
-    part: 3,
-    title: "Virtual Memory & MMU Paging Studio",
-    pageTitle: "CPU Architecture: Virtual Memory & MMU Paging Studio",
-    hint: "⌨️ 단축키: <b>[←] [→]</b> 슬라이드 이동 &nbsp;|&nbsp; <b>[Enter] / [↓]</b> 시뮬레이터 다음 &nbsp;|&nbsp; <b>[↑]</b> 이전 &nbsp;|&nbsp; <b>[P]</b> 자동재생 &nbsp;|&nbsp; <b>[R]</b> 초기화",
-  },
-  {
-    slug: "04-stack",
-    part: 4,
-    title: "Call Stack & Stack Frame Studio",
-    pageTitle: "CPU Architecture: Call Stack & Stack Frame Studio",
-    hint: "⌨️ 단축키: <b>[←] [→]</b> 슬라이드 이동 &nbsp;|&nbsp; <b>[Enter] / [↓]</b> 시뮬레이터 다음 &nbsp;|&nbsp; <b>[↑]</b> 이전 &nbsp;|&nbsp; <b>[P]</b> 자동재생 &nbsp;|&nbsp; <b>[R]</b> 초기화",
-  },
-  {
-    slug: "05-heap",
-    part: 5,
-    title: "Dynamic Allocation & Heap Memory Studio",
-    pageTitle: "CPU Architecture: Dynamic Allocation & Heap Memory Studio",
-    hint: "⌨️ 단축키: <b>[←] [→]</b> 슬라이드 이동 &nbsp;|&nbsp; <b>[Enter] / [↓]</b> 시뮬레이터 다음 &nbsp;|&nbsp; <b>[↑]</b> 이전 &nbsp;|&nbsp; <b>[P]</b> 자동재생 &nbsp;|&nbsp; <b>[R]</b> 초기화",
-  },
-  {
-    slug: "06-cache",
-    part: 6,
-    title: "Cache Hierarchy & Locality Studio",
-    pageTitle: "CPU Architecture: Cache Memory & Locality Studio",
-    hint: "⌨️ 단축키: <b>[←] [→]</b> 슬라이드 이동 &nbsp;|&nbsp; <b>[Enter] / [↓]</b> 시뮬레이터 다음 &nbsp;|&nbsp; <b>[↑]</b> 이전 &nbsp;|&nbsp; <b>[P]</b> 자동재생 &nbsp;|&nbsp; <b>[R]</b> 초기화",
-  },
-  {
-    slug: "07-pipeline",
-    part: 7,
-    title: "Instruction Pipeline Studio",
-    pageTitle: "CPU Architecture: Instruction Pipeline & Branch Prediction Studio",
-    hint: "슬라이드 이동: <b>←</b> <b>→</b> &nbsp;|&nbsp; 스튜디오 조작: <b>Enter</b> <b>Space</b> <b>↓</b> (다음) / <b>↑</b> (이전) / <b>P</b> (자동) / <b>R</b> (초기화)",
-  },
+  { slug: '02-cycle', part: 2, title: '명령어 사이클과 클럭', hint: SIM_HINT },
+  { slug: '03-paging', part: 3, title: '가상 메모리와 MMU 페이징', hint: SIM_HINT },
+  { slug: '04-stack', part: 4, title: '콜 스택과 스택 프레임', hint: SIM_HINT },
+  { slug: '05-heap', part: 5, title: '동적 할당과 힙 메모리', hint: SIM_HINT },
+  { slug: '06-cache', part: 6, title: '캐시 계층과 지역성', hint: SIM_HINT },
+  { slug: '07-pipeline', part: 7, title: '명령어 파이프라인과 분기 예측', hint: SIM_HINT },
 ];

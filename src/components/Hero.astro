@@ -2,7 +2,6 @@
 // 안쪽 페이지의 머리판. 색 면에 제목과 버튼, 화면 그림(또는 큰 글자)을 놓고 소개 글과 보조 정보는 아래에 둔다.
 // media 슬롯에 figure를 넘기면 그림은 색 면에, 설명은 아래 오른쪽에 놓인다.
 import Breadcrumb from './Breadcrumb.astro';
-import Letters from './brand/Letters.astro';
 import type { Tone } from '../data/projects';
 
 interface Props {
@@ -29,7 +28,7 @@ const has = (slot: string) => Astro.slots.has(slot);
   <slot name="media" />
   {image
     ? <img src={image.src} alt={image.alt} fetchpriority="high" />
-    : text && <span class="hero-text solid" aria-hidden="true" data-near style={`--len: ${[...text].length}`}><span><Letters text={text} /></span></span>}
+    : text && <span class="hero-text solid" aria-hidden="true" data-near style={`--len: ${[...text].length}`}><span>{text}</span></span>}
   {has('lead') && <div class="hero-lead"><slot name="lead" /></div>}
   {has('aside') && <div class="hero-aside"><slot name="aside" /></div>}
 </header>

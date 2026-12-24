@@ -297,7 +297,8 @@
             "body": [
               "큰 제목과 굵은 산세리프로 계층을 드러내고, 고정폭 글꼴은 코드에만 사용합니다. 구역을 나눌 때는 테두리 대신 배경 면의 색으로 구분합니다.",
               "양 끝이 완전히 둥근 모양(--radius-full)은 누를 수 있는 요소에만 적용합니다. 모든 움직임은 prefers-reduced-motion 설정을 따르고, 키보드 초점은 항상 보이게 유지합니다.",
-              "표지와 머리판에는 실제 화면이나 그 글의 핵심 숫자·낱말을 크게 놓습니다. 화면의 이름표는 한국어로 씁니다. 홈 글자 표식, 목록 페이지의 큰 제목, 표지와 머리판의 큰 글자는 마우스가 가까운 글자일수록 가늘어지고, 이 움직임은 src/scripts/near-letters.ts 한 곳에서 맡습니다."
+              "표지와 머리판에는 실제 화면이나 그 글의 핵심 숫자·낱말을 크게 놓습니다. 화면의 이름표는 한국어로 씁니다.",
+              "큰 글자는 마우스가 가까운 글자일수록 가늘어집니다. src/scripts/near-letters.ts를 두 페이지 틀(BaseLayout, SlideDeckLayout)이 불러오므로, 모든 페이지의 h1과 장 머리말 제목은 따로 적지 않아도 걸립니다. 표지처럼 h1이 아닌 큰 글자에만 data-near를 붙입니다."
             ],
             "record": true
           },
@@ -352,12 +353,8 @@
                     "src/components/brand/"
                   ],
                   [
-                    "목록 페이지의 큰 제목",
-                    "src/components/ListTitle.astro"
-                  ],
-                  [
                     "마우스에 반응하는 큰 글자",
-                    "src/components/brand/Letters.astro"
+                    "src/scripts/near-letters.ts, src/styles/near-letters.css"
                   ],
                   [
                     "페이지 틀",

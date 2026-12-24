@@ -1,5 +1,6 @@
 ---
 import '../styles/tokens.css';
+import '../styles/near-letters.css';
 import '../styles/slides/deck-theme.css';
 import '../styles/slides/deck-chrome.css';
 import '../styles/slides/deck-parts.css';
@@ -61,5 +62,8 @@ const slideCount = (slidesHtml.match(/class="slide[\s"]/g) ?? []).length;
 
     <script is:inline set:html={deckJs}></script>
     <script is:inline>document.fonts.ready.then(fitDeck);</script>
+    <script>
+      import '../scripts/near-letters';
+    </script>
   </body>
 </html>

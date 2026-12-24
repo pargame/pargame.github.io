@@ -1,6 +1,5 @@
 ---
 // 목록 칸에 쓰는 표지. 색 바탕 위에 화면 그림이나 큰 글자를 놓는다.
-import Letters from './brand/Letters.astro';
 import type { Tone } from '../data/projects';
 
 interface Props {
@@ -13,18 +12,17 @@ interface Props {
   eager?: boolean;
 }
 
-const { tone, text = '', image, shape = 'tile', name, eager = false } = Astro.props;
+const { tone, text, image, shape = 'tile', name, eager = false } = Astro.props;
 ---
 
 <div
   class:list={['cover', `is-${shape}`, image ? (image.fit === 'fill' ? 'is-fill' : 'is-inset') : 'is-text']}
   data-tone={tone}
-  data-near={!image || undefined}
   style={name && `view-transition-name: cover-${name}`}
 >
   {image
     ? <img src={image.src} alt={image.alt ?? ''} loading={eager ? 'eager' : 'lazy'} decoding="async" />
-    : <span aria-hidden="true" style={`--len: ${[...text].length}`}><Letters text={text} /></span>}
+    : <span aria-hidden="true" data-near style={`--len: ${[...(text ?? '')].length}`}>{text}</span>}
 </div>
 
 <style>

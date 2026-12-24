@@ -1,0 +1,17 @@
+/* scripts/near-letters.ts가 나눈 글자. --near가 1에 가까울수록 가늘다. */
+.near-word {
+  white-space: nowrap;
+}
+.near-letter {
+  display: inline-block;
+  white-space: nowrap;
+  text-align: center;
+  font-weight: calc(var(--weight) - (var(--weight) - 400) * var(--near, 0));
+}
+.near-probe {
+  position: fixed;
+  contain: strict;
+  width: 1px;
+  height: 1px;
+  visibility: hidden;
+}

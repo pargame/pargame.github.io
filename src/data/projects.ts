@@ -1,4 +1,4 @@
-// 프로젝트 목록(/projects)과 홈 대표 프로젝트 캐러셀이 함께 쓰는 프로젝트 메타데이터.
+// 프로젝트 목록(/projects)과 홈 대표 프로젝트가 함께 쓰는 프로젝트 메타데이터.
 
 export type Tone = 'blue' | 'green' | 'yellow' | 'pink' | 'purple' | 'orange' | 'gray';
 

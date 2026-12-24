@@ -1,0 +1,21 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Hero from '../components/Hero.astro';
+---
+
+<BaseLayout title="없는 페이지" tone="orange">
+  <script is:inline>
+    // 옛 블로그와 옛 프로젝트 주소는 새 자리로 보낸다.
+    for (const [from, to] of [['/MyBlog', '/MyBlog-legacy'], ['/learn/projects', '/projects']]) {
+      const path = location.pathname;
+      if (path === from || path.startsWith(`${from}/`)) {
+        location.replace(to + path.slice(from.length) + location.search + location.hash);
+      }
+    }
+  </script>
+  <Hero tone="orange" title="찾으시는 페이지가 없습니다" text="404" crumbs={[{ label: '홈', href: '/' }]}>
+    <div class="link-row" slot="actions">
+      <a href="/" class="btn">홈으로 가기</a>
+    </div>
+  </Hero>
+</BaseLayout>

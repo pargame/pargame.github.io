@@ -24,7 +24,7 @@ pargame.github.io/
 ├── scripts/
 │   ├── check-project-styles.mjs   # 빌드 전: 색 직접 지정·금지한 장식·공용 스타일 재정의·복사 검사, 포스트 MDX 함정 검사
 │   └── check-built-posts.mjs      # 빌드된 포스트 본문의 마크다운 렌더링 오류 검사 (빌드 후)
-├── public/                        # 정적 이미지, 바로 열어 보는 데모(demos/), 404·옛 /MyBlog 리다이렉트
+├── public/                        # 정적 이미지, 바로 열어 보는 데모(demos/), 옛 /MyBlog 리다이렉트
 ├── src/
 │   ├── consts.ts                  # 사이트 이름, 상단 메뉴(NAV_ITEMS), GitHub 링크
 │   ├── data/
@@ -47,6 +47,7 @@ pargame.github.io/
 │   │   ├── projects/              # 프로젝트 홈·문서 틀(ProjectHub·ProjectDoc), 목록 칸(ProjectTile), 문서 공용 부품
 │   │   └── cpp-notes/             # C++ 스터디 노트 단원
 │   ├── pages/
+│   │   ├── 404.astro              # 없는 페이지, 옛 주소 이동
 │   │   ├── index.astro            # 홈 (글자 표식, 대표 프로젝트, 최근 포스트)
 │   │   ├── projects/              # 프로젝트 목록·프로젝트 홈·프로젝트 문서
 │   │   ├── learn/                 # 스터디 노트 허브와 토픽 페이지

@@ -183,12 +183,17 @@ function measure(area: Area) {
   area.rows = area.letters.length > 0 && Math.max(...ys) - Math.min(...ys) > area.letters[0].half * 1.5;
 }
 
+function release(area: Area) {
+  for (const letter of area.letters) letter.goal = 0;
+  moving.add(area);
+}
+
 function aim() {
   const target = pointer?.target instanceof Element ? pointer.target : null;
   // 목록 칸은 링크가 전체를 덮고 있어 칸에서 큰 글자를 찾는다.
   const root = target?.closest(AREA) ?? (target?.closest('.tile') ?? target?.closest('a'))?.querySelector(AREA);
   const area = root ? open(root) : null;
-  if (active && active !== area) for (const letter of active.letters) letter.goal = 0;
+  if (active && active !== area) release(active);
   if (area && (area !== active || stale)) measure(area);
   stale = false;
   active = area;
@@ -231,8 +236,7 @@ function wake() {
 function leave() {
   pointer = null;
   if (!active) return;
-  for (const letter of active.letters) letter.goal = 0;
-  moving.add(active);
+  release(active);
   active = null;
   wake();
 }

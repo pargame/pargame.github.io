@@ -1,9 +1,3 @@
-let currentSlide = 1;
-const totalSlides = 4;
-let simScenario = 0;
-let simStep = 0;
-let simAutoTimer = null;
-
 const SCENARIOS = [
     {
         title: "행 우선 순회 (Row-Major)",
@@ -53,92 +47,10 @@ const SCENARIOS = [
     }
 ];
 
-function updateSlide() {
-    simStopAuto();
-    document.querySelectorAll('.slide').forEach((s, idx) => {
-        s.classList.toggle('active', (idx + 1) === currentSlide);
-    });
-    document.getElementById('prevSlideBtn').disabled = (currentSlide === 1);
-    document.getElementById('nextSlideBtn').disabled = (currentSlide === totalSlides);
-
-    if (currentSlide === 4) {
-        simRender();
-    }
-}
-
-function nextSlide() {
-    if (currentSlide < totalSlides) {
-        currentSlide++;
-        updateSlide();
-    }
-}
-
-function prevSlide() {
-    if (currentSlide > 1) {
-        currentSlide--;
-        updateSlide();
-    }
-}
-
-window.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') {
-        nextSlide();
-    } else if (e.key === 'ArrowLeft') {
-        prevSlide();
-    } else if (currentSlide === 4) {
-        if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === ' ') {
-            e.preventDefault();
-            simNext();
-        } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            simPrev();
-        } else if (e.key.toLowerCase() === 'p') {
-            simToggleAuto();
-        } else if (e.key.toLowerCase() === 'r') {
-            simReset();
-        }
-    }
-});
-
-function simSetScenario(sc) {
-    simScenario = sc;
-    document.querySelectorAll('#slide-4 .btn-scenario').forEach((b, idx) => {
-        b.classList.toggle('active', idx === sc);
-    });
-    simReset();
-}
-
-function escapeHtml(text) {
-    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
-function simRenderCodeView(activeLineIdx) {
-    const view = document.getElementById('sim-code-view');
-    const lines = SCENARIOS[simScenario].code;
-    view.innerHTML = lines.map((item, idx) => {
-        const isCurr = (idx === activeLineIdx);
-        const lineText = item.text;
-        const lineHint = item.hint || '';
-
-        let codeHtml = escapeHtml(lineText);
-        if (codeHtml.trim().startsWith('//')) {
-            codeHtml = `<span class="tok-comment">${codeHtml}</span>`;
-        } else {
-            codeHtml = codeHtml.replace(/\b(int|void|return|for)\b/g, '<span class="tok-kw">$1</span>');
-            codeHtml = codeHtml.replace(/\b(main)\b(?=\s*\()/g, '<span class="tok-fn">$1</span>');
-            codeHtml = codeHtml.replace(/\b(\d+)\b/g, '<span class="tok-num">$1</span>');
-        }
-
-        const numHtml = `<span class="code-num">${idx + 1}</span>`;
-        const hintHtml = lineHint ? `<span class="code-hint">${escapeHtml(lineHint)}</span>` : '';
-
-        return `<div class="code-line ${isCurr ? 'current' : ''}">
-            ${numHtml}
-            <span class="code-text">${codeHtml}</span>
-            ${hintHtml}
-        </div>`;
-    }).join('');
-}
+const CODE_TOKENS = [
+    [/\b(int|void|return|for)\b/g, 'tok-kw'],
+    [/\b(main)\b(?=\s*\()/g, 'tok-fn'],
+];
 
 function renderCacheSlots(slots, activeIdx, isHit) {
     const container = document.getElementById('cache-slots-container');
@@ -199,7 +111,6 @@ function simRender() {
     const hudTarget = document.getElementById('hud-target');
     const hudAddr = document.getElementById('hud-addr');
     const hudStatus = document.getElementById('hud-status');
-    const nextBtn = document.getElementById('sim-next-btn');
 
     const mAccess = document.getElementById('metric-access');
     const mHitsMisses = document.getElementById('metric-hits-misses');
@@ -213,7 +124,7 @@ function simRender() {
     if (simScenario === 0) {
         // SCENARIO 0: Row-Major Traversal (Step 0 ~ 8)
         if (simStep === 0) {
-            simRenderCodeView(1);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 1);
             anchor.innerText = "Step 0: 프로그램 시작: 진입점 main() 실행 (L1 캐시 초기 상태)";
             badge.innerText = "시작";
             badge.style.color = "var(--d-text-2)";
@@ -226,7 +137,7 @@ function simRender() {
             renderCacheSlots([], -1, false);
             renderArrayGrid(-1, -1, []);
         } else if (simStep === 1) {
-            simRenderCodeView(2);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 2);
             accesses = 1; misses = 1; cycles = 100;
             anchor.innerText = "Step 1: arr[0][0] (@4000) 접근 → L1 캐시 MISS! 메인 메모리에서 64B Line #0 일괄 로드 (+100 cyc)";
             badge.innerText = "캐시 MISS";
@@ -241,7 +152,7 @@ function simRender() {
             renderCacheSlots(slots, 0, false);
             renderArrayGrid(0, 0, [0]);
         } else if (simStep === 2) {
-            simRenderCodeView(3);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 3);
             accesses = 2; hits = 1; misses = 1; cycles = 101;
             anchor.innerText = "Step 2: arr[0][1] (@4004) 접근 → L1 캐시 HIT! (방금 함께 적재된 64B 라인에 상주, +1 cyc)";
             badge.innerText = "캐시 HIT";
@@ -256,7 +167,7 @@ function simRender() {
             renderCacheSlots(slots, 0, true);
             renderArrayGrid(0, 1, [0]);
         } else if (simStep === 3) {
-            simRenderCodeView(4);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 4);
             accesses = 3; hits = 2; misses = 1; cycles = 102;
             anchor.innerText = "Step 3: arr[0][2] (@4008) 접근 → L1 캐시 HIT! (2회 연속 적중 달성)";
             badge.innerText = "캐시 HIT";
@@ -271,7 +182,7 @@ function simRender() {
             renderCacheSlots(slots, 0, true);
             renderArrayGrid(0, 2, [0]);
         } else if (simStep === 4) {
-            simRenderCodeView(4);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 4);
             accesses = 4; hits = 3; misses = 1; cycles = 103;
             anchor.innerText = "Step 4: arr[0][3] (@4012) 접근 → L1 캐시 HIT! (0번 행 순회 3회 연속 적중 완료)";
             badge.innerText = "캐시 HIT";
@@ -286,7 +197,7 @@ function simRender() {
             renderCacheSlots(slots, 0, true);
             renderArrayGrid(0, 3, [0]);
         } else if (simStep === 5) {
-            simRenderCodeView(5);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 5);
             accesses = 5; hits = 3; misses = 2; cycles = 203;
             anchor.innerText = "Step 5: arr[1][0] (@4064) 접근 → 1번 행 진입으로 L1 캐시 MISS! 새 64B Line #1 적재 (+100 cyc)";
             badge.innerText = "캐시 MISS";
@@ -304,7 +215,7 @@ function simRender() {
             renderCacheSlots(slots, 1, false);
             renderArrayGrid(1, 0, [0, 1]);
         } else if (simStep === 6) {
-            simRenderCodeView(5);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 5);
             accesses = 6; hits = 4; misses = 2; cycles = 204;
             anchor.innerText = "Step 6: arr[1][1] (@4068) 접근 → L1 캐시 HIT! (Slot 1 적중, 공간 지역성 재발휘)";
             badge.innerText = "캐시 HIT";
@@ -322,7 +233,7 @@ function simRender() {
             renderCacheSlots(slots, 1, true);
             renderArrayGrid(1, 1, [0, 1]);
         } else if (simStep === 7) {
-            simRenderCodeView(6);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 6);
             accesses = 16; hits = 12; misses = 4; cycles = 412;
             anchor.innerText = "Step 7: 나머지 원소 순회 완주 → 연속 10회 HIT 발생 (총 16접근 중 Miss 4회, Hit 12회)";
             badge.innerText = "루프 완료";
@@ -342,7 +253,7 @@ function simRender() {
             renderCacheSlots(slots, 3, true);
             renderArrayGrid(3, 3, [0, 1, 2, 3]);
         } else {
-            simRenderCodeView(8);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 8);
             accesses = 16; hits = 12; misses = 4; cycles = 412;
             anchor.innerText = "Step 8: main() 정상 종료 → Hit Rate ~93.8% 수준 달성! DRAM 접근 80% 이상 차단 성공";
             badge.innerText = "최적 속도";
@@ -365,7 +276,7 @@ function simRender() {
     } else if (simScenario === 1) {
         // SCENARIO 1: Column-Major Traversal (Step 0 ~ 7)
         if (simStep === 0) {
-            simRenderCodeView(1);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 1);
             anchor.innerText = "Step 0: 프로그램 시작: 진입점 main() 실행 (열 우선 순회 준비)";
             badge.innerText = "시작";
             badge.style.color = "var(--d-text-2)";
@@ -378,7 +289,7 @@ function simRender() {
             renderCacheSlots([], -1, false);
             renderArrayGrid(-1, -1, []);
         } else if (simStep === 1) {
-            simRenderCodeView(2);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 2);
             accesses = 1; misses = 1; cycles = 100;
             anchor.innerText = "Step 1: arr[0][0] (@4000) 접근 → L1 캐시 MISS! 메인 메모리에서 Line #0 적재 (+100 cyc)";
             badge.innerText = "캐시 MISS";
@@ -393,7 +304,7 @@ function simRender() {
             renderCacheSlots(slots, 0, false);
             renderArrayGrid(0, 0, [0]);
         } else if (simStep === 2) {
-            simRenderCodeView(3);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 3);
             accesses = 2; misses = 2; cycles = 200;
             anchor.innerText = "Step 2: arr[1][0] (@4064) 접근 → 64B 스트라이드 점프! Line #0 데이터 버리고 또 MISS (+100 cyc)";
             badge.innerText = "캐시 MISS";
@@ -411,7 +322,7 @@ function simRender() {
             renderCacheSlots(slots, 1, false);
             renderArrayGrid(1, 0, [0, 1]);
         } else if (simStep === 3) {
-            simRenderCodeView(4);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 4);
             accesses = 3; misses = 3; cycles = 300;
             anchor.innerText = "Step 3: arr[2][0] (@4128) 접근 → 또 64B 점프! 공간 지역성 완전 상실로 연속 MISS (+100 cyc)";
             badge.innerText = "캐시 MISS";
@@ -430,7 +341,7 @@ function simRender() {
             renderCacheSlots(slots, 2, false);
             renderArrayGrid(2, 0, [0, 1, 2]);
         } else if (simStep === 4) {
-            simRenderCodeView(5);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 5);
             accesses = 4; misses = 4; cycles = 400;
             anchor.innerText = "Step 4: arr[3][0] (@4192) 접근 → 4회 연속 MISS 발생! 캐시 라인 내 15개 원소 완전 방치 (+100 cyc)";
             badge.innerText = "4연속 MISS";
@@ -450,7 +361,7 @@ function simRender() {
             renderCacheSlots(slots, 3, false);
             renderArrayGrid(3, 0, [0, 1, 2, 3]);
         } else if (simStep === 5) {
-            simRenderCodeView(5);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 5);
             accesses = 5; misses = 5; cycles = 500;
             anchor.innerText = "Step 5: 1열 순회 시작 arr[0][1] (@4004) → 대규모 행렬이었다면 이전 라인 방출로 또 MISS!";
             badge.innerText = "스래싱 MISS";
@@ -470,7 +381,7 @@ function simRender() {
             renderCacheSlots(slots, 0, false);
             renderArrayGrid(0, 1, [0, 1, 2, 3]);
         } else if (simStep === 6) {
-            simRenderCodeView(6);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 6);
             accesses = 16; hits = 2; misses = 14; cycles = 1402;
             anchor.innerText = "Step 6: 열 우선 순회 완료 → 메모리 버스 대역폭 포화 및 1400+ 사이클 지연시간 폭증!";
             badge.innerText = "버스 정체";
@@ -490,7 +401,7 @@ function simRender() {
             renderCacheSlots(slots, 3, false);
             renderArrayGrid(3, 3, [0, 1, 2, 3]);
         } else {
-            simRenderCodeView(8);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 8);
             accesses = 16; hits = 2; misses = 14; cycles = 1402;
             anchor.innerText = "Step 7: main() 종료 → Hit Rate ~12.5% 추락! 동일 알고리즘 대비 치명적인 성능 저하 확인";
             badge.innerText = "성능 저하";
@@ -513,7 +424,7 @@ function simRender() {
     } else {
         // SCENARIO 2: Temporal Locality Loop (Step 0 ~ 7)
         if (simStep === 0) {
-            simRenderCodeView(1);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 1);
             anchor.innerText = "Step 0: 프로그램 시작: 진입점 main() 실행 (SP: @8000)";
             badge.innerText = "시작";
             badge.style.color = "var(--d-text-2)";
@@ -526,7 +437,7 @@ function simRender() {
             renderCacheSlots([], -1, false);
             renderArrayGrid(-1, -1, []);
         } else if (simStep === 1) {
-            simRenderCodeView(2);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 2);
             anchor.innerText = "Step 1: 지역 변수 sum 할당 (스택 번지 @8000, ptr = &sum)";
             badge.innerText = "스택 할당";
             badge.style.color = "var(--d-purple)";
@@ -539,7 +450,7 @@ function simRender() {
             renderCacheSlots([], -1, false);
             renderArrayGrid(-1, -1, []);
         } else if (simStep === 2) {
-            simRenderCodeView(3);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 3);
             accesses = 1; misses = 1; cycles = 100;
             anchor.innerText = "Step 2: *ptr (@8000) 최초 읽기/쓰기 → L1 캐시 MISS! 메인 메모리에서 스택 라인 적재 (+100 cyc)";
             badge.innerText = "캐시 MISS";
@@ -554,7 +465,7 @@ function simRender() {
             renderCacheSlots(slots, 0, false);
             renderArrayGrid(-1, -1, []);
         } else if (simStep === 3) {
-            simRenderCodeView(4);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 4);
             accesses = 2; hits = 1; misses = 1; cycles = 101;
             anchor.innerText = "Step 3: *ptr (@8000) 2회차 재참조 → 시간적 지역성 100% 발휘! L1 캐시 HIT (+1 cyc)";
             badge.innerText = "캐시 HIT";
@@ -569,7 +480,7 @@ function simRender() {
             renderCacheSlots(slots, 0, true);
             renderArrayGrid(-1, -1, []);
         } else if (simStep === 4) {
-            simRenderCodeView(4);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 4);
             accesses = 3; hits = 2; misses = 1; cycles = 102;
             anchor.innerText = "Step 4: *ptr (@8000) 3회차 재참조 → L1 캐시 최상위 상주로 1 사이클 유지";
             badge.innerText = "캐시 HIT";
@@ -584,7 +495,7 @@ function simRender() {
             renderCacheSlots(slots, 0, true);
             renderArrayGrid(-1, -1, []);
         } else if (simStep === 5) {
-            simRenderCodeView(4);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 4);
             accesses = 4; hits = 3; misses = 1; cycles = 103;
             anchor.innerText = "Step 5: *ptr (@8000) 4회차 재참조 → 3회 연속 적중 달성 (Hit Rate 75% 상승)";
             badge.innerText = "캐시 HIT";
@@ -599,7 +510,7 @@ function simRender() {
             renderCacheSlots(slots, 0, true);
             renderArrayGrid(-1, -1, []);
         } else if (simStep === 6) {
-            simRenderCodeView(5);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 5);
             accesses = 1000; hits = 999; misses = 1; cycles = 1099;
             anchor.innerText = "Step 6: 1,000회 루프 완주 → 누적 999회 HIT (적중률 99.9%, 레지스터급 초고속 연산 달성)";
             badge.innerText = "적중률 99.9%";
@@ -614,7 +525,7 @@ function simRender() {
             renderCacheSlots(slots, 0, true);
             renderArrayGrid(-1, -1, []);
         } else {
-            simRenderCodeView(7);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 7);
             accesses = 1000; hits = 999; misses = 1; cycles = 1099;
             anchor.innerText = "Step 7: main() 정상 종료 → 시간적 지역성의 강력한 캐시 가속 효과 검증 완료";
             badge.innerText = "완료";
@@ -638,60 +549,6 @@ function simRender() {
     mHitRate.innerText = `${rate}%`;
     mCycles.innerText = `${cycles} cyc`;
     gaugeFill.style.width = `${rate}%`;
-
-    const currentMax = SCENARIOS[simScenario].maxStep;
-    document.getElementById('sim-prev-btn').disabled = (simStep === 0);
-
-    if (simStep === currentMax) {
-        nextBtn.innerHTML = "처음부터 다시";
-    } else {
-        nextBtn.innerHTML = "다음 단계";
-    }
 }
 
-function simNext() {
-    const currentMax = SCENARIOS[simScenario].maxStep;
-    if (simStep < currentMax) {
-        simStep++;
-    } else {
-        simStep = 0;
-    }
-    simRender();
-}
-
-function simPrev() {
-    if (simStep > 0) {
-        simStep--;
-        simRender();
-    }
-}
-
-function simReset() {
-    simStopAuto();
-    simStep = 0;
-    simRender();
-}
-
-function simToggleAuto() {
-    if (simAutoTimer) {
-        simStopAuto();
-    } else {
-        document.getElementById('sim-auto-btn').innerText = "정지";
-        simAutoTimer = setInterval(() => {
-            simNext();
-        }, 2000);
-    }
-}
-
-function stopCycleAuto() {
-    if (simAutoTimer) {
-        clearInterval(simAutoTimer);
-        simAutoTimer = null;
-        document.getElementById('sim-auto-btn').innerText = "자동";
-    }
-}
-const simStopAuto = stopCycleAuto;
-
-window.addEventListener('load', () => {
-    updateSlide();
-});
+defineSim({ last: () => SCENARIOS[simScenario].maxStep, render: simRender });

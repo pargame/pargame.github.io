@@ -1,65 +1,3 @@
-let currentSlide = 1;
-const totalSlides = 3;
-let cycleStep = 0;
-let cycleAutoTimer = null;
-let packetTimer = null;
-
-function updateSlide() {
-    stopCycleAuto();
-    if (packetTimer) {
-        clearTimeout(packetTimer);
-        packetTimer = null;
-    }
-    const p = document.getElementById('sim-packet');
-    if (p) {
-        p.style.transition = 'none';
-        p.style.opacity = '0';
-    }
-    document.querySelectorAll('.slide').forEach((s, idx) => {
-        s.classList.toggle('active', (idx + 1) === currentSlide);
-    });
-    document.getElementById('prevSlideBtn').disabled = (currentSlide === 1);
-    document.getElementById('nextSlideBtn').disabled = (currentSlide === totalSlides);
-
-    if (currentSlide === 3) {
-        renderCycle();
-    }
-}
-
-function nextSlide() {
-    if (currentSlide < totalSlides) {
-        currentSlide++;
-        updateSlide();
-    }
-}
-
-function prevSlide() {
-    if (currentSlide > 1) {
-        currentSlide--;
-        updateSlide();
-    }
-}
-
-window.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') {
-        nextSlide();
-    } else if (e.key === 'ArrowLeft') {
-        prevSlide();
-    } else if (currentSlide === 3) {
-        if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === ' ') {
-            e.preventDefault();
-            nextCycleStep();
-        } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            prevCycleStep();
-        } else if (e.key.toLowerCase() === 'p') {
-            toggleCycleAuto();
-        } else if (e.key.toLowerCase() === 'r') {
-            resetCycle();
-        }
-    }
-});
-
 function clearHwHighlights() {
     document.querySelectorAll('.hw-node').forEach(n => n.classList.remove('active-node'));
     document.querySelectorAll('.step-mini-card').forEach(c => c.classList.remove('current'));
@@ -72,7 +10,7 @@ function clearHwHighlights() {
     }
 }
 
-function renderCycle(triggerPacket = false) {
+function simRender(triggerPacket = false) {
     clearHwHighlights();
 
     const anchor = document.getElementById('sim-anchor');
@@ -84,9 +22,8 @@ function renderCycle(triggerPacket = false) {
     const valAlu = document.getElementById('val-alu');
     const valSlotW0 = document.getElementById('val-slot-w0');
     const slotW0Card = document.getElementById('slot-w0');
-    const nextBtn = document.getElementById('sim-next-btn');
 
-    if (cycleStep === 0) {
+    if (simStep === 0) {
         anchor.innerText = "대기 중: [다음 단계]를 눌러 1단계 FETCH를 시작하세요";
         clockMeter.innerText = "클럭 대기";
         clockMeter.style.color = "var(--d-text-3)";
@@ -102,8 +39,7 @@ function renderCycle(triggerPacket = false) {
             slotW0Card.classList.remove('latched');
         }
         desc.innerText = "PC가 1,000번지(@1000)를 가리키고 있습니다. 다음 단계에서 L1 캐시로부터 기계어를 인출합니다.";
-        nextBtn.innerHTML = "다음 단계";
-    } else if (cycleStep === 1) {
+    } else if (simStep === 1) {
         document.getElementById('step-card-1').classList.add('current');
         document.getElementById('step-pill-1').innerText = "진행 중";
         document.getElementById('step-pill-1').style.color = "var(--d-blue)";
@@ -121,9 +57,8 @@ function renderCycle(triggerPacket = false) {
             valSlotW0.innerText = "W0 = 0";
         }
         desc.innerText = "L1 캐시에서 기계어(0x0B020020)를 인출하고, PC는 다음 명령어를 가리키기 위해 4바이트 전진(@1004)했습니다.";
-        nextBtn.innerHTML = "다음 단계";
         if (triggerPacket) launchPacket('node-pc', 'node-cache', '인출', 'var(--d-rose)');
-    } else if (cycleStep === 2) {
+    } else if (simStep === 2) {
         document.getElementById('step-card-2').classList.add('current');
         document.getElementById('step-pill-2').innerText = "진행 중";
         document.getElementById('step-pill-2').style.color = "var(--d-amber)";
@@ -141,9 +76,8 @@ function renderCycle(triggerPacket = false) {
             valSlotW0.innerText = "W0 = 0";
         }
         desc.innerText = "디코더가 비트를 분석하여 덧셈(ADD) 연산임을 확인하고, Register File에서 소스 피연산자 W1(15)과 W2(27)를 판독했습니다.";
-        nextBtn.innerHTML = "다음 단계";
         if (triggerPacket) launchPacket('node-cache', 'node-dec', '해석', 'var(--d-amber)');
-    } else if (cycleStep === 3) {
+    } else if (simStep === 3) {
         document.getElementById('step-card-3').classList.add('current');
         document.getElementById('step-pill-3').innerText = "진행 중";
         document.getElementById('step-pill-3').style.color = "var(--d-green)";
@@ -159,7 +93,6 @@ function renderCycle(triggerPacket = false) {
             valSlotW0.innerText = "W0 = 0";
         }
         desc.innerText = "ALU의 가산 회로에 전기 신호가 인가되어 피연산자 15와 27의 덧셈 결과값 42가 계산되었습니다.";
-        nextBtn.innerHTML = "다음 단계";
         if (triggerPacket) launchPacket('node-reg', 'node-alu', '15 + 27', 'var(--d-green)');
     } else {
         document.getElementById('step-card-4').classList.add('current');
@@ -181,109 +114,8 @@ function renderCycle(triggerPacket = false) {
             slotW0Card.classList.add('latched');
         }
         desc.innerText = "계산된 결과값 42가 피드백 버스를 통해 Register File 내부의 목적지 레지스터(W0)에 영구 기록(Latch)되었습니다. 1개 명령어 사이클이 완벽히 종료되었습니다!";
-        nextBtn.innerHTML = "처음부터 다시";
         if (triggerPacket) launchPacket('node-alu', 'node-reg', '피드백 버스: W0 ← 42', 'var(--d-purple)');
     }
-
-    document.getElementById('sim-prev-btn').disabled = (cycleStep === 0);
 }
 
-function jumpToStep(st) {
-    cycleStep = st;
-    renderCycle(true);
-}
-
-function nextCycleStep() {
-    if (cycleStep < 4) {
-        cycleStep++;
-        renderCycle(true);
-    } else {
-        resetCycle();
-    }
-}
-
-function prevCycleStep() {
-    if (cycleStep > 0) {
-        cycleStep--;
-        renderCycle(false);
-    }
-}
-
-function resetCycle() {
-    stopCycleAuto();
-    if (packetTimer) {
-        clearTimeout(packetTimer);
-        packetTimer = null;
-    }
-    const p = document.getElementById('sim-packet');
-    if (p) {
-        p.style.transition = 'none';
-        p.style.opacity = '0';
-    }
-    cycleStep = 0;
-    renderCycle(false);
-}
-
-function toggleCycleAuto() {
-    if (cycleAutoTimer) {
-        stopCycleAuto();
-    } else {
-        document.getElementById('sim-auto-btn').innerText = "정지";
-        cycleAutoTimer = setInterval(() => {
-            nextCycleStep();
-        }, 2200);
-    }
-}
-
-function stopCycleAuto() {
-    if (cycleAutoTimer) {
-        clearInterval(cycleAutoTimer);
-        cycleAutoTimer = null;
-        document.getElementById('sim-auto-btn').innerText = "자동";
-    }
-}
-
-function launchPacket(fromId, toId, text, tone) {
-    if (packetTimer) {
-        clearTimeout(packetTimer);
-        packetTimer = null;
-    }
-    const p = document.getElementById('sim-packet');
-    const stage = document.getElementById('hw-stage');
-    const from = document.getElementById(fromId);
-    const to = document.getElementById(toId);
-    if (!p || !stage || !from || !to) return;
-
-    const sRect = stage.getBoundingClientRect();
-    const fRect = from.getBoundingClientRect();
-    const tRect = to.getBoundingClientRect();
-
-    const scale = sRect.width / stage.offsetWidth;
-    const fromX = ((fRect.left + fRect.width / 2) - sRect.left) / scale;
-    const fromY = ((fRect.top + fRect.height / 2) - sRect.top) / scale;
-    const toX = ((tRect.left + tRect.width / 2) - sRect.left) / scale;
-    const toY = ((tRect.top + tRect.height / 2) - sRect.top) / scale;
-
-    p.style.transition = 'none';
-    p.style.left = fromX + 'px';
-    p.style.top = fromY + 'px';
-    p.style.setProperty('--tone', tone);
-    p.innerText = text;
-    p.style.opacity = '0';
-    void p.offsetWidth;
-
-    p.style.transition = 'left 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), top 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease';
-    p.style.opacity = '1';
-    p.style.left = toX + 'px';
-    p.style.top = toY + 'px';
-
-    packetTimer = setTimeout(() => {
-        p.style.transition = 'opacity 0.2s ease';
-        p.style.opacity = '0';
-        packetTimer = null;
-    }, 600);
-}
-
-window.addEventListener('load', () => {
-    updateSlide();
-});
+defineSim({ last: () => 4, render: simRender });

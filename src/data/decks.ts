@@ -19,13 +19,7 @@ const SIM_HINT = [
 ].join('');
 
 export const decks: Deck[] = [
-  {
-    slug: '01-registers',
-    part: 1,
-    title: '프로세스와 CPU 레지스터',
-    hint: key('← → Space', '슬라이드 이동'),
-    cover: { tone: 'blue', text: 'x0–x30' },
-  },
+  { slug: '01-registers', part: 1, title: '프로세스와 CPU 레지스터', hint: SIM_HINT, cover: { tone: 'blue', text: 'x0–x30' } },
   { slug: '02-cycle', part: 2, title: '명령어 사이클과 클럭', hint: SIM_HINT, cover: { tone: 'orange', text: 'CLK' } },
   { slug: '03-paging', part: 3, title: '가상 메모리와 MMU 페이징', hint: SIM_HINT, cover: { tone: 'green', text: 'TLB' } },
   { slug: '04-stack', part: 4, title: '콜 스택과 스택 프레임', hint: SIM_HINT, cover: { tone: 'purple', text: 'LIFO' } },

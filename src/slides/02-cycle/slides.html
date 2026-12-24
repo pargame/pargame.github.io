@@ -179,16 +179,16 @@
             </div>
 
             <div class="step-list">
-                <button class="step-mini-card" id="step-card-1" onclick="jumpToStep(1)">
+                <button class="step-mini-card" id="step-card-1" onclick="simGo(1)">
                     <span>1. Fetch: PC @1000 → L1 캐시 기계어 인출</span><span id="step-pill-1">대기</span>
                 </button>
-                <button class="step-mini-card" id="step-card-2" onclick="jumpToStep(2)">
+                <button class="step-mini-card" id="step-card-2" onclick="simGo(2)">
                     <span>2. Decode: 제어신호 생성 및 W1, W2 값 추출</span><span id="step-pill-2">대기</span>
                 </button>
-                <button class="step-mini-card" id="step-card-3" onclick="jumpToStep(3)">
+                <button class="step-mini-card" id="step-card-3" onclick="simGo(3)">
                     <span>3. Execute: ALU 가산기 15 + 27 = 42 연산</span><span id="step-pill-3">대기</span>
                 </button>
-                <button class="step-mini-card" id="step-card-4" onclick="jumpToStep(4)">
+                <button class="step-mini-card" id="step-card-4" onclick="simGo(4)">
                     <span>4. Writeback: 연산 결과값 42를 W0에 래치</span><span id="step-pill-4">대기</span>
                 </button>
             </div>
@@ -196,10 +196,10 @@
             <p class="sim-desc" id="sim-desc"></p>
 
             <div class="sim-controls">
-                <button class="nav-btn" onclick="prevCycleStep()" id="sim-prev-btn">이전</button>
-                <button class="nav-btn primary" onclick="nextCycleStep()" id="sim-next-btn">다음 단계</button>
-                <button class="nav-btn" onclick="toggleCycleAuto()" id="sim-auto-btn">자동</button>
-                <button class="nav-btn" onclick="resetCycle()">초기화</button>
+                <button class="nav-btn" onclick="simPrev()" id="sim-prev-btn">이전</button>
+                <button class="nav-btn primary" onclick="simNext()" id="sim-next-btn">다음 단계</button>
+                <button class="nav-btn" onclick="simToggleAuto()" id="sim-auto-btn">자동</button>
+                <button class="nav-btn" onclick="simReset()">초기화</button>
             </div>
         </div>
 

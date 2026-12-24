@@ -1,10 +1,3 @@
-let currentSlide = 1;
-const totalSlides = 4;
-
-let simScenario = 0;
-let simStep = 0;
-let simAutoTimer = null;
-
 const STAGE_TONES = {
     IF: "tone-rose",
     ID: "tone-amber",
@@ -488,91 +481,9 @@ const SCENARIOS = [
     }
 ];
 
-function updateSlide() {
-    simStopAuto();
-    document.querySelectorAll('.slide').forEach((s, idx) => {
-        s.classList.toggle('active', (idx + 1) === currentSlide);
-    });
-    document.getElementById('prevSlideBtn').disabled = (currentSlide === 1);
-    document.getElementById('nextSlideBtn').disabled = (currentSlide === totalSlides);
-
-    if (currentSlide === 4) {
-        simRender();
-    }
-}
-
-function nextSlide() {
-    if (currentSlide < totalSlides) {
-        currentSlide++;
-        updateSlide();
-    }
-}
-
-function prevSlide() {
-    if (currentSlide > 1) {
-        currentSlide--;
-        updateSlide();
-    }
-}
-
-window.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') {
-        nextSlide();
-    } else if (e.key === 'ArrowLeft') {
-        prevSlide();
-    } else if (currentSlide === 4) {
-        if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === ' ') {
-            e.preventDefault();
-            simNext();
-        } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            simPrev();
-        } else if (e.key.toLowerCase() === 'p') {
-            simToggleAuto();
-        } else if (e.key.toLowerCase() === 'r') {
-            simReset();
-        }
-    }
-});
-
-function simSetScenario(sc) {
-    simScenario = sc;
-    document.querySelectorAll('#slide-4 .btn-scenario').forEach((b, idx) => {
-        b.classList.toggle('active', idx === sc);
-    });
-    simReset();
-}
-
-function escapeHtml(text) {
-    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
-function simRenderCodeView(activeLineIdx) {
-    const view = document.getElementById('sim-code-view');
-    const lines = SCENARIOS[simScenario].code;
-    view.innerHTML = lines.map((item, idx) => {
-        const isCurr = (idx === activeLineIdx);
-        const lineText = item.text;
-        const lineHint = item.hint || '';
-
-        let codeHtml = escapeHtml(lineText);
-        if (codeHtml.trim().startsWith('//')) {
-            codeHtml = `<span class="tok-comment">${codeHtml}</span>`;
-        } else {
-            codeHtml = codeHtml.replace(/\b(int|void|return|if)\b/g, '<span class="tok-kw">$1</span>');
-            codeHtml = codeHtml.replace(/\b(\d+)\b/g, '<span class="tok-num">$1</span>');
-        }
-
-        const numHtml = `<span class="code-num">${idx + 1}</span>`;
-        const hintHtml = lineHint ? `<span class="code-hint">${escapeHtml(lineHint)}</span>` : '';
-
-        return `<div class="code-line ${isCurr ? 'current' : ''}">
-            ${numHtml}
-            <span class="code-text">${codeHtml}</span>
-            ${hintHtml}
-        </div>`;
-    }).join('');
-}
+const CODE_TOKENS = [
+    [/\b(int|void|return|if)\b/g, 'tok-kw'],
+];
 
 function renderMatrix(currCycle, matrixData, instLabels) {
     const container = document.getElementById('cycle-matrix-content');
@@ -609,10 +520,8 @@ function renderMatrix(currCycle, matrixData, instLabels) {
 
 function simRender() {
     const sc = SCENARIOS[simScenario];
-    const maxStep = sc.maxStep;
     const stepData = sc.steps[simStep];
 
-    // 1. Anchor & Badge
     document.getElementById('sim-anchor').innerText = stepData.anchor;
     const badge = document.getElementById('sim-badge');
     badge.innerText = STATUS_LABELS[stepData.status];
@@ -627,32 +536,17 @@ function simRender() {
         badge.style.color = "var(--d-blue)";
     }
 
-    // 2. Code View
-    simRenderCodeView(stepData.activeLine);
+    simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, stepData.activeLine);
 
-    // 3. Hardware HUD
     document.getElementById('hud-cycle').innerText = `${stepData.cycle} cyc`;
     document.getElementById('hud-pc').innerText = `@${stepData.pc}`;
     document.getElementById('hud-status').innerText = STATUS_LABELS[stepData.status];
     document.getElementById('hud-retired').innerText = `${stepData.retired} / 5`;
 
-    // 4. Buttons
-    document.getElementById('sim-prev-btn').disabled = (simStep === 0);
-    const nextBtn = document.getElementById('sim-next-btn');
-    if (simStep === maxStep) {
-        nextBtn.innerText = "처음부터 다시";
-        nextBtn.classList.remove('primary');
-    } else {
-        nextBtn.innerText = "다음 단계";
-        nextBtn.classList.add('primary');
-    }
-
-    // 5. Event Banner
     const evBanner = document.getElementById('sim-event-banner');
     evBanner.innerHTML = `<span>${stepData.event}</span>`;
     evBanner.className = `event-banner ${stepData.eventClass || ''}`;
 
-    // 6. Pipeline Rack
     const r = stepData.rack;
     document.getElementById('rack-if-inst').innerText = r.if;
     document.getElementById('rack-id-inst').innerText = r.id;
@@ -669,11 +563,9 @@ function simRender() {
     rackIf.classList.toggle('flush-highlight', isFlush);
     rackId.classList.toggle('flush-highlight', isFlush);
 
-    // 7. Cycle Matrix
     document.getElementById('matrix-curr-cycle').innerText = `현재 Cycle ${stepData.cycle}`;
     renderMatrix(stepData.cycle, stepData.matrix, sc.instLabels);
 
-    // 8. Metrics
     const cycles = stepData.cycle;
     const retired = stepData.retired;
     const ipc = cycles > 0 ? (retired / cycles).toFixed(2) : "0.00";
@@ -686,55 +578,4 @@ function simRender() {
     document.getElementById('gauge-fill').style.width = `${ipcPercent}%`;
 }
 
-function simNext() {
-    const sc = SCENARIOS[simScenario];
-    if (simStep >= sc.maxStep) {
-        simStep = 0; // Pure cyclical loop
-    } else {
-        simStep++;
-    }
-    simRender();
-}
-
-function simPrev() {
-    if (simStep > 0) {
-        simStep--;
-        simRender();
-    }
-}
-
-function simReset() {
-    simStep = 0;
-    simStopAuto();
-    simRender();
-}
-
-function simToggleAuto() {
-    if (simAutoTimer) {
-        simStopAuto();
-    } else {
-        simAutoTimer = setInterval(() => {
-            const sc = SCENARIOS[simScenario];
-            if (simStep >= sc.maxStep) {
-                simReset();
-            } else {
-                simNext();
-            }
-        }, 1200);
-        document.getElementById('sim-auto-btn').innerText = "정지";
-    }
-}
-
-function simStopAuto() {
-    if (simAutoTimer) {
-        clearInterval(simAutoTimer);
-        simAutoTimer = null;
-        const autoBtn = document.getElementById('sim-auto-btn');
-        if (autoBtn) {
-            autoBtn.innerText = "자동";
-        }
-    }
-}
-
-// Init
-updateSlide();
+defineSim({ last: () => SCENARIOS[simScenario].maxStep, render: simRender, delay: 1200 });

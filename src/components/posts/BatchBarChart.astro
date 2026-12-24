@@ -1,7 +1,7 @@
 ---
 import PostFigure from './PostFigure.astro';
 
-export interface BatchRow {
+interface BatchRow {
   model: string;
   family: 'flash' | 'gemini4';
   toolTurns: number;
@@ -15,11 +15,11 @@ interface Props {
   title: string;
   subtitle: string;
   footnote: string;
-  maxPct?: number;
   rows: BatchRow[];
 }
 
-const { title, subtitle, footnote, maxPct = 45, rows } = Astro.props;
+const { title, subtitle, footnote, rows } = Astro.props;
+const MAX_PCT = 45;
 const tone = (r: BatchRow) => (r.family === 'flash' ? 'is-gray' : r.skewNote && 'is-pale');
 const source = {
   head: ['모델', '도구 호출 턴', '병렬 배치율 (≥2개)', '호출 시 평균 도구 수', '표본 참고'],
@@ -50,7 +50,7 @@ const source = {
             <span class="fig-small">{r.toolTurns.toLocaleString()}턴{r.skewNote && ` · ${r.skewNote}`}</span>
           </div>
           <div class="fig-bar fig-wide">
-            <div class={tone(r)} style={`width: ${Math.max(0.8, Math.min(100, (r.batchPct / maxPct) * 100))}%`} />
+            <div class={tone(r)} style={`width: ${Math.max(0.8, Math.min(100, (r.batchPct / MAX_PCT) * 100))}%`} />
           </div>
           <div class="fig-value">
             <strong>{r.batchPct.toFixed(1)}%</strong>

@@ -1,0 +1,5 @@
+/* 두 페이지 틀(BaseLayout, SlideDeckLayout)이 함께 쓰는 것 */
+@import url("https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css");
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap");
+@import './tokens.css';
+@import './near-letters.css';

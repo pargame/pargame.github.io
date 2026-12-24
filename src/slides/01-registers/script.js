@@ -1,76 +1,3 @@
-let currentSlide = 1;
-const totalSlides = 5;
-
-function updateSlide() {
-    // Stop any ongoing animations/auto-play when changing slides
-    stopAutoPlay();
-
-    document.querySelectorAll('.slide').forEach((s, idx) => {
-        s.classList.toggle('active', (idx + 1) === currentSlide);
-    });
-    document.getElementById('prevSlideBtn').disabled = (currentSlide === 1);
-    document.getElementById('nextSlideBtn').disabled = (currentSlide === totalSlides);
-
-    if (currentSlide === 5 && currentSimIndex < 0) {
-        renderSimState(0, false);
-    }
-}
-
-function nextSlide() {
-    if (currentSlide < totalSlides) {
-        currentSlide++;
-        updateSlide();
-    }
-}
-
-function prevSlide() {
-    if (currentSlide > 1) {
-        currentSlide--;
-        updateSlide();
-    }
-}
-function getStageCenter(stageId, elId) {
-    const stage = document.getElementById(stageId);
-    const el = document.getElementById(elId);
-    if (!stage || !el) return { x: 0, y: 0 };
-    const sRect = stage.getBoundingClientRect();
-    const eRect = el.getBoundingClientRect();
-    const scale = sRect.width / stage.offsetWidth;
-    return {
-        x: ((eRect.left + eRect.width / 2) - sRect.left) / scale,
-        y: ((eRect.top + eRect.height / 2) - sRect.top) / scale
-    };
-}
-
-function launchFloatingPacket(packetId, stageId, fromId, toId, text, tone, onComplete) {
-    const p = document.getElementById(packetId);
-    if (!p) return;
-    const from = getStageCenter(stageId, fromId);
-    const to = getStageCenter(stageId, toId);
-
-    p.style.transition = 'none';
-    p.style.left = from.x + 'px';
-    p.style.top = from.y + 'px';
-    p.style.setProperty('--tone', tone);
-    p.innerText = text;
-    p.style.opacity = '0';
-    void p.offsetWidth; // Force reflow
-
-    p.style.transition = 'left 0.65s cubic-bezier(0.2, 0.8, 0.2, 1), top 0.65s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease';
-    p.style.opacity = '1';
-    p.style.left = to.x + 'px';
-    p.style.top = to.y + 'px';
-
-    setTimeout(() => {
-        p.style.transition = 'opacity 0.2s ease';
-        p.style.opacity = '0';
-        if (onComplete) onComplete();
-    }, 650);
-}
-let currentSimIndex = 0;
-let isAutoPlaying = false;
-let autoPlayTimer = null;
-
 const simSteps = [
     {
         line: "line-main",
@@ -181,39 +108,13 @@ function clearSimMarks() {
     });
 }
 
-function updateSimButtons() {
-    const nextBtn = document.getElementById('simNextBtn');
-    if (!nextBtn) return;
-    if (currentSimIndex === simSteps.length - 1) {
-        nextBtn.innerHTML = '처음부터 다시';
-    } else {
-        nextBtn.innerHTML = '다음 명령어';
-    }
-}
-
-function renderSimState(idx, triggerPacket = true) {
+function simRender(triggerPacket = false) {
     clearSimMarks();
     document.querySelectorAll('.code-line').forEach(l => l.classList.remove('current'));
 
     const slotSp8 = document.getElementById('slot-sp8-val');
 
-    if (idx < 0) {
-        currentSimIndex = -1;
-        document.getElementById('sim-pc').innerText = "@1000";
-        document.getElementById('sim-lr').innerText = "대기 (@0)";
-        document.getElementById('sim-w0').innerText = "0";
-        document.getElementById('sim-w1').innerText = "0";
-        if (slotSp8) {
-            slotSp8.innerText = "(비어있음 @8008)";
-            slotSp8.className = "addr-chip";
-        }
-        document.getElementById('sim-desc').innerText = "[시뮬레이션 대기] [다음 명령어] 또는 [Enter]/[↓] 키를 누르면 _main 진입점(Step 0)부터 시작합니다.";
-        updateSimButtons();
-        return;
-    }
-
-    currentSimIndex = idx;
-    const s = simSteps[idx];
+    const s = simSteps[simStep];
     const targetLine = document.getElementById(s.line);
     if (targetLine) targetLine.classList.add('current');
 
@@ -224,7 +125,7 @@ function renderSimState(idx, triggerPacket = true) {
     document.getElementById('sim-desc').innerText = s.desc;
 
     // Stack slot update (idx 6: str w0, [sp, #8])
-    if (idx === simSteps.length - 1) {
+    if (simStep === simSteps.length - 1) {
         if (slotSp8) {
             slotSp8.innerText = "12 (값 저장됨)";
             slotSp8.className = "addr-chip tone-green";
@@ -236,10 +137,8 @@ function renderSimState(idx, triggerPacket = true) {
         }
     }
 
-    updateSimButtons();
-
-    if (triggerPacket && s.fromId && s.toId && idx > 0) {
-        launchFloatingPacket('sim-packet', 's5-sim-grid', s.fromId, s.toId, s.packetText, s.packetTone, () => {
+    if (triggerPacket && s.fromId && s.toId) {
+        launchPacket(s.fromId, s.toId, s.packetText, s.packetTone, () => {
             const markEl = document.getElementById(s.markTarget);
             if (markEl) markEl.classList.add(s.markClass);
         });
@@ -249,113 +148,4 @@ function renderSimState(idx, triggerPacket = true) {
     }
 }
 
-function nextStep() {
-    stopAutoPlay();
-    if (currentSimIndex < simSteps.length - 1) {
-        renderSimState(currentSimIndex + 1, true);
-    } else {
-        renderSimState(0, false);
-    }
-}
-
-function prevStep() {
-    stopAutoPlay();
-    if (currentSimIndex > 0) {
-        renderSimState(currentSimIndex - 1, false);
-    } else if (currentSimIndex === 0) {
-        renderSimState(0, false);
-    }
-}
-
-function resetSim() {
-    stopAutoPlay();
-    renderSimState(0, false);
-}
-
-// Auto-play feature
-function toggleAutoPlay() {
-    if (isAutoPlaying) {
-        stopAutoPlay();
-    } else {
-        startAutoPlay();
-    }
-}
-
-function startAutoPlay() {
-    isAutoPlaying = true;
-    const btn = document.getElementById('simAutoBtn');
-    if (btn) {
-        btn.innerText = '일시 정지';
-    }
-
-    if (currentSimIndex >= simSteps.length - 1 || currentSimIndex < 0) {
-        renderSimState(0, false);
-    } else {
-        renderSimState(currentSimIndex + 1, true);
-    }
-
-    runAutoPlayLoop();
-}
-
-function runAutoPlayLoop() {
-    if (!isAutoPlaying) return;
-    autoPlayTimer = setTimeout(() => {
-        if (!isAutoPlaying) return;
-        if (currentSimIndex < simSteps.length - 1) {
-            renderSimState(currentSimIndex + 1, true);
-            runAutoPlayLoop();
-        } else {
-            stopAutoPlay();
-        }
-    }, 1400);
-}
-
-function stopAutoPlay() {
-    isAutoPlaying = false;
-    if (autoPlayTimer) {
-        clearTimeout(autoPlayTimer);
-        autoPlayTimer = null;
-    }
-    const btn = document.getElementById('simAutoBtn');
-    if (btn) {
-        btn.innerText = '자동 재생';
-    }
-}
-window.addEventListener('keydown', (e) => {
-    // Simulator controls when on Slide 5
-    if (currentSlide === 5) {
-        if (e.key === 'Enter' || e.key === 'ArrowDown') {
-            e.preventDefault();
-            nextStep();
-            return;
-        } else if (e.key === 'ArrowUp' || e.key === 'Backspace') {
-            e.preventDefault();
-            prevStep();
-            return;
-        } else if (e.key === 'r' || e.key === 'R') {
-            e.preventDefault();
-            resetSim();
-            return;
-        } else if (e.key === 'p' || e.key === 'P') {
-            e.preventDefault();
-            toggleAutoPlay();
-            return;
-        }
-    }
-
-    // General Slide Navigation
-    if (e.key === 'ArrowRight' || e.key === ' ') {
-        if (currentSlide < totalSlides) {
-            e.preventDefault();
-            nextSlide();
-        }
-    } else if (e.key === 'ArrowLeft') {
-        if (currentSlide > 1) {
-            e.preventDefault();
-            prevSlide();
-        }
-    }
-});
-
-// Initialize Slide 5 to Step 0 by default
-renderSimState(0, false);
+defineSim({ last: () => simSteps.length - 1, render: simRender, delay: 1400 });

@@ -1,9 +1,3 @@
-let currentSlide = 1;
-const totalSlides = 4;
-let simScenario = 0;
-let simStep = 0;
-let simAutoTimer = null;
-
 const SCENARIOS = [
     {
         title: "표준 new / delete 정상 반납",
@@ -49,93 +43,11 @@ const SCENARIOS = [
     }
 ];
 
-function updateSlide() {
-    simStopAuto();
-    document.querySelectorAll('.slide').forEach((s, idx) => {
-        s.classList.toggle('active', (idx + 1) === currentSlide);
-    });
-    document.getElementById('prevSlideBtn').disabled = (currentSlide === 1);
-    document.getElementById('nextSlideBtn').disabled = (currentSlide === totalSlides);
-
-    if (currentSlide === 4) {
-        simRender();
-    }
-}
-
-function nextSlide() {
-    if (currentSlide < totalSlides) {
-        currentSlide++;
-        updateSlide();
-    }
-}
-
-function prevSlide() {
-    if (currentSlide > 1) {
-        currentSlide--;
-        updateSlide();
-    }
-}
-
-window.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') {
-        nextSlide();
-    } else if (e.key === 'ArrowLeft') {
-        prevSlide();
-    } else if (currentSlide === 4) {
-        if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === ' ') {
-            e.preventDefault();
-            simNext();
-        } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            simPrev();
-        } else if (e.key.toLowerCase() === 'p') {
-            simToggleAuto();
-        } else if (e.key.toLowerCase() === 'r') {
-            simReset();
-        }
-    }
-});
-
-function simSetScenario(sc) {
-    simScenario = sc;
-    document.querySelectorAll('#slide-4 .btn-scenario').forEach((b, idx) => {
-        b.classList.toggle('active', idx === sc);
-    });
-    simReset();
-}
-
-function simRenderCodeView(activeLineIdx) {
-    const view = document.getElementById('sim-code-view');
-    const lines = SCENARIOS[simScenario].code;
-    view.innerHTML = lines.map((item, idx) => {
-        const isCurr = (idx === activeLineIdx);
-        const lineText = (typeof item === 'string') ? item : item.text;
-        const lineHint = (typeof item === 'string') ? '' : (item.hint || '');
-
-        let codeHtml = escapeHtml(lineText);
-        if (codeHtml.trim().startsWith('//')) {
-            codeHtml = `<span class="tok-comment">${codeHtml}</span>`;
-        } else {
-            codeHtml = codeHtml.replace(/\b(int|char|void|return|nullptr)\b/g, '<span class="tok-kw">$1</span>');
-            codeHtml = codeHtml.replace(/\b(new|delete)\b/g, '<span class="tok-op">$1</span>');
-            codeHtml = codeHtml.replace(/\b(main)\b(?=\s*\()/g, '<span class="tok-fn">$1</span>');
-            codeHtml = codeHtml.replace(/\b(\d+)\b/g, '<span class="tok-num">$1</span>');
-        }
-
-        const numHtml = `<span class="code-num">${idx + 1}</span>`;
-        const hintHtml = lineHint ? `<span class="code-hint">${escapeHtml(lineHint)}</span>` : '';
-
-        return `<div class="code-line ${isCurr ? 'current' : ''}">
-            ${numHtml}
-            <span class="code-text">${codeHtml}</span>
-            ${hintHtml}
-        </div>`;
-    }).join('');
-}
-
-function escapeHtml(text) {
-    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
+const CODE_TOKENS = [
+    [/\b(int|char|void|return|nullptr)\b/g, 'tok-kw'],
+    [/\b(new|delete)\b/g, 'tok-op'],
+    [/\b(main)\b(?=\s*\()/g, 'tok-fn'],
+];
 
 function simRender() {
     const anchor = document.getElementById('sim-anchor');
@@ -149,7 +61,6 @@ function simRender() {
     const gauge = document.getElementById('heap-gauge-fill');
     const tag = document.getElementById('heap-status-tag');
     const rackWrap = document.getElementById('heap-rack-wrap');
-    const nextBtn = document.getElementById('sim-next-btn');
 
     rackWrap.classList.remove('shake');
     void rackWrap.offsetWidth;
@@ -157,7 +68,7 @@ function simRender() {
     if (simScenario === 0) {
         // Scenario 0: Standard C++ new & delete (Step 0 ~ 5)
         if (simStep === 0) {
-            simRenderCodeView(1);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 1);
             anchor.innerText = "Step 0: 프로그램 시작: 진입점 main() 실행 및 스택 프레임 생성 (SP: @8000)";
             badge.innerText = "main 시작";
             badge.style.color = "var(--d-text-2)";
@@ -170,7 +81,7 @@ function simRender() {
             desc.innerText = "프로그램 진입점 main()이 시작되어 스택 프레임이 배정되었습니다. 힙 풀(@3000)은 아직 비어 있습니다.";
             rack.innerHTML = `<div class="rack-note muted">(할당된 힙 객체 없음)</div>`;
         } else if (simStep === 1) {
-            simRenderCodeView(2);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 2);
             anchor.innerText = "Step 1: 포인터 변수 ptr 선언 및 nullptr로 안전하게 초기화 (스택 @7992)";
             badge.innerText = "포인터 초기화";
             badge.style.color = "var(--d-text-2)";
@@ -179,7 +90,7 @@ function simRender() {
             desc.innerText = "스택 프레임에 int* 타입의 포인터 변수 ptr이 생성되고 nullptr로 초기화되었습니다. 아직 어떤 힙 주소도 가리키지 않습니다.";
             rack.innerHTML = `<div class="rack-note muted">(할당된 힙 객체 없음 - ptr = nullptr)</div>`;
         } else if (simStep === 2) {
-            simRenderCodeView(3);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 3);
             anchor.innerText = "Step 2: ptr = new int(42) 실행 → 힙 @3040에 메모리 할당 + 값 42 생성자 초기화 완료 (ptr = @3040)";
             badge.innerText = "new int(42)";
             badge.style.color = "var(--d-green)";
@@ -201,7 +112,7 @@ function simRender() {
                 </div>
             `;
         } else if (simStep === 3) {
-            simRenderCodeView(4);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 4);
             anchor.innerText = "Step 3: delete ptr 실행 → 힙 객체 소멸 및 메모리 @3040 정상 반납 (Free List 보관)";
             badge.innerText = "반납 완료";
             badge.style.color = "var(--d-amber)";
@@ -220,7 +131,7 @@ function simRender() {
                 </div>
             `;
         } else if (simStep === 4) {
-            simRenderCodeView(5);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 5);
             anchor.innerText = "Step 4: ptr = nullptr 설정 → 반납된 해제 번지를 가리키는 댕글링 포인터(Dangling Pointer) 원천 차단";
             badge.innerText = "nullptr 설정";
             badge.style.color = "var(--d-text-2)";
@@ -234,7 +145,7 @@ function simRender() {
                 </div>
             `;
         } else {
-            simRenderCodeView(6);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 6);
             anchor.innerText = "Step 5: main() 정상 종료: 힙 메모리 누수 0 B로 완벽한 자원 회수 완료";
             badge.innerText = "완료";
             badge.style.color = "var(--d-green)";
@@ -250,7 +161,7 @@ function simRender() {
     } else if (simScenario === 1) {
         // Scenario 1: Memory Leak without delete (Step 0 ~ 4)
         if (simStep === 0) {
-            simRenderCodeView(1);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 1);
             anchor.innerText = "Step 0: 프로그램 시작: 진입점 main() 실행 (SP: @8000)";
             badge.innerText = "main 시작";
             badge.style.color = "var(--d-text-2)";
@@ -263,7 +174,7 @@ function simRender() {
             desc.innerText = "main() 함수가 실행되었습니다. C++에서 delete를 누락했을 때 발생하는 메모리 누수 과정을 관찰합니다.";
             rack.innerHTML = `<div class="rack-note muted">(할당 대기 중)</div>`;
         } else if (simStep === 1) {
-            simRenderCodeView(2);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 2);
             anchor.innerText = "Step 1: ptr = new int(100) 호출 → 힙 번지 @3040에 객체 A 할당 (ptr = @3040)";
             badge.innerText = "객체 A 생성";
             badge.style.color = "var(--d-green)";
@@ -280,7 +191,7 @@ function simRender() {
                 </div>
             `;
         } else if (simStep === 2) {
-            simRenderCodeView(3);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 3);
             anchor.innerText = "Step 2: *ptr += 50 연산 수행 (*ptr: 100 → 150) 및 작업 완료";
             badge.innerText = "연산 완료";
             badge.style.color = "var(--d-green)";
@@ -297,7 +208,7 @@ function simRender() {
                 </div>
             `;
         } else if (simStep === 3) {
-            simRenderCodeView(4);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 4);
             anchor.innerText = "Step 3: delete 없이 새 new int(200) 호출 → ptr에 새 주소(@3072) 덮어씀 (이전 @3040 블록 고립 누수!)";
             badge.innerText = "누수 발생";
             badge.style.color = "var(--d-rose)";
@@ -319,7 +230,7 @@ function simRender() {
             `;
             rackWrap.classList.add('shake');
         } else {
-            simRenderCodeView(5);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 5);
             anchor.innerText = "Step 4: main() 종료: 해제되지 못한 힙 메모리 영구 고립 (총 64B 누수 확정)";
             badge.innerText = "메모리 누수";
             badge.style.color = "var(--d-rose)";
@@ -339,7 +250,7 @@ function simRender() {
     } else {
         // Scenario 2: External Fragmentation with new / delete[] (Step 0 ~ 6)
         if (simStep === 0) {
-            simRenderCodeView(1);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 1);
             anchor.innerText = "Step 0: 프로그램 시작: 진입점 main() 실행 (SP: @8000)";
             badge.innerText = "main 시작";
             badge.style.color = "var(--d-text-2)";
@@ -352,7 +263,7 @@ function simRender() {
             desc.innerText = "외부 단편화(External Fragmentation)로 인한 C++ new 연산자 할당 실패(std::bad_alloc) 메커니즘을 관찰합니다.";
             rack.innerHTML = `<div class="rack-note muted">(힙 풀 초기화 상태)</div>`;
         } else if (simStep === 1) {
-            simRenderCodeView(2);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 2);
             anchor.innerText = "Step 1: b1 = new char[64] → @3000 번지에 64B 동적 배열 할당";
             badge.innerText = "b1 할당";
             badge.style.color = "var(--d-green)";
@@ -366,7 +277,7 @@ function simRender() {
                 <div class="heap-block-box"><span>b1: 64B (@3000)</span><span>사용 중</span></div>
             `;
         } else if (simStep === 2) {
-            simRenderCodeView(3);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 3);
             anchor.innerText = "Step 2: b2 = new char[64] → @3064 번지에 연속으로 64B 동적 배열 할당";
             badge.innerText = "b2 할당";
             badge.style.color = "var(--d-green)";
@@ -381,7 +292,7 @@ function simRender() {
                 <div class="heap-block-box"><span>b2: 64B (@3064)</span><span>사용 중</span></div>
             `;
         } else if (simStep === 3) {
-            simRenderCodeView(4);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 4);
             anchor.innerText = "Step 3: b3 = new char[64] → @3128 번지에 64B 추가 할당 (총 192B 점유)";
             badge.innerText = "b3 할당";
             badge.style.color = "var(--d-green)";
@@ -397,7 +308,7 @@ function simRender() {
                 <div class="heap-block-box"><span>b3: 64B (@3128)</span><span>사용 중</span></div>
             `;
         } else if (simStep === 4) {
-            simRenderCodeView(5);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 5);
             anchor.innerHTML = "Step 4: <code>delete[] b1</code>, <code>delete[] b3</code> 실행 → 양 끝 해제로 총 128B 빈 공간 형성 (가운데 b2로 단편화!)";
             badge.innerText = "단편화";
             badge.style.color = "var(--d-amber)";
@@ -413,7 +324,7 @@ function simRender() {
                 <div class="heap-block-box free-block"><span>FREE: 64B (@3128)</span><span>빈 조각 2</span></div>
             `;
         } else if (simStep === 5) {
-            simRenderCodeView(6);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 6);
             anchor.innerText = "Step 5: new char[100] 요청 → 빈 공간 총합은 128B이나 연속 100B가 없어 std::bad_alloc 예외 발생 (할당 실패)!";
             badge.innerText = "할당 실패";
             badge.style.color = "var(--d-rose)";
@@ -433,7 +344,7 @@ function simRender() {
             `;
             rackWrap.classList.add('shake');
         } else {
-            simRenderCodeView(7);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 7);
             anchor.innerText = "Step 6: 외부 단편화(External Fragmentation) 및 std::bad_alloc 원리 시뮬레이션 완료";
             badge.innerText = "완료";
             badge.style.color = "var(--d-green)";
@@ -450,60 +361,6 @@ function simRender() {
             `;
         }
     }
-
-    const currentMax = SCENARIOS[simScenario].maxStep;
-    document.getElementById('sim-prev-btn').disabled = (simStep === 0);
-
-    if (simStep === currentMax) {
-        nextBtn.innerHTML = "처음부터 다시";
-    } else {
-        nextBtn.innerHTML = "다음 단계";
-    }
 }
 
-function simNext() {
-    const currentMax = SCENARIOS[simScenario].maxStep;
-    if (simStep < currentMax) {
-        simStep++;
-    } else {
-        simStep = 0;
-    }
-    simRender();
-}
-
-function simPrev() {
-    if (simStep > 0) {
-        simStep--;
-        simRender();
-    }
-}
-
-function simReset() {
-    simStopAuto();
-    simStep = 0;
-    simRender();
-}
-
-function simToggleAuto() {
-    if (simAutoTimer) {
-        simStopAuto();
-    } else {
-        document.getElementById('sim-auto-btn').innerText = "정지";
-        simAutoTimer = setInterval(() => {
-            simNext();
-        }, 2200);
-    }
-}
-
-function stopCycleAuto() {
-    if (simAutoTimer) {
-        clearInterval(simAutoTimer);
-        simAutoTimer = null;
-        document.getElementById('sim-auto-btn').innerText = "자동";
-    }
-}
-const simStopAuto = stopCycleAuto;
-
-window.addEventListener('load', () => {
-    updateSlide();
-});
+defineSim({ last: () => SCENARIOS[simScenario].maxStep, render: simRender });

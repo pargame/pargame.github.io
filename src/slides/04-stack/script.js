@@ -1,9 +1,3 @@
-let currentSlide = 1;
-const totalSlides = 4;
-let simScenario = 0;
-let simStep = 0;
-let simAutoTimer = null;
-
 const SCENARIOS = [
     {
         title: "표준 함수 호출",
@@ -58,91 +52,10 @@ const SCENARIOS = [
     }
 ];
 
-function updateSlide() {
-    simStopAuto();
-    document.querySelectorAll('.slide').forEach((s, idx) => {
-        s.classList.toggle('active', (idx + 1) === currentSlide);
-    });
-    document.getElementById('prevSlideBtn').disabled = (currentSlide === 1);
-    document.getElementById('nextSlideBtn').disabled = (currentSlide === totalSlides);
-
-    if (currentSlide === 4) {
-        simRender();
-    }
-}
-
-function nextSlide() {
-    if (currentSlide < totalSlides) {
-        currentSlide++;
-        updateSlide();
-    }
-}
-
-function prevSlide() {
-    if (currentSlide > 1) {
-        currentSlide--;
-        updateSlide();
-    }
-}
-
-window.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') {
-        nextSlide();
-    } else if (e.key === 'ArrowLeft') {
-        prevSlide();
-    } else if (currentSlide === 4) {
-        if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === ' ') {
-            e.preventDefault();
-            simNext();
-        } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            simPrev();
-        } else if (e.key.toLowerCase() === 'p') {
-            simToggleAuto();
-        } else if (e.key.toLowerCase() === 'r') {
-            simReset();
-        }
-    }
-});
-function simSetScenario(sc) {
-    simScenario = sc;
-    document.querySelectorAll('#slide-4 .btn-scenario').forEach((b, idx) => {
-        b.classList.toggle('active', idx === sc);
-    });
-    simReset();
-}
-
-function simRenderCodeView(activeLineIdx) {
-    const view = document.getElementById('sim-code-view');
-    const lines = SCENARIOS[simScenario].code;
-    view.innerHTML = lines.map((item, idx) => {
-        const isCurr = (idx === activeLineIdx);
-        const lineText = (typeof item === 'string') ? item : item.text;
-        const lineHint = (typeof item === 'string') ? '' : (item.hint || '');
-
-        let codeHtml = escapeHtml(lineText);
-        if (codeHtml.trim().startsWith('//')) {
-            codeHtml = `<span class="tok-comment">${codeHtml}</span>`;
-        } else {
-            codeHtml = codeHtml.replace(/\b(int|void|return)\b/g, '<span class="tok-kw">$1</span>');
-            codeHtml = codeHtml.replace(/\b(main|calculate|add|recurse|get_dangling|other_function|printf)\b(?=\s*\()/g, '<span class="tok-fn">$1</span>');
-            codeHtml = codeHtml.replace(/\b(\d+)\b/g, '<span class="tok-num">$1</span>');
-        }
-
-        const numHtml = `<span class="code-num">${idx + 1}</span>`;
-        const hintHtml = lineHint ? `<span class="code-hint">${escapeHtml(lineHint)}</span>` : '';
-
-        return `<div class="code-line ${isCurr ? 'current' : ''}">
-            ${numHtml}
-            <span class="code-text">${codeHtml}</span>
-            ${hintHtml}
-        </div>`;
-    }).join('');
-}
-
-function escapeHtml(text) {
-    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
+const CODE_TOKENS = [
+    [/\b(int|void|return)\b/g, 'tok-kw'],
+    [/\b(main|calculate|add|recurse|get_dangling|other_function|printf)\b(?=\s*\()/g, 'tok-fn'],
+];
 
 function simRender() {
     const anchor = document.getElementById('sim-anchor');
@@ -174,7 +87,7 @@ function simRender() {
         // Scenario 0: Standard Call Pipeline (Step 0 ~ 10, maxStep: 10)
         if (simStep === 0) {
             // Step 0: main() 머리 (프로그램 시작 진입점)
-            simRenderCodeView(1);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 1);
             anchor.innerText = "Step 0: 프로그램 시작: 진입점 main() 실행 및 스택 프레임 생성 (SP: @8000)";
             badge.innerText = "main 시작";
             badge.style.color = "var(--d-text-2)";
@@ -199,7 +112,7 @@ function simRender() {
             `;
         } else if (simStep === 1) {
             // Step 1: 지역 변수 x=10, y=20 초기화
-            simRenderCodeView(2);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 2);
             anchor.innerText = "Step 1: main() 지역 변수 x=10, y=20 스택 프레임에 초기화";
             badge.innerText = "변수 초기화";
             badge.style.color = "var(--d-text-2)";
@@ -224,7 +137,7 @@ function simRender() {
             `;
         } else if (simStep === 2) {
             // Step 2: calculate(x, y) 호출문 도달 (CALL 직전)
-            simRenderCodeView(3);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 3);
             anchor.innerText = "Step 2: calculate(x, y) 호출문 도달 → CALL 실행 준비 (PC: @1016)";
             badge.innerText = "호출 준비";
             badge.style.color = "var(--d-text-2)";
@@ -248,7 +161,7 @@ function simRender() {
             `;
         } else if (simStep === 3) {
             // Step 3: calculate 진입 및 새 프레임 할당
-            simRenderCodeView(6);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 6);
             anchor.innerText = "Step 3: calculate() 진입 → 새 스택 프레임 생성 (SP: @8000 → @7936)";
             badge.innerText = "calculate 진입";
             badge.style.color = "var(--d-blue)";
@@ -280,7 +193,7 @@ function simRender() {
             `;
         } else if (simStep === 4) {
             // Step 4: calculate 내부에서 add(a, b) 호출문 도달
-            simRenderCodeView(7);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 7);
             anchor.innerText = "Step 4: calculate() 내부에서 add(a, b) 호출문 도달 (PC: @1040)";
             badge.innerText = "호출 준비";
             badge.style.color = "var(--d-blue)";
@@ -305,7 +218,7 @@ function simRender() {
             `;
         } else if (simStep === 5) {
             // Step 5: add 진입 및 3번째 스택 프레임 적재
-            simRenderCodeView(10);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 10);
             anchor.innerText = "Step 5: add() 진입 → 3번째 스택 프레임 중첩 생성 (SP: @7872)";
             badge.innerText = "add 진입";
             badge.style.color = "var(--d-green)";
@@ -332,7 +245,7 @@ function simRender() {
             `;
         } else if (simStep === 6) {
             // Step 6: add 덧셈 연산 및 반환 준비
-            simRenderCodeView(11);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 11);
             if (regRetTag) { regRetTag.innerText = "반환 레지스터 X0 = 30 적재 완료"; regRetTag.style.display = "inline"; }
             if (regSubTitle) regSubTitle.style.display = "none";
             anchor.innerText = "Step 6: add() 계산 완료: 10 + 20 = 30 → 반환 레지스터(X0)에 적재 및 RET 준비";
@@ -361,7 +274,7 @@ function simRender() {
             `;
         } else if (simStep === 7) {
             // Step 7: add RET 실행 → add 프레임 팝! calculate 복귀
-            simRenderCodeView(7);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 7);
             anchor.innerText = "Step 7: add() 반환(RET) 실행 → add 프레임 팝, calculate() @1044 복귀!";
             badge.innerText = "add 반환";
             badge.style.color = "var(--d-amber)";
@@ -387,7 +300,7 @@ function simRender() {
             `;
         } else if (simStep === 8) {
             // Step 8: calculate의 return sum; 실행
-            simRenderCodeView(8);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 8);
             if (regRetTag) { regRetTag.innerText = "반환 레지스터 X0 = 30 적재 완료"; regRetTag.style.display = "inline"; }
             if (regSubTitle) regSubTitle.style.display = "none";
             anchor.innerText = "Step 8: calculate()의 return sum; 실행 → 결과값 30을 X0에 담고 main 복귀 준비";
@@ -414,7 +327,7 @@ function simRender() {
             `;
         } else if (simStep === 9) {
             // Step 9: calculate RET 실행 → calculate 프레임 POP! main 복귀 완료
-            simRenderCodeView(3);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 3);
             anchor.innerText = "Step 9: calculate() 반환 → calculate 프레임 팝, main() @1020 복귀 완료!";
             badge.innerText = "calculate 반환";
             badge.style.color = "var(--d-green)";
@@ -439,7 +352,7 @@ function simRender() {
             `;
         } else {
             // Step 10: main() return 0; 종료
-            simRenderCodeView(4);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 4);
             anchor.innerText = "Step 10: main() return 0; 종료: 콜 스택 라이프사이클 완료";
             badge.innerText = "완료";
             badge.style.color = "var(--d-green)";
@@ -467,7 +380,7 @@ function simRender() {
         // Scenario 1: Infinite Recursion & Stack Overflow (Step 0 ~ 6, maxStep: 6)
         if (simStep === 0) {
             // Step 0: main() 머리 (프로그램 시작 진입점)
-            simRenderCodeView(6);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 6);
             anchor.innerText = "Step 0: 프로그램 시작: 진입점 main() 실행 및 스택 프레임 생성 (SP: @8000)";
             badge.innerText = "main 시작";
             badge.style.color = "var(--d-text-2)";
@@ -489,7 +402,7 @@ function simRender() {
             `;
         } else if (simStep === 1) {
             // Step 1: recurse(1) 최초 호출문 도달 (CALL 직전)
-            simRenderCodeView(7);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 7);
             anchor.innerText = "Step 1: main()에서 recurse(1) 최초 호출문 도달 (PC: @1120)";
             badge.innerText = "호출 준비";
             badge.style.color = "var(--d-text-2)";
@@ -509,7 +422,7 @@ function simRender() {
             `;
         } else if (simStep === 2) {
             // Step 2: recurse(1) 함수 머리로 진입
-            simRenderCodeView(1);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 1);
             anchor.innerText = "Step 2: recurse(1) 함수 진입 → 첫 번째 재귀 스택 프레임 생성 (SP: @7750)";
             badge.innerText = "재귀 깊이 1";
             badge.style.color = "var(--d-blue)";
@@ -527,7 +440,7 @@ function simRender() {
             `;
         } else if (simStep === 3) {
             // Step 3: 탈출 조건 누락 확인
-            simRenderCodeView(3);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 3);
             anchor.innerText = "Step 3: 탈출 조건(Base Case) 누락 확인 → 무조건 recurse(2) 재귀 호출로 직진";
             badge.innerText = "탈출 조건 없음";
             badge.style.color = "var(--d-amber)";
@@ -545,7 +458,7 @@ function simRender() {
             `;
         } else if (simStep === 4) {
             // Step 4: recurse(2), recurse(3) 연속 호출로 프레임 누적
-            simRenderCodeView(4);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 4);
             anchor.innerText = "Step 4: recurse(2), recurse(3) 연속 호출 → 스택 프레임 계속 누적 (SP: @7500)";
             badge.innerText = "프레임 누적";
             badge.style.color = "var(--d-amber)";
@@ -563,7 +476,7 @@ function simRender() {
             `;
         } else if (simStep === 5) {
             // Step 5: 스택 한계선 Guard Page 코앞까지 근접
-            simRenderCodeView(4);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 4);
             anchor.innerText = "Step 5: 재귀 호출 계속 → 스택 한계선 Guard Page(@7200) 직전 위험 도달 (SP: @7250)";
             badge.innerText = "한계 임박";
             badge.style.color = "var(--d-rose)";
@@ -581,7 +494,7 @@ function simRender() {
             `;
         } else {
             // Step 6: Guard Page 침범 → SIGSEGV 크래시
-            simRenderCodeView(4);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 4);
             anchor.innerText = "Step 6: recurse(N) 호출 → GUARD PAGE 침범! MMU 하드웨어 트랩 → SIGSEGV 강제 종료";
             badge.innerText = "강제 종료 (SIGSEGV)";
             badge.style.color = "var(--d-rose)";
@@ -605,7 +518,7 @@ function simRender() {
         // Scenario 2: Dangling Pointer (디버거 실행 흐름 8단계: Step 0 ~ 7)
         if (simStep === 0) {
             // Step 0: 프로그램 시작점 main() 머리
-            simRenderCodeView(5);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 5);
             anchor.innerText = "Step 0: 프로그램 시작: 진입점 main() 실행 및 스택 프레임 생성 (SP: @8000)";
             badge.innerText = "main 시작";
             badge.style.color = "var(--d-text-2)";
@@ -627,7 +540,7 @@ function simRender() {
             `;
         } else if (simStep === 1) {
             // Step 1: main의 첫 실행문인 호출문 도달 (아직 호출 전)
-            simRenderCodeView(6);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 6);
             anchor.innerText = "Step 1: get_dangling() 함수 호출문 도달 → 함수 진입(CALL) 준비";
             badge.innerText = "호출 준비";
             badge.style.color = "var(--d-text-2)";
@@ -648,7 +561,7 @@ function simRender() {
             `;
         } else if (simStep === 2) {
             // Step 2: get_dangling() 함수 머리로 진입
-            simRenderCodeView(1);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 1);
             anchor.innerText = "Step 2: get_dangling() 함수 진입 → 새 스택 프레임 생성 (SP: @7950)";
             badge.innerText = "함수 진입";
             badge.style.color = "var(--d-blue)";
@@ -677,7 +590,7 @@ function simRender() {
             `;
         } else if (simStep === 3) {
             // Step 3: 지역 변수 할당
-            simRenderCodeView(2);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 2);
             anchor.innerText = "Step 3: local_val = 42 스택 메모리(@7950)에 할당 완료";
             badge.innerText = "지역 변수 할당";
             badge.style.color = "var(--d-text-2)";
@@ -702,7 +615,7 @@ function simRender() {
             `;
         } else if (simStep === 4) {
             // Step 4: return &local_val; 실행
-            simRenderCodeView(3);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 3);
             if (regRetTag) { regRetTag.innerText = "반환 레지스터 X0 = @7950 적재 완료"; regRetTag.style.display = "inline"; }
             if (regSubTitle) regSubTitle.style.display = "none";
             anchor.innerText = "Step 4: return &local_val; 실행 → 스택 주소(@7950)를 반환 레지스터(X0)에 적재!";
@@ -729,7 +642,7 @@ function simRender() {
             `;
         } else if (simStep === 5) {
             // Step 5: main() 복귀 완료 & 댕글링 포인터 발생
-            simRenderCodeView(6);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 6);
             anchor.innerText = "Step 5: main() 복귀 완료 → 프레임 팝(SP: @8000), ptr에 @7950 유령 주소 저장 (댕글링 포인터 발생!)";
             badge.innerText = "댕글링 포인터";
             badge.style.color = "var(--d-rose)";
@@ -760,7 +673,7 @@ function simRender() {
             `;
         } else if (simStep === 6) {
             // Step 6: other_function() 호출로 스택 오염
-            simRenderCodeView(7);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 7);
             anchor.innerText = "Step 6: other_function() 호출 → 방금 해제된 스택 자리(@7950)를 새 프레임이 덮어씀!";
             badge.innerText = "스택 덮어씀";
             badge.style.color = "var(--d-rose)";
@@ -787,7 +700,7 @@ function simRender() {
             `;
         } else {
             // Step 7: *ptr 역참조로 오염된 값 읽기
-            simRenderCodeView(8);
+            simRenderCode(SCENARIOS[simScenario].code, CODE_TOKENS, 8);
             anchor.innerText = "Step 7: main()에서 *ptr 역참조 → 42가 아닌 변질된 9999 출력! (치명적 메모리 오염)";
             badge.innerText = "오염된 역참조";
             badge.style.color = "var(--d-rose)";
@@ -809,68 +722,6 @@ function simRender() {
             `;
         }
     }
-
-    const currentMax = SCENARIOS[simScenario].maxStep;
-    document.getElementById('sim-prev-btn').disabled = (simStep === 0);
-
-    // 마지막 단계 도달 시 '다음' 버튼을 루프(리셋) 버튼으로 활성화
-    const nextBtn = document.getElementById('sim-next-btn');
-    if (simStep === currentMax) {
-        nextBtn.innerHTML = "처음부터 다시";
-    } else {
-        nextBtn.innerHTML = "다음 단계";
-    }
 }
 
-function simNext() {
-    const currentMax = SCENARIOS[simScenario].maxStep;
-    if (simStep < currentMax) {
-        simStep++;
-    } else {
-        // 마지막 단계에서 다음 클릭 시 Step 0으로 자동 리셋/초기화
-        simStep = 0;
-    }
-    simRender();
-}
-
-function simPrev() {
-    if (simStep > 0) {
-        simStep--;
-        simRender();
-    }
-}
-
-function simReset() {
-    simStopAuto();
-    simStep = 0;
-    simRender();
-}
-
-function simToggleAuto() {
-    if (simAutoTimer) {
-        simStopAuto();
-    } else {
-        document.getElementById('sim-auto-btn').innerText = "정지";
-        simAutoTimer = setInterval(() => {
-            const currentMax = SCENARIOS[simScenario].maxStep;
-            if (simStep < currentMax) {
-                simStep++;
-                simRender();
-            } else {
-                simReset();
-            }
-        }, 2200);
-    }
-}
-
-function simStopAuto() {
-    if (simAutoTimer) {
-        clearInterval(simAutoTimer);
-        simAutoTimer = null;
-        document.getElementById('sim-auto-btn').innerText = "자동";
-    }
-}
-
-window.addEventListener('load', () => {
-    updateSlide();
-});
+defineSim({ last: () => SCENARIOS[simScenario].maxStep, render: simRender });

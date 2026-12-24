@@ -164,7 +164,7 @@
         <p class="slide-subtitle"><code>main()</code>이 <code>add_numbers(5, 7)</code>를 호출하고 복귀할 때 레지스터들이 바뀌는 실시간 과정</p>
     </div>
 
-    <div class="sim-grid" id="s5-sim-grid">
+    <div class="sim-grid">
         <div class="code-view-container">
             <div class="code-view-header"><span>실행 중인 명령어</span><span>ARM64 어셈블리</span></div>
             <div class="code-view">
@@ -203,13 +203,10 @@
             <p class="sim-desc" id="sim-desc"></p>
 
             <div class="sim-controls">
-                <button class="nav-btn" onclick="prevStep()" id="simPrevBtn">이전</button>
-                <button class="nav-btn primary" onclick="nextStep()" id="simNextBtn">다음 명령어</button>
-                <button class="nav-btn" onclick="toggleAutoPlay()" id="simAutoBtn">자동 재생</button>
-                <button class="nav-btn" onclick="resetSim()">초기화</button>
-            </div>
-            <div class="shortcut-hint">
-                <span><b>Enter ↓</b> 다음</span><span><b>↑</b> 이전</span><span><b>P</b> 자동 재생</span><span><b>R</b> 초기화</span>
+                <button class="nav-btn" onclick="simPrev()" id="sim-prev-btn">이전</button>
+                <button class="nav-btn primary" onclick="simNext()" id="sim-next-btn">다음 단계</button>
+                <button class="nav-btn" onclick="simToggleAuto()" id="sim-auto-btn">자동</button>
+                <button class="nav-btn" onclick="simReset()">초기화</button>
             </div>
         </div>
 

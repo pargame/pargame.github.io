@@ -1,10 +1,10 @@
+import { STEP, familyOf, isReady, prepareFonts } from './near-fonts';
+
 // 큰 글자는 포인터가 가까운 글자일수록 가늘어진다.
 // 모든 페이지의 h1과 색 면의 제목은 저절로 걸리고, 그 밖의 큰 글자는 data-near를 붙인다.
 const AREA = 'h1, .lesson-header h2, [data-near]';
 const REACH = 1.75;
 const EASE_MS = 70;
-/** 굵기마다 글꼴이 하나씩 생기므로, 눈에 띄지 않는 만큼만 끊어 다시 쓴다. */
-const STEP = 0.025;
 
 interface Letter {
   el: HTMLElement | SVGElement;
@@ -28,75 +28,6 @@ let stale = true;
 let pointer: PointerEvent | null = null;
 let frame = 0;
 let last = 0;
-
-interface Face {
-  name: string;
-  url: string;
-  ranges: number[][];
-}
-let faces: Face[] = [];
-let ready = false;
-
-const faceOf = (char: string) => {
-  const code = char.codePointAt(0)!;
-  return faces.find((face) => face.ranges.some(([from, to]) => code >= from && code <= to));
-};
-
-/** 본문 글꼴은 수십 조각이라 굵기를 바꿀 때마다 조각을 모두 다시 만든다. 큰 글자에는 그 글자가 든 조각만 따로 건다. */
-async function prepare() {
-  const roots = [...document.querySelectorAll(AREA)].filter((root) => root instanceof HTMLElement);
-  if (!roots.length) return;
-  const family = getComputedStyle(roots[0]).fontFamily.split(',')[0].replace(/["']/g, '');
-  const sheets = [...document.styleSheets].filter((sheet) => !sheet.href || new URL(sheet.href).origin === location.origin);
-  const urls = sheets.flatMap((sheet) => [...sheet.cssRules].flatMap((rule) =>
-    rule instanceof CSSImportRule ? [new URL(rule.href, sheet.href ?? location.href).href] : []));
-  for (const url of urls) {
-    const css = await (await fetch(url)).text();
-    for (const [, body] of css.matchAll(/@font-face\s*{([^}]*)}/g)) {
-      const src = body.match(/url\(["']?([^"')]+)/)?.[1];
-      const range = body.match(/unicode-range:([^;]+)/)?.[1];
-      if (!src || !range || !body.includes(family)) continue;
-      const ranges = range.split(',').map((part) => {
-        const [from, to = from] = part.trim().slice(2).split('-');
-        return [parseInt(from, 16), parseInt(to, 16)];
-      });
-      faces.push({ name: `near-${faces.length}`, url: new URL(src, url).href, ranges });
-    }
-  }
-  const used = new Set([...roots.map((root) => root.textContent).join('').replace(/\s/g, '')].map(faceOf));
-  const fonts = await Promise.all([...used].flatMap((face) =>
-    face ? [new FontFace(face.name, `url("${face.url}")`, { weight: '400 1000' }).load()] : []));
-  for (const font of fonts) document.fonts.add(font);
-  ready = true;
-  warm(roots, fonts.map((font) => font.family));
-}
-
-/** 처음 지나갈 때도 끊기지 않게, 쓸 굵기를 한가할 때 조금씩 만들어 둔다. */
-function warm(roots: Element[], families: string[]) {
-  const probe = document.createElement('div');
-  probe.className = 'near-probe';
-  probe.setAttribute('aria-hidden', 'true');
-  probe.append(...families.map((family) => {
-    const letter = document.createElement('span');
-    letter.className = 'near-letter';
-    letter.style.fontFamily = `"${family}"`;
-    letter.textContent = String.fromCodePoint(faces.find((face) => face.name === family)!.ranges[0][0]);
-    return letter;
-  }));
-  document.body.append(probe);
-  const weights = [...new Set(roots.map((root) => getComputedStyle(root).fontWeight))];
-  const jobs = weights.flatMap((weight) => Array.from({ length: 1 / STEP }, (_, i) => [weight, (i + 1) * STEP] as const));
-  const next = () => {
-    const job = jobs.pop();
-    if (!job) return probe.remove();
-    probe.style.setProperty('--weight', job[0]);
-    probe.style.setProperty('--near', job[1].toFixed(3));
-    void probe.offsetWidth;
-    idle(next);
-  };
-  idle(next);
-}
-const idle = (job: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(job) : setTimeout(job, 50));
 
 const isCode = (node: Node | null) => node instanceof Element && node.matches('code');
 
@@ -142,7 +73,7 @@ function split(root: HTMLElement) {
         letter.className = 'near-letter';
         letter.dataset.letter = '';
         letter.style.width = `${box.width / size}em`;
-        letter.style.fontFamily = `"${faceOf(char)?.name}", ${style.fontFamily}`;
+        letter.style.fontFamily = familyOf(char, style.fontFamily);
         letter.textContent = char;
         word.append(letter);
       }
@@ -157,7 +88,7 @@ function open(root: Element): Area | null {
   let area = areas.get(root);
   if (!area) {
     if (root instanceof HTMLElement) {
-      if (!ready) return null;
+      if (!isReady()) return null;
       split(root);
     }
     const letters = [...root.querySelectorAll<HTMLElement | SVGElement>('[data-letter]')].map((el) => ({
@@ -251,5 +182,5 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   document.addEventListener('pointerup', (e) => e.pointerType !== 'mouse' && leave());
   document.addEventListener('scroll', () => (stale = true), { passive: true, capture: true });
   addEventListener('resize', () => (stale = true));
-  document.fonts.ready.then(() => idle(() => void prepare().catch(() => {})));
+  prepareFonts([...document.querySelectorAll(AREA)].filter((root) => root instanceof HTMLElement));
 }

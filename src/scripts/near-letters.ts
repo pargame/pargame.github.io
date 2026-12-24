@@ -3,13 +3,11 @@
 const AREA = 'h1, .lesson-header h2, [data-near]';
 const REACH = 1.75;
 const EASE_MS = 70;
-/** 굵기를 바꿀 때마다 글꼴을 새로 만들므로 글자는 몇 단계로만 바꾼다. */
-const TEXT_STEP = 0.125;
-const SHAPE_STEP = 0.01;
+/** 굵기마다 글꼴이 하나씩 생기므로, 눈에 띄지 않는 만큼만 끊어 다시 쓴다. */
+const STEP = 0.025;
 
 interface Letter {
   el: HTMLElement | SVGElement;
-  step: number;
   now: number;
   goal: number;
   shown: number;
@@ -30,6 +28,75 @@ let stale = true;
 let pointer: PointerEvent | null = null;
 let frame = 0;
 let last = 0;
+
+interface Face {
+  name: string;
+  url: string;
+  ranges: number[][];
+}
+let faces: Face[] = [];
+let ready = false;
+
+const faceOf = (char: string) => {
+  const code = char.codePointAt(0)!;
+  return faces.find((face) => face.ranges.some(([from, to]) => code >= from && code <= to));
+};
+
+/** 본문 글꼴은 수십 조각이라 굵기를 바꿀 때마다 조각을 모두 다시 만든다. 큰 글자에는 그 글자가 든 조각만 따로 건다. */
+async function prepare() {
+  const roots = [...document.querySelectorAll(AREA)].filter((root) => root instanceof HTMLElement);
+  if (!roots.length) return;
+  const family = getComputedStyle(roots[0]).fontFamily.split(',')[0].replace(/["']/g, '');
+  const sheets = [...document.styleSheets].filter((sheet) => !sheet.href || new URL(sheet.href).origin === location.origin);
+  const urls = sheets.flatMap((sheet) => [...sheet.cssRules].flatMap((rule) =>
+    rule instanceof CSSImportRule ? [new URL(rule.href, sheet.href ?? location.href).href] : []));
+  for (const url of urls) {
+    const css = await (await fetch(url)).text();
+    for (const [, body] of css.matchAll(/@font-face\s*{([^}]*)}/g)) {
+      const src = body.match(/url\(["']?([^"')]+)/)?.[1];
+      const range = body.match(/unicode-range:([^;]+)/)?.[1];
+      if (!src || !range || !body.includes(family)) continue;
+      const ranges = range.split(',').map((part) => {
+        const [from, to = from] = part.trim().slice(2).split('-');
+        return [parseInt(from, 16), parseInt(to, 16)];
+      });
+      faces.push({ name: `near-${faces.length}`, url: new URL(src, url).href, ranges });
+    }
+  }
+  const used = new Set([...roots.map((root) => root.textContent).join('').replace(/\s/g, '')].map(faceOf));
+  const fonts = await Promise.all([...used].flatMap((face) =>
+    face ? [new FontFace(face.name, `url("${face.url}")`, { weight: '400 1000' }).load()] : []));
+  for (const font of fonts) document.fonts.add(font);
+  ready = true;
+  warm(roots, fonts.map((font) => font.family));
+}
+
+/** 처음 지나갈 때도 끊기지 않게, 쓸 굵기를 한가할 때 조금씩 만들어 둔다. */
+function warm(roots: Element[], families: string[]) {
+  const probe = document.createElement('div');
+  probe.className = 'near-probe';
+  probe.setAttribute('aria-hidden', 'true');
+  probe.append(...families.map((family) => {
+    const letter = document.createElement('span');
+    letter.className = 'near-letter';
+    letter.style.fontFamily = `"${family}"`;
+    letter.textContent = String.fromCodePoint(faces.find((face) => face.name === family)!.ranges[0][0]);
+    return letter;
+  }));
+  document.body.append(probe);
+  const weights = [...new Set(roots.map((root) => getComputedStyle(root).fontWeight))];
+  const jobs = weights.flatMap((weight) => Array.from({ length: 1 / STEP }, (_, i) => [weight, (i + 1) * STEP] as const));
+  const next = () => {
+    const job = jobs.pop();
+    if (!job) return probe.remove();
+    probe.style.setProperty('--weight', job[0]);
+    probe.style.setProperty('--near', job[1].toFixed(3));
+    void probe.offsetWidth;
+    idle(next);
+  };
+  idle(next);
+}
+const idle = (job: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(job) : setTimeout(job, 50));
 
 const isCode = (node: Node | null) => node instanceof Element && node.matches('code');
 
@@ -75,6 +142,7 @@ function split(root: HTMLElement) {
         letter.className = 'near-letter';
         letter.dataset.letter = '';
         letter.style.width = `${box.width / size}em`;
+        letter.style.fontFamily = `"${faceOf(char)?.name}", ${style.fontFamily}`;
         letter.textContent = char;
         word.append(letter);
       }
@@ -85,12 +153,15 @@ function split(root: HTMLElement) {
   nodes.forEach((node, i) => node.replaceWith(...pieces[i]));
 }
 
-function open(root: Element): Area {
+function open(root: Element): Area | null {
   let area = areas.get(root);
   if (!area) {
-    if (root instanceof HTMLElement) split(root);
+    if (root instanceof HTMLElement) {
+      if (!ready) return null;
+      split(root);
+    }
     const letters = [...root.querySelectorAll<HTMLElement | SVGElement>('[data-letter]')].map((el) => ({
-      el, step: el instanceof SVGElement ? SHAPE_STEP : TEXT_STEP, now: 0, goal: 0, shown: 0, x: 0, y: 0, half: 0,
+      el, now: 0, goal: 0, shown: 0, x: 0, y: 0, half: 0,
     }));
     area = { letters, reach: 0, rows: false };
     areas.set(root, area);
@@ -140,7 +211,7 @@ function tick(time: number) {
       const gap = letter.goal - letter.now;
       letter.now = Math.abs(gap) < 0.005 ? letter.goal : letter.now + gap * k;
       if (letter.now !== letter.goal) settled = false;
-      const shown = Math.round(letter.now / letter.step) * letter.step;
+      const shown = Math.round(letter.now / STEP) * STEP;
       if (shown === letter.shown) continue;
       letter.shown = shown;
       if (shown) letter.el.style.setProperty('--near', shown.toFixed(3));
@@ -166,37 +237,6 @@ function leave() {
   wake();
 }
 
-/** 처음 올릴 때 멈칫하지 않게, 쓸 굵기를 한가할 때 하나씩 미리 만든다. */
-function warm() {
-  const chars = new Map<string, Set<string>>();
-  for (const root of document.querySelectorAll<HTMLElement>(AREA)) {
-    if (!(root instanceof HTMLElement)) continue;
-    const { fontWeight } = getComputedStyle(root);
-    const set = chars.get(fontWeight) ?? new Set();
-    for (const char of root.textContent!.replace(/\s/g, '')) set.add(char);
-    chars.set(fontWeight, set);
-  }
-  const jobs = [...chars].flatMap(([weight, set]) =>
-    Array.from({ length: 1 / TEXT_STEP }, (_, i) => ({ weight, near: (i + 1) * TEXT_STEP, text: [...set].join('') })));
-  const probe = document.createElement('div');
-  probe.className = 'near-probe';
-  probe.setAttribute('aria-hidden', 'true');
-  const next = () => {
-    const job = jobs.shift();
-    if (!job) return probe.remove();
-    probe.innerHTML = '<span class="near-letter"></span>';
-    const letter = probe.firstElementChild as HTMLElement;
-    letter.textContent = job.text;
-    letter.style.setProperty('--weight', job.weight);
-    letter.style.setProperty('--near', String(job.near));
-    if (!probe.isConnected) document.body.append(probe);
-    void probe.offsetWidth;
-    idle(next);
-  };
-  idle(next);
-}
-const idle = (job: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(job) : setTimeout(job, 50));
-
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   document.addEventListener('pointermove', (e) => {
     pointer = e;
@@ -207,5 +247,5 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   document.addEventListener('pointerup', (e) => e.pointerType !== 'mouse' && leave());
   document.addEventListener('scroll', () => (stale = true), { passive: true, capture: true });
   addEventListener('resize', () => (stale = true));
-  if (matchMedia('(hover: hover)').matches) document.fonts.ready.then(warm);
+  document.fonts.ready.then(() => idle(() => void prepare().catch(() => {})));
 }

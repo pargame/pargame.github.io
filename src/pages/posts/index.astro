@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PostTile from '../../components/PostTile.astro';
+import ListTitle from '../../components/ListTitle.astro';
 import { getPosts } from '../../lib/posts';
 
 const posts = getPosts();
@@ -8,7 +9,7 @@ const posts = getPosts();
 
 <BaseLayout title="Posts" description="pargame - 소프트웨어 엔지니어링 기술 블로그">
   <header class="page-head">
-    <h1>Posts<sup>{posts.length}</sup></h1>
+    <ListTitle title="Posts" count={posts.length} />
     <p class="page-lead">시스템 설계, 디버깅 회고, 성능 최적화 및 언어 구현기</p>
   </header>
 

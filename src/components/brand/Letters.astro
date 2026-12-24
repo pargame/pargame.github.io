@@ -1,0 +1,34 @@
+---
+// 큰 글자. 포인터가 가까운 글자일수록 가늘어진다. 바깥 요소에 data-near를 붙여 반응할 영역을 정한다.
+interface Props {
+  text: string;
+}
+
+const words = Astro.props.text.split(' ').map((word) => [...word]);
+---
+
+{words.map((word, i) => <Fragment>{i > 0 && ' '}<span class="word">{word.map((char) => <span class="letter" data-letter={char}>{char}</span>)}</span></Fragment>)}
+
+<style>
+  .word {
+    white-space: nowrap;
+  }
+  .letter {
+    display: inline-grid;
+    justify-items: center;
+    font-weight: calc(800 - 400 * var(--near, 0));
+    transition: font-weight 260ms var(--ease);
+  }
+  /* 가늘어져도 옆 글자가 밀리지 않게 굵을 때의 폭을 잡아 둔다. */
+  .letter::after {
+    content: attr(data-letter);
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: 800;
+  }
+</style>
+
+<script>
+  import '../../scripts/near-letters';
+</script>

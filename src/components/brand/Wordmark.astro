@@ -13,9 +13,9 @@ const letters = wordmark.map((g) => {
 const width = x - GAP - HEAVY / 2;
 ---
 
-<svg class="wordmark" viewBox={`0 1 ${width} 142`} aria-hidden="true" style={`--w: ${HEAVY}px`} data-wordmark data-heavy={HEAVY}>
+<svg class="wordmark" viewBox={`0 1 ${width} 142`} aria-hidden="true" style={`--heavy: ${HEAVY}px`} data-near>
   {letters.map((g, i) => (
-    <g transform={`translate(${g.at} 0)`} style={`--i: ${i}`} data-center={g.at + g.width / 2}>
+    <g transform={`translate(${g.at} 0)`} style={`--i: ${i}`} data-letter>
       {g.paths.map((d) => <path d={d} />)}
       {g.bar && <path class="bar" d={g.bar} />}
     </g>
@@ -29,6 +29,9 @@ const width = x - GAP - HEAVY / 2;
     height: auto;
     overflow: visible;
     touch-action: pan-y;
+  }
+  g {
+    --w: calc(var(--heavy) * (1 - 0.8 * var(--near, 0)));
   }
   path {
     fill: none;
@@ -51,22 +54,5 @@ const width = x - GAP - HEAVY / 2;
 </style>
 
 <script>
-  const mark = document.querySelector<SVGSVGElement>('[data-wordmark]');
-  if (mark && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const heavy = Number(mark.dataset.heavy);
-    const thin = 6;
-    const reach = 190;
-    const groups = [...mark.querySelectorAll<SVGGElement>('g')];
-    mark.addEventListener('pointermove', (e) => {
-      const box = mark.getBoundingClientRect();
-      const x = ((e.clientX - box.left) / box.width) * mark.viewBox.baseVal.width;
-      groups.forEach((g) => {
-        const near = Math.max(0, 1 - Math.abs(x - Number(g.dataset.center)) / reach);
-        g.style.setProperty('--w', `${heavy - (heavy - thin) * near}px`);
-      });
-    });
-    const reset = () => groups.forEach((g) => g.style.removeProperty('--w'));
-    mark.addEventListener('pointerleave', reset);
-    mark.addEventListener('pointercancel', reset);
-  }
+  import '../../scripts/near-letters';
 </script>

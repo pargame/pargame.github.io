@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import ListTitle from '../../components/ListTitle.astro';
 import ProjectTile from '../../components/projects/ProjectTile.astro';
 import { projects, isCompleted } from '../../data/projects';
 
@@ -24,7 +25,7 @@ const tiers = [
   description="pargame 개발 프로젝트 아카이브 — 게임 엔진, 3D 그래픽스, 웹 플랫폼, 자체 언어, 네이티브 앱, 코드 영상 및 AI 시뮬레이션"
 >
   <header class="page-head">
-    <h1>Projects<sup>{projects.length}</sup></h1>
+    <ListTitle title="Projects" count={projects.length} />
     <p class="page-lead">
       게임 클라이언트와 자체 3D 엔진, 그래픽스 파이프라인, 네이티브 앱, 라이브 웹 서비스, 자체 프로그래밍 언어와 AI 시뮬레이션까지 개별 리포지토리 단위로 설계하고 검증한 프로젝트 아카이브입니다.
     </p>

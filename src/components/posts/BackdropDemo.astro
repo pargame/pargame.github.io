@@ -1,0 +1,86 @@
+---
+import PostFigure from './PostFigure.astro';
+
+const cases = [
+  { mode: 'click', title: 'click 대상만 확인', text: 'click의 대상만 보고 닫습니다.' },
+  { mode: 'both', title: '누른 자리까지 확인', text: '누른 자리와 click 대상이 모두 바깥일 때 닫습니다.' },
+];
+---
+
+<PostFigure
+  title="직접 끌어 보기"
+  desc="창 안의 문장을 마우스로 끌어 선택하다가 창 바깥에서 버튼을 놓아 보세요. 터치 화면에서는 글자를 끄는 방식이 달라 차이가 나타나지 않습니다."
+>
+  <div class="demos">
+    {cases.map(({ mode, title, text }) => (
+      <div data-backdrop-demo={mode}>
+        <h4>{title}</h4>
+        <p class="fig-small">{text}</p>
+        <div class="page">
+          <div class="box" data-box>
+            <strong>거래처 메모</strong>
+            <p>이 문장을 오른쪽 끝까지 끌어서 선택해 보세요.</p>
+          </div>
+          <button type="button" class="btn" data-reopen hidden>창 다시 열기</button>
+        </div>
+        <p class="fig-small" data-log aria-live="polite">아직 누르지 않았습니다.</p>
+      </div>
+    ))}
+  </div>
+</PostFigure>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-backdrop-demo]').forEach((demo) => {
+    const find = <T extends HTMLElement>(name: string) => demo.querySelector<T>(`[data-${name}]`)!;
+    const [box, reopen, log] = [find('box'), find('reopen'), find('log')];
+    const page = box.parentElement!;
+    const place = (target: EventTarget | null) => (target === page ? '바깥' : '창 안');
+    const show = (open: boolean) => {
+      box.hidden = !open;
+      reopen.hidden = open;
+    };
+    let down: EventTarget | null = null;
+    let up: EventTarget | null = null;
+
+    page.addEventListener('pointerdown', (e) => (down = e.target), true);
+    page.addEventListener('pointerup', (e) => (up = e.target), true);
+    page.addEventListener('click', (e) => {
+      if (box.hidden) return;
+      const outside = e.target === page && (demo.dataset.backdropDemo === 'click' || down === page);
+      log.textContent = `누른 자리: ${place(down)} · 뗀 자리: ${place(up)} · click 대상: ${place(e.target)} → ${outside ? '닫힘' : '유지'}`;
+      if (outside) show(false);
+    });
+    reopen.addEventListener('click', (e) => {
+      e.stopPropagation();
+      show(true);
+      log.textContent = '창을 다시 열었습니다.';
+    });
+  });
+</script>
+
+<style>
+  .demos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: 1.5rem;
+  }
+  .page {
+    display: grid;
+    place-items: center;
+    height: 15rem;
+    margin-block: 0.75rem;
+    border-radius: var(--radius);
+    background: var(--tint-strong);
+  }
+  .box {
+    width: 62%;
+    padding: 1.1rem 1.25rem;
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text-1);
+  }
+  .box[hidden],
+  .btn[hidden] {
+    display: none;
+  }
+</style>

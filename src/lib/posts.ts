@@ -17,7 +17,8 @@ interface PostModule {
 
 const modules = import.meta.glob<PostModule>('../pages/posts/*.mdx', { eager: true });
 
-export const posts: PostMeta[] = Object.entries(modules)
+// 글의 틀(PostLayout)도 이 목록을 쓴다. 글과 서로 불러오므로 화면을 그릴 때 모은다.
+export const getPosts = (): PostMeta[] => Object.entries(modules)
   .map(([path, mod]) => ({
     ...mod.frontmatter,
     tags: mod.frontmatter.tags ?? [],

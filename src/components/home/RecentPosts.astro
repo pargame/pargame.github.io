@@ -1,8 +1,8 @@
 ---
 import PostTile from '../PostTile.astro';
-import { posts } from '../../lib/posts';
+import { getPosts } from '../../lib/posts';
 
-const [first, ...rest] = posts.slice(0, 5);
+const [first, ...rest] = getPosts().slice(0, 5);
 ---
 
 {first && (

@@ -1,7 +1,8 @@
 ---
 import BaseLayout from './BaseLayout.astro';
 import Hero from '../components/Hero.astro';
-import type { PostMeta } from '../lib/posts';
+import PostTile from '../components/PostTile.astro';
+import { getPosts, type PostMeta } from '../lib/posts';
 
 interface Frontmatter {
   title: string;
@@ -38,6 +39,9 @@ const {
   cover = { tone: 'gray', text: '' },
 } = fm;
 const slug = Astro.url.pathname.split('/').filter(Boolean).pop();
+const posts = getPosts();
+const here = posts.findIndex((post) => post.url.endsWith(`/${slug}`));
+const others = [1, 2].map((step) => posts[(here + step) % posts.length]);
 ---
 
 <BaseLayout title={title} description={description} tone={cover.tone}>
@@ -64,7 +68,13 @@ const slug = Astro.url.pathname.split('/').filter(Boolean).pop();
     </div>
 
     <footer class="post-footer">
-      <a href="/posts">모든 글 보기</a>
+      <div class="section-head">
+        <h2>다른 글</h2>
+        <a href="/posts" class="btn is-quiet">모든 글 보기</a>
+      </div>
+      <div class="post-footer-list">
+        {others.map((post) => <PostTile post={post} />)}
+      </div>
     </footer>
   </article>
 
@@ -134,13 +144,18 @@ const slug = Astro.url.pathname.split('/').filter(Boolean).pop();
     --post-wide: min(100%, 62rem);
     overflow-x: clip;
   }
-  .post-footer,
   .post-body > :global(*) {
     max-width: var(--post-measure);
     margin-inline: auto;
   }
   .post-footer {
-    margin-top: var(--gap-section);
+    max-width: var(--post-wide);
+    margin: var(--gap-section) auto 0;
+  }
+  .post-footer-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 2.5rem 1.5rem;
   }
 
   .post-body > :global(:is(.wide, .table-wrap)) {

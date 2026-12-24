@@ -192,7 +192,8 @@
             ],
             "body": [
               "포스트는 src/pages/posts/<slug>.mdx 파일 하나가 글 한 편에 대응합니다. src/lib/posts.ts가 모든 파일의 머리 정보를 모아 날짜 역순으로 정렬합니다.",
-              "글 틀은 PostLayout이 맡고, 포스트 전용 그림 부품은 src/components/posts/에 둡니다. 차트와 비교 그림의 공통 모양은 src/styles/post-figure.css에서 정의합니다."
+              "글 틀은 PostLayout이 맡고, 포스트 전용 그림 부품은 src/components/posts/에 둡니다. 차트와 비교 그림의 공통 모양은 src/styles/post-figure.css에서 정의합니다.",
+              "글 끝에는 목록에서 바로 이어지는 두 편을 표지와 함께 보여 주고, 전체 목록으로 가는 버튼을 둡니다. 글이 늘어나면 저절로 바뀝니다."
             ]
           },
           {

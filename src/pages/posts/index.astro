@@ -1,7 +1,9 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PostTile from '../../components/PostTile.astro';
-import { posts } from '../../lib/posts';
+import { getPosts } from '../../lib/posts';
+
+const posts = getPosts();
 ---
 
 <BaseLayout title="Posts" description="pargame - 소프트웨어 엔지니어링 기술 블로그">

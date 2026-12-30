@@ -92,7 +92,7 @@
   font-size: var(--fs-sm);
   font-weight: 600;
 }
-.cols p + p,
+:is(.topic, .cols) p + p,
 .limit-fix {
   margin-top: 0.5rem;
 }

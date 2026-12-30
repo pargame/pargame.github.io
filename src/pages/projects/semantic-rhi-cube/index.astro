@@ -6,7 +6,7 @@ const docs = [
     path: 'portfolio',
     title: '0~9단계 의미론 기반 Thin RHI 실험실 기술 개발기',
     summary:
-      '3단계 렌더링 계보에서의 역할, RHI 경계와 5상태 배리어, 단계별 실시간 대조 기능, Uniform 링 실패 정책과 Validation Layer 연동, 3개 OS 패키징, NungEngine으로의 계승을 설계 배경과 검증 결과 중심으로 정리했습니다.',
+      'RHI의 경계와 5상태 배리어, 단계별 실시간 대조, Uniform 링 초과 처리와 Validation Layer 연결, 3개 OS 패키징, NungEngine으로 옮긴 범위를 정리했습니다.',
   },
 ];
 
@@ -24,5 +24,5 @@ const related = [
   docs={docs}
   related={related}
 >
-  3D 렌더링을 실행 환경 구축(0단계)부터 화면 표출(9단계)까지의 의미론적 단계로 정리한 설계를 얇은 크로스플랫폼 RHI(Thin RHI)로 추상화하고, Metal·Vulkan·Direct3D 12 위에서 단일 2-Pass 렌더러와 실시간 학습 UI로 검증한 인터랙티브 실험실입니다. 네이티브 API 비교 프로젝트(Rotating Cube 3D)와 게임 엔진 NungEngine 사이에서 RHI 경계를 선행 검증하는 교량 역할을 담당합니다.
+  3D 렌더링을 실행 환경 구축(0단계)부터 화면 표출(9단계)까지로 나눈 설계를 얇은 RHI로 구현하고, Metal·Vulkan·Direct3D 12에서 같은 2-Pass 렌더러와 UI로 실행하는 실험실입니다. 네이티브 API를 비교한 Rotating Cube 3D와 게임 엔진 NungEngine 사이에서 RHI의 경계를 먼저 확인하려고 만들었습니다.
 </ProjectHub>

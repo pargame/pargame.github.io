@@ -20,9 +20,8 @@ void ASpaceDrifterPawn::NotifyEnemyDefeatedByPlayer()
 	const bool bUnlockedV2Now = !bWasV2Unlocked && IsTendrilStyleUnlocked(ETendrilVisualStyle::GossamerSpores);
 	const bool bUnlockedV3Now = !bWasV3Unlocked && IsTendrilStyleUnlocked(ETendrilVisualStyle::SporeJet);
 
-	if (DefeatedEnemyCount >= FMath::Max(TargetVictoryEnemyCount, 1))
+	if (CheckClearConditions())
 	{
-		EndRun(ESpaceRunState::Victory);
 		return;
 	}
 
@@ -43,6 +42,28 @@ void ASpaceDrifterPawn::NotifyEnemyDefeatedByPlayer()
 			}
 		}
 	}
+}
+
+bool ASpaceDrifterPawn::CheckClearConditions()
+{
+	if (IsRunEnded() || bIsGameOver)
+	{
+		return false;
+	}
+	if (const ASpaceDrifterPlayerController* PC = Cast<ASpaceDrifterPlayerController>(GetController()))
+	{
+		if (PC->IsInTitleScreen())
+		{
+			return false;
+		}
+	}
+
+	if (USpaceDrifterGameRulesSettings::Get()->IsClearSatisfied(GetRunStats()))
+	{
+		EndRun(ESpaceRunState::Victory);
+		return true;
+	}
+	return false;
 }
 
 bool ASpaceDrifterPawn::IsTendrilStyleUnlocked(ETendrilVisualStyle Style) const
@@ -81,32 +102,15 @@ if (USpaceDrifterLeaderboardSave* SaveObj = USpaceDrifterLeaderboardSave::LoadOr
 	SaveObj->AddScoreAndSave(Entry);
 }
 
-// SpaceDrifterLeaderboardSave.h — 10마리 완주 최단 시간 최우선 → 미완주는 처치 수 순 정렬
+// SpaceDrifterLeaderboardSave.h — 프로젝트 설정의 정렬 기준을 순서대로 비교
 
+/** Project Settings > Game > Fungal Space Rules 의 LeaderboardSortKeys 순서로 정렬합니다. */
 void SortEntries()
 {
-	Entries.Sort([](const FSpaceLeaderboardEntry& A, const FSpaceLeaderboardEntry& B)
+	const USpaceDrifterGameRulesSettings* Rules = USpaceDrifterGameRulesSettings::Get();
+	Entries.StableSort([Rules](const FSpaceLeaderboardEntry& A, const FSpaceLeaderboardEntry& B)
 	{
-		if (A.bClearedGoal != B.bClearedGoal)
-		{
-			return A.bClearedGoal;
-		}
-		if (A.bClearedGoal && B.bClearedGoal)
-		{
-			if (!FMath::IsNearlyEqual(A.ClearTimeSeconds, B.ClearTimeSeconds, 0.005f))
-			{
-				return A.ClearTimeSeconds < B.ClearTimeSeconds;
-			}
-		}
-		if (A.DefeatedEnemies != B.DefeatedEnemies)
-		{
-			return A.DefeatedEnemies > B.DefeatedEnemies;
-		}
-		if (A.AbsorbedMinerals != B.AbsorbedMinerals)
-		{
-			return A.AbsorbedMinerals > B.AbsorbedMinerals;
-		}
-		return A.MaxRadiusMeters > B.MaxRadiusMeters;
+		return Rules->LeaderboardLess(A, B);
 	});
 }`;
 
@@ -1767,20 +1771,20 @@ const codeUprojectMcp = `// UEStudy.uproject (개발용 로컬 프로젝트) —
 
 const facts = [
   {
-    value: '0-Tick OOP',
-    note: '<code>UInterface</code> 의존성 역전 + <code>EditInlineNew</code> 능력 객체, Idle 시 Tick 비용 0, 소행성·포식자 전부 0-Tick',
+    value: '쓸 때만 갱신하는 능력',
+    note: '촉수 능력을 독립된 객체로 나누어 쓰는 동안에만 갱신하고, 소행성과 포식자는 매니저가 한꺼번에 갱신합니다.',
   },
   {
-    value: '1,150 Asteroids · 2-Tier',
-    note: '프리베이크 풀 + 근거리 48개 Chaos / 원거리 Kinematic, 플레이어 크기 비례 0ms 균일 스케일링',
+    value: '소행성 1,150개 · 2단계 물리',
+    note: '소행성을 미리 만들어 재사용하고, 가까운 48개까지만 강체로 계산합니다.',
   },
   {
-    value: 'Attack Ticket AI · 6-Kill & 200',
-    note: '최대 2마리 돌진 티켓 · 히스테리시스 교체 · 포위 링 · 최대 도달 크기 스폰 · 빈 슬롯 비례 동적 리스폰 · 거리 가속',
+    value: '공격 티켓 AI',
+    note: '동시에 돌진하는 포식자를 두 마리로 제한하고, 나머지는 플레이어 둘레를 선회합니다.',
   },
   {
-    value: 'M4 21.4GB → 7.93GB · UE 5.9 MCP',
-    note: '통합 메모리 63% 절감, UE 5.9 공식 MCP 베타 실전 검증 + <code>ARCHITECTURE.md</code> 멀티 에이전트 가드레일',
+    value: '메모리 21.4GB → 7.93GB',
+    note: '16GB 맥에서 필요 없는 렌더 기능을 꺼 메모리 사용량을 약 63% 줄였습니다.',
   },
 ];
 
@@ -1788,7 +1792,7 @@ const toc = [
   {
     label: '게임플레이와 AI',
     items: [
-      { id: 'ai-game-loop', label: '1.1 타임어택 루프' },
+      { id: 'ai-game-loop', label: '1.1 클리어 조건과 해금' },
       { id: 'ai-predator', label: '1.2 공격 티켓 AI' },
       { id: 'ai-hud', label: '1.3 Slate HUD·TOP 5' },
     ],
@@ -1797,7 +1801,7 @@ const toc = [
     label: '본체와 촉수 능력',
     items: [
       { id: 'tendrils-pawn', label: '2.1 무중력 본체' },
-      { id: 'tendrils-oop', label: '2.2 0-Tick OOP' },
+      { id: 'tendrils-oop', label: '2.2 능력의 분리' },
       { id: 'tendrils-v1', label: '2.3 V1 긴 촉수' },
       { id: 'tendrils-v2v3', label: '2.4 V2·V3 해금' },
     ],
@@ -1805,16 +1809,16 @@ const toc = [
   {
     label: '월드 스트리밍',
     items: [
-      { id: 'world-pool', label: '3.1 1,150 프리베이크 풀' },
-      { id: 'world-tier', label: '3.2 2-Tier·C=[A,B]' },
-      { id: 'world-scaling', label: '3.3 0ms 크기 스케일링' },
-      { id: 'world-minerals', label: '3.4 이중 미네랄' },
+      { id: 'world-pool', label: '3.1 소행성 풀' },
+      { id: 'world-tier', label: '3.2 2단계 물리' },
+      { id: 'world-scaling', label: '3.3 소행성 크기' },
+      { id: 'world-minerals', label: '3.4 미네랄 흡수' },
     ],
   },
   {
     label: '최적화와 이식',
     items: [
-      { id: 'opt-sky', label: '4.1 천구 MPC' },
+      { id: 'opt-sky', label: '4.1 우주 배경' },
       { id: 'opt-memory', label: '4.2 M4 16GB 메모리' },
       { id: 'opt-windows', label: '4.3 Windows 이식' },
     ],
@@ -1832,28 +1836,28 @@ const toc = [
   slug="fungal-space-conquest"
   path="devlog"
   title="곰팡이 우주 정복 대작전 — UE 5.9 포트폴리오"
-  description="Unreal Engine 5.9 C++ 미니게임 '곰팡이 우주 정복 대작전' 포트폴리오 — 포식자 6마리 & 미네랄 200개 타임어택 루프, 공격 티켓 AI, 0-Tick 다형성 촉수 능력, 1,150 소행성 2-Tier 물리 & 크기 비례 스케일링, M4 16GB 통합 메모리 최적화(21.4GB → 7.93GB), UE 5.9 공식 MCP 베타 검증"
+  description="Unreal Engine 5.9 C++ 미니게임 「곰팡이 우주 정복 대작전」의 게임 루프와 포식자 AI, 촉수 능력, 소행성 1,150개의 물리와 스트리밍, 16GB 맥에서의 메모리 최적화(21.4GB → 7.93GB), Windows 이식 기록"
   heading="곰팡이 우주 정복 대작전: UE 5.9 C++ 포트폴리오"
   toc={toc}
   facts={facts}
 >
   <Fragment slot="lead">
-    무중력 우주에서 균류 세포로 성장하며 <strong>포식자 곰팡이 6마리 처치와 미네랄 200개 수집을 최단 시간 안에 달성</strong>하는 Unreal Engine 5.9 C++ 미니게임의 완성 기록입니다. <strong>"구현은 AI가, 설계는 인간이"</strong>라는 원칙 아래, 최신 UE 5.9에서 막 열린 <strong>공식 내장 MCP(<code>ModelContextProtocol</code>) 베타를 실제 개발 워크플로우에서 직접 검증</strong>하며 완성했습니다.
-      본문은 <strong>게임플레이 &amp; AI → 촉수 능력 → 월드 스트리밍 → 최적화 &amp; 이식</strong> 4개 장의 UE 5 클라이언트 설계·최적화와 <strong>부록: 개발 파이프라인</strong>으로 구성됩니다. 각 섹션은 설계 배경 · 설계 결정 · 결과/검증 세 줄로 요약하고, 구현 상세·시행착오·폐기된 설계·C++ 코드는 펼쳐 보기 영역에 정리했습니다. 모든 코드 스니펫은 공개 리포지토리의 최신 소스와 동일합니다.
+    무중력 우주에서 균류 세포로 성장해 <strong>포식자 6마리를 처치하고 미네랄 200개를 모으는 시간</strong>을 겨루는 Unreal Engine 5.9 C++ 미니게임입니다. 설계와 판단은 사람이 맡고 구현에는 AI 에이전트를 썼습니다.
+    본문은 게임 루프와 포식자 AI, 촉수 능력, 월드 스트리밍, 최적화와 이식의 순서이며, 개발 환경은 부록에 있습니다. 구현 코드와 폐기한 설계는 각 절의 상세 보기에 담았습니다.
   </Fragment>
 
   <div class="lesson">
     <p>
-      <strong>게임 루프</strong> — 플레이어는 소행성을 V1 긴 촉수로 전염·폭발시켜 미네랄을 흡수하고 몸집을 키웁니다. 처음엔 사냥감이던 플레이어가 포식자보다 커지는 순간 관계가 역전되어, <strong>규칙 기반 클리어 조건(기본: 포식자 6마리 처치 AND 미네랄 200개, <code>UDeveloperSettings</code>로 구성)</strong> 달성 시 클리어 타임이 기록되고 로컬 <strong>TOP 5 리더보드</strong>에 저장됩니다. 처치 2마리에 <strong>V2 광역 그물</strong>, 3마리에 <strong>V3 긴급 탈출</strong>이 해금되며, 포식자는 <strong>공격 티켓(최대 2마리 돌진)</strong>과 <strong>포위 링 선회</strong>로 압박합니다.
+      <strong>게임 루프</strong> — 플레이어는 긴 촉수(V1)로 소행성을 전염시켜 터뜨리고, 나온 미네랄을 흡수해 몸을 키웁니다. 충분히 커지면 자신을 쫓던 포식자를 반대로 사냥할 수 있습니다. 두 마리를 처치하면 그물 촉수(V2), 세 마리를 처치하면 분사 촉수(V3, 긴급 탈출)이 열립니다.
     </p>
 
 
     <div class="callout">
-      <div class="callout-title">설계 원칙: "엔진 내장 기능 우선 · 로직-데이터 분리 · 단일 판정 기준(SSOT)"</div>
+      <div class="callout-title">세 가지 설계 원칙</div>
       <p>
-        <strong>1) Built-In First</strong>: 수동 서브시스템을 짜기 전에 <code>FTimerManager</code>, <code>USpringArmComponent</code>, <code>FRuntimeFloatCurve</code>, <code>TickGroup</code>, Niagara <code>LocalSpace / MeshRenderer</code>, <code>USaveGame</code>, Slate를 최우선으로 활용합니다.<br />
-        <strong>2) 로직-데이터 분리</strong>: 물리·AI·스트리밍 수치를 전부 <code>UPROPERTY(EditAnywhere)</code>와 한글 툴팁으로 노출해 재컴파일 없이 에디터·MCP에서 실시간 밸런싱합니다. 특히 크기 의존 수치는 절대값(cm)이 아니라 본체 반지름 기준 배율·지수로 정의해 성장 단계와 무관하게 튜닝 값이 유지됩니다(<a href="#ai-predator">1.2 포식자 스폰</a> · <a href="#world-minerals">3.4 흡수 반경</a>).<br />
-        <strong>3) 단일 진실 공급원(Single Source of Truth)</strong>: "이 포식자가 위협인가"는 <code>AEnemyMoldManager::IsEnemyThreatToPlayer</code> 하나로만 판정하고, 피격·HUD 마커·티켓·림 라이트가 모두 이를 참조해 규칙 불일치를 원천 차단했습니다.
+        <strong>1) 엔진 기능 우선</strong>: 타이머, 스프링암, 분포 곡선, 저장, UI는 언리얼에 내장된 기능을 먼저 쓰고, 없는 것만 직접 만듭니다.<br />
+        <strong>2) 로직과 수치의 분리</strong>: 물리, AI, 스트리밍 수치는 에디터에 노출해 다시 컴파일하지 않고 조정합니다. 몸 크기에 따라 달라져야 하는 값은 본체 반지름의 배율로 정의했습니다(<a href="#ai-predator">1.2 포식자 스폰</a> · <a href="#world-minerals">3.4 흡수 반경</a>).<br />
+        <strong>3) 위협 판정의 단일화</strong>: 포식자가 위협인지는 함수 하나로만 판정합니다. 피격, HUD 마커, 공격 티켓, 림 라이트가 모두 이 결과를 씁니다.
       </p>
     </div>
 
@@ -1863,18 +1867,18 @@ const toc = [
         <div class="arch-pipeline">
           <div class="arch-node">
             <div class="node-tag">TG_PrePhysics</div>
-            <div class="node-title">매니저 일괄 틱 (0-Tick 개체 제어)</div>
+            <div class="node-title">매니저의 일괄 갱신</div>
             <ul class="node-list">
               <li><strong>입력</strong> 폰 위치 · 최대 반경</li>
-              <li><strong>처리</strong> 껍질 스폰 · 티어 전환</li>
+              <li><strong>처리</strong> 껍질 스폰 · 물리 단계 전환</li>
               <li><strong>처리</strong> Kinematic 적분 · AI 티켓</li>
-              <li><strong>출력</strong> 물리 티어 · 0-Tick 상태 주입</li>
+              <li><strong>출력</strong> 물리 단계 · 소행성과 포식자의 상태</li>
             </ul>
             <div class="node-tag">AEnemyMoldManager · AAsteroidFieldManager</div>
           </div>
 
           <div class="arch-conn" aria-hidden="true">
-            <span class="conn-fn">티어·속도</span>
+            <span class="conn-fn">물리 단계·속도</span>
             <span class="conn-arrow">→</span>
           </div>
 
@@ -1921,11 +1925,11 @@ const toc = [
               <li><strong>특징</strong> V3 LocalSpace + Mesh</li>
               <li><strong>출력</strong> 지연 0프레임 렌더</li>
             </ul>
-            <div class="node-tag">1프레임 밀림 원천 차단</div>
+            <div class="node-tag">1프레임 밀림 방지</div>
           </div>
         </div>
 
-        <div class="arch-row-label sub">의존성 역전 (UINTERFACE 계약) · 조건부 0-Tick 능력</div>
+        <div class="arch-row-label sub">인터페이스로 나눈 촉수 능력</div>
         <div class="arch-dip-grid">
           <div class="arch-dip-col">
             <div class="arch-node">
@@ -1962,40 +1966,40 @@ const toc = [
             <div class="conn-fn">↑ ⇢ 구현 (realize)</div>
             <div class="arch-node">
               <div class="node-title">ASpaceAsteroid · ASpaceEnemyMold</div>
-              <div class="node-tag">0-Tick 타겟 · 배양 타이머 무장</div>
+              <div class="node-tag">개별 Tick 없음 · 배양 타이머</div>
             </div>
           </div>
         </div>
       </div>
-      <figcaption><strong>UE 5 클라이언트 아키텍처</strong> — PrePhysics(매니저 일괄·Kinematic 적분) → DuringPhysics(Chaos 최대 48개 제한) → PostPhysics(폰·카메라·촉수) → PostUpdateWork(Niagara 0프레임 렌더) 순서를 TickGroup으로 고정하고, 능력은 두 인터페이스 계약에만 의존하는 조건부 0-Tick 객체로 분리했습니다.</figcaption>
+      <figcaption><strong>UE 5 클라이언트 아키텍처</strong> — 매니저 일괄 갱신, 물리 계산, 폰과 촉수 갱신, 이펙트의 순서를 TickGroup으로 고정했습니다. 촉수 능력은 두 인터페이스에만 의존하며, 쓰는 동안에만 갱신됩니다.</figcaption>
     </figure>
 
     <header class="lesson-header" id="gameplay-ai">
-      <h2>01. 타임어택 게임 루프 &amp; 포식자 AI</h2>
+      <h2>01. 게임 루프와 포식자 AI</h2>
       <p>
-        "작은 포자가 커져서 포식자를 역으로 잡아먹는다"는 한 문장을 승리 조건·해금·AI 압박·리더보드로 구체화한 장입니다. 플레이어가 체감하는 긴장감은 전부 데이터로 노출된 몇 개의 규칙에서 나옵니다.
+        승리 조건과 능력 해금, 포식자의 압박, 기록 저장을 설명합니다.
       </p>
     </header>
 
     <section id="ai-game-loop" class="lesson-section">
-      <h3>1.1 포식자 6마리 &amp; 미네랄 200개 타임어택 루프 · 처치 기반 능력 해금</h3>
+      <h3>1.1 클리어 조건과 능력 해금</h3>
       <div class="rows">
         <div>
           <span class="row-key">설계 배경</span>
           <div class="row-body">
-            초기 프로토타입은 "오래 버티기"가 목표였지만, 생존 시간만으로는 플레이어가 무엇을 해야 하는지 불분명했고 반복 플레이 동기가 약했습니다. 명확한 목표와 실력이 드러나는 기록 지표가 필요했습니다.
+            초기 프로토타입의 목표는 오래 버티기였습니다. 하지만 생존 시간만으로는 무엇을 해야 하는지 알기 어려워, 분명한 목표와 비교할 기록이 필요했습니다.
           </div>
         </div>
         <div>
           <span class="row-key">설계 결정</span>
           <div class="row-body">
-            언리얼 내장 <code>UDeveloperSettings</code>(<code>USpaceDrifterGameRulesSettings</code>)를 도입해 <strong>Project Settings &gt; Game &gt; Fungal Space Rules</strong>(<code>DefaultGame.ini</code> 저장)에서 클리어 조건 그룹(<code>FSpaceClearConditionGroup</code> AND/OR 조합, 기본: 포식자 6마리 처치 AND 미네랄 200개)과 리더보드 다중 정렬 키를 코드 수정 없이 구성할 수 있게 했습니다. 처치 집계와 V2(2킬)·V3(3킬) 해금 역시 <code>ASpaceDrifterPawn::NotifyEnemyDefeatedByPlayer</code> 한 곳에서 일괄 판정합니다.
+            목표를 <strong>포식자 6마리 처치와 미네랄 200개 수집</strong>으로 정하고, 걸린 시간을 기록합니다. 클리어 조건과 리더보드 정렬 기준은 프로젝트 설정에서 코드 수정 없이 바꿀 수 있습니다. 처치 수 집계와 능력 해금은 한 함수에서 처리합니다.
           </div>
         </div>
         <div>
           <span class="row-key">결과 / 검증</span>
           <div class="row-body">
-            규칙 조건 충족 시 <code>EndRun(ESpaceRunState::Victory)</code>로 클리어 타임이 확정되고, 처치 2/3마리 해금 배너가 다음 목표를 안내해 "버티기" 대신 규칙을 조합해 기록을 겨루는 루프가 성립했습니다.
+            조건을 채우면 클리어 시간이 확정되어 로컬 리더보드에 저장됩니다. 잠긴 능력을 고르면 해금에 필요한 처치 수를 배너로 알려 줍니다.
           </div>
         </div>
       </div>
@@ -2007,7 +2011,7 @@ const toc = [
             <div>
               <span class="row-key">구현 상세</span>
               <div class="row-body">
-                1) <strong><code>UDeveloperSettings</code> 규칙 기반 승리 판정</strong>: <code>USpaceDrifterGameRulesSettings</code>가 <code>FSpaceClearConditionGroup</code>(처치·미네랄·반지름·시간 지표의 AND/OR 조합, 기본 6킬 AND 200미네랄, 기존 <code>TargetVictoryEnemyCount</code> 호환)을 평가해 충족 시 <code>EndRun(ESpaceRunState::Victory)</code>로 종료합니다. 생체량이 임계치 아래로 떨어지면 <code>GameOver</code>입니다.<br />
+                1) <strong><code>UDeveloperSettings</code> 규칙 기반 승리 판정</strong>: <strong>Project Settings &gt; Game &gt; Fungal Space Rules</strong>에서 고치고 <code>DefaultGame.ini</code>에 저장하는 <code>USpaceDrifterGameRulesSettings</code>가 <code>FSpaceClearConditionGroup</code>(처치·미네랄·반지름·시간 지표의 AND/OR 조합, 기본 6킬 AND 200미네랄, 기존 <code>TargetVictoryEnemyCount</code> 호환)을 평가해 충족 시 <code>EndRun(ESpaceRunState::Victory)</code>로 종료합니다. 생체량이 임계치 아래로 떨어지면 <code>GameOver</code>입니다.<br />
                 2) <strong>처치 기반 점진 해금</strong>: 처치 2마리(<code>V2UnlockDefeatedEnemyCount</code>)에 V2 광역 그물, 3마리(<code>V3UnlockDefeatedEnemyCount</code>)에 V3 긴급 탈출이 열립니다. 잠긴 능력을 선택하면 "포식자 처치 n/m 달성 시 해금" 배너로 다음 목표를 안내합니다.<br />
                 3) <strong>역포식 전환</strong>: 포식자의 전염 필요 생체량이 플레이어 가용 생체량보다 작아지는 순간 위협이 아닌 사냥감으로 바뀌고, 포식자 표면 림 라이트가 전환되어 공수 역전을 시각적으로 알립니다.
               </div>
@@ -2029,24 +2033,24 @@ const toc = [
     </section>
 
     <section id="ai-predator" class="lesson-section">
-      <h3>1.2 포식자 AI: 공격 티켓 · 포위 링 · 최소 이격 · 최대 도달 크기 스폰</h3>
+      <h3>1.2 포식자 AI의 공격 티켓과 포위 링</h3>
       <div class="rows">
         <div>
           <span class="row-key">설계 배경</span>
           <div class="row-body">
-            포식자가 늘어날수록 전원이 한꺼번에 돌진하면 회피 불가능한 "몸통 박치기 덩어리"가 되고, 반대로 너무 약하면 긴장감이 사라집니다. 또한 현재 크기 기준으로 적을 스폰하면, 일부러 작아진 뒤 약한 적만 골라 잡는 악용이 가능했습니다.
+            포식자가 한꺼번에 돌진하면 피할 수 없고, 너무 약하면 긴장감이 없습니다. 또한 현재 크기를 기준으로 포식자를 만들면, 일부러 작아진 뒤 약한 포식자만 골라 잡을 수 있었습니다.
           </div>
         </div>
         <div>
           <span class="row-key">설계 결정</span>
           <div class="row-body">
-            <code>AEnemyMoldManager</code>가 <strong>공격 티켓(최대 2마리 돌진) + 외곽 포위 링 선회 + 전 개체 최소 이격</strong>으로 압박 밀도를 중앙 통제하고, 스폰 크기는 현재가 아닌 <code>MaxReachedBodyRadiusCm</code> 기준으로 산출합니다. 개별 포식자는 0-Tick으로 두고 매니저 일괄 갱신만 수행합니다.
+            동시에 돌진할 수 있는 포식자를 <strong>공격 티켓</strong>으로 두 마리까지 제한하고, 나머지는 플레이어 둘레를 선회하게 했습니다. 새 포식자의 크기는 플레이어가 지금까지 도달한 최대 크기로 정합니다. 개별 포식자는 매 프레임 스스로 갱신하지 않고 매니저가 한꺼번에 갱신합니다.
           </div>
         </div>
         <div>
           <span class="row-key">결과 / 검증</span>
           <div class="row-body">
-            동시 돌진이 2마리로 고정되고 <code>350cm</code> 히스테리시스로 잦은 티켓 교체가 사라졌으며, 최대 도달 크기 기준 스폰으로 "일부러 작아진 뒤 약한 적만 사냥"하는 악용이 차단되었습니다.
+            돌진하는 포식자는 두 마리를 넘지 않습니다. 새 후보가 <code>350cm</code> 넘게 더 가까울 때만 티켓을 넘기므로 대상이 자주 바뀌지 않고, 일부러 작아져도 약한 포식자가 나오지 않습니다.
           </div>
         </div>
       </div>
@@ -2129,7 +2133,7 @@ const toc = [
             <text x="785" y="414" text-anchor="middle" class="s-small">빈 슬롯 비례 동적 리스폰</text>
           </svg>
         </div>
-        <figcaption><strong>포식자 AI 공간 배치도</strong> — 티켓 보유 2마리만 돌진하고, 나머지는 포위 링에서 최소 이격을 유지하며 선회합니다. (개념도 · 비례 아님)</figcaption>
+        <figcaption><strong>포식자 AI 공간 배치도</strong> — 티켓을 가진 두 마리만 돌진하고, 나머지는 서로 간격을 두고 포위 링을 선회합니다. (개념도이며 실제 비례와 다릅니다.)</figcaption>
       </figure>
 
       <details class="drawer">
@@ -2142,7 +2146,7 @@ const toc = [
                 1) <strong>공격 티켓(<code>MaxAttackingEnemies = 2</code>)</strong>: 가장 가까운 위협 포식자 최대 2마리만 리드 추격(Lead Pursuit)으로 돌진합니다. 더 가까운 후보가 생겨도 <code>350cm</code> 히스테리시스를 넘어야 교체되고, V2 그물로 둔화된 보유자는 교체 대상에서 보호하며, 사냥 가능 상태로 바뀐 보유자는 <code>0.5s</code> 유예 후 반납해 깜빡임을 막았습니다.<br />
                 2) <strong>포위 링 &amp; 최소 이격</strong>: 티켓이 없는 포식자는 플레이어 표면 기준 <code>950~1450cm</code> 링을 유지하며 선회하고, 모든 포식자 사이에 <code>550cm</code> 최소 표면 이격 반발을 걸어 서로 겹치지 않게 했습니다. V1 전염이 진행 중인 포식자는 조향을 멈춰 링으로 끌려나가지 않습니다.<br />
                 3) <strong>최대 도달 크기 기준 스폰 &amp; 템포 제어</strong>: 신규 포식자 크기는 현재가 아닌 <code>MaxReachedBodyRadiusCm</code>(최대 도달 반지름)에 배율을 곱해 산출하고, 활성 수는 시간(<code>90s</code>)·미네랄(<code>50</code>개) 중 큰 쪽으로 완만히 증가합니다. 필드가 비면 <code>2초</code> 만에 다음 포식자를 투입해 루프가 끊기지 않습니다.<br />
-                4) <strong>WPO 가시 변위 &amp; 카메라 침투 방지</strong>: 포식자 머티리얼(<code>M_EnemyMold</code>)은 WPO 가시 변위와 검은 타르 광택으로 위협을 표현하고, 카메라가 포식자 반지름 <code>1.65배</code> 안으로 파고들면 시각 메시만 임시로 숨겨 화면 가림과 어지럼을 막았습니다.
+                4) <strong>WPO 가시 변위 &amp; 카메라 침투 방지</strong>: 포식자 머티리얼(<code>M_EnemyMold</code>)은 WPO 가시 변위와 검은 타르 광택으로 위협을 표현하고, 카메라가 포식자 반지름 <code>1.65배</code> 안으로 파고들면 시각 메시만 임시로 숨겨 화면 가림과 어지러움을 막았습니다.
               </div>
             </div>
           </div>
@@ -2228,24 +2232,24 @@ const toc = [
     </section>
 
     <section id="ai-hud" class="lesson-section">
-      <h3>1.3 순수 Slate HUD &amp; <code>USaveGame</code> TOP 5 리더보드</h3>
+      <h3>1.3 Slate HUD와 리더보드</h3>
       <div class="rows">
         <div>
           <span class="row-key">설계 배경</span>
           <div class="row-body">
-            UMG 위젯 블루프린트 에셋을 늘리면 C++ 로직과 위젯 그래프 사이에 바인딩이 흩어지고, AI 에이전트가 수정할 때 바이너리 에셋 diff를 검증할 수 없습니다. HUD 전체를 코드 리뷰 가능한 텍스트로 유지해야 했습니다.
+            위젯 블루프린트를 늘리면 C++ 코드와 위젯 그래프에 연결이 흩어집니다. 바이너리 에셋이라 AI 에이전트가 고친 내용을 텍스트로 비교할 수도 없습니다.
           </div>
         </div>
         <div>
           <span class="row-key">설계 결정</span>
           <div class="row-body">
-            UMG 에셋 대신 <code>UUserWidget::RebuildWidget</code>에서 <code>SNew</code> 트리로 HUD 전체를 구성하고, 기록은 <code>USaveGame</code>(<code>USpaceDrifterLeaderboardSave</code>)에 저장했습니다. 위젯 바인딩이 C++ 한 곳에 모여 사람·에이전트 모두 텍스트 diff로 검증할 수 있습니다.
+            그래서 위젯 에셋을 만들지 않고 HUD 전체를 C++의 Slate 코드로 구성했습니다. 기록은 언리얼의 <code>USaveGame</code>으로 저장합니다.
           </div>
         </div>
         <div>
           <span class="row-key">결과 / 검증</span>
           <div class="row-body">
-            바이너리 위젯 에셋 0개로 타이틀·인게임 HUD·ESC 일시정지/옵션 메뉴·2×2 결과 화면·TOP 5 리더보드를 구성했고, macOS Cocoa IME 동기 재진입 크래시와 <code>IMC_Default</code> 스페이스바 우선순위 충돌까지 함께 해결했습니다.
+            타이틀, 게임 화면, 일시정지 메뉴, 결과 화면, 리더보드를 위젯 에셋 없이 만들었습니다. 이 과정에서 생긴 macOS 한글 입력 크래시와 스페이스바 입력 충돌은 아래 트러블슈팅에 정리했습니다.
           </div>
         </div>
       </div>
@@ -2290,7 +2294,7 @@ const toc = [
             <div>
               <span class="row-key">해결 1: <code>OnNameTextChanged</code> 플래그 기록 + <code>NativeTick</code> 지연 처리</span>
               <div class="row-body">
-                <code>OnNameTextChanged</code> 내부에서는 <code>SetText</code>와 <code>StartGameplayFromTitle()</code>을 절대 동기 호출하지 않고 <code>bPendingSanitizeNameInput</code> / <code>bPendingTitleStartFromSpace</code> 플래그만 세운 뒤, Cocoa 블록 밖이 보장되는 <code>NativeTick</code>에서 공백 제거와 포커스 해제를 실행하도록 분리해 크래시를 원천 차단했습니다.
+                <code>OnNameTextChanged</code> 내부에서는 <code>SetText</code>와 <code>StartGameplayFromTitle()</code>을 절대 동기 호출하지 않고 <code>bPendingSanitizeNameInput</code> / <code>bPendingTitleStartFromSpace</code> 플래그만 세운 뒤, Cocoa 블록 밖이 보장되는 <code>NativeTick</code>에서 공백 제거와 포커스 해제를 실행하도록 분리해 크래시를 없앴습니다.
               </div>
             </div>
             <div>
@@ -2311,31 +2315,31 @@ const toc = [
     </section>
 
     <header class="lesson-header" id="tendrils">
-      <h2>02. 무중력 본체(<code>ASpaceDrifterPawn</code>) &amp; 다형성 촉수 능력</h2>
+      <h2>02. 무중력 본체와 촉수 능력</h2>
       <p>
-        중력도 바닥도 없는 공간에서 몸체를 어떻게 모델링했는지, 그리고 견인·광역 제어·탈출이라는 서로 다른 세 능력을 호스트 폰 수정 없이 확장 가능한 0-Tick 객체로 어떻게 분리했는지 다룹니다.
+        중력과 바닥이 없는 공간에서 움직이는 본체와, 견인·그물·탈출이라는 세 능력을 나눈 구조를 설명합니다.
       </p>
     </header>
 
     <section id="tendrils-pawn" class="lesson-section">
-      <h3>2.1 순수 <code>APawn</code> 무중력 본체: FQuat 6-DoF 카메라 · 성장 스케일 · 부피 보존 Squash/Stretch</h3>
+      <h3>2.1 무중력 본체와 카메라</h3>
       <div class="rows">
         <div>
           <span class="row-key">설계 배경</span>
           <div class="row-body">
-            <code>ACharacter</code>는 직립 캡슐과 보행·중력 전제의 <code>UCharacterMovementComponent</code>가 강결합되어 구형 부유체에는 불필요한 비용과 회전 제약을 만듭니다. 또한 본체가 수십 배 커지는 성장 구조에서 카메라·물리·시각 비율이 함께 따라와야 했습니다.
+            언리얼의 기본 캐릭터(<code>ACharacter</code>)는 서 있는 캡슐과 보행을 전제로 하므로 떠다니는 구체에는 맞지 않습니다. 또한 본체의 반지름이 <code>75cm</code>에서 <code>400cm</code>까지 커지는 동안 카메라와 물리도 함께 바뀌어야 했습니다.
           </div>
         </div>
         <div>
           <span class="row-key">설계 결정</span>
           <div class="row-body">
-            <code>ACharacter</code> 대신 <code>USphereComponent</code> 루트의 순수 <code>APawn</code>에 <code>FQuat</code> 누적 회전 카메라와 내장 <code>USpringArmComponent</code>를 결합했습니다. 생체량 기반 지수 성장 공식 하나로 콜리전·메시·질량(<code>s³</code>)·카메라 암을 함께 갱신해 성장 후에도 비율이 유지됩니다.
+            그래서 구형 충돌체를 가진 <code>APawn</code>을 직접 만들고, 쿼터니언을 누적해 카메라를 회전시켰습니다. 생체량에서 반지름을 구하고, 그 값으로 충돌체, 메시, 질량, 카메라 거리를 함께 갱신합니다.
           </div>
         </div>
         <div>
           <span class="row-key">결과 / 검증</span>
           <div class="row-body">
-            CMC 비용 없이 짐벌락 없는 360° 시점을 확보했고, 부피 보존 Squash/Stretch는 C++ 단일 스칼라 적분 + GPU WPO로 처리되어 CPU 정점 연산 없이 동작합니다.
+            위아래 제한이나 짐벌락 없이 모든 방향을 볼 수 있습니다. 몸이 눌리고 늘어나는 변형은 C++가 값 하나만 계산하고, 정점은 GPU가 움직입니다.
           </div>
         </div>
       </div>
@@ -2345,7 +2349,7 @@ const toc = [
           <img src="/images/projects/fungal-space-conquest/02-squash-preview.png" alt="본체 부피 보존 Squash (압축) 프리뷰" class="zoomable-img" loading="lazy" />
           <img src="/images/projects/fungal-space-conquest/03-stretch-preview.png" alt="본체 부피 보존 Stretch (인장) 프리뷰" class="zoomable-img" loading="lazy" />
         </div>
-        <figcaption><strong>부피 보존 Squash / Stretch</strong> — 충돌·역가속 시 진행 축으로 압축(좌), 급가속·촉수 사출 시 가속 방향으로 인장(우)되며 수직축 <code>1/√s</code> 변형으로 부피를 보존합니다.</figcaption>
+        <figcaption><strong>부피를 보존하는 변형</strong> — 충돌하면 진행 방향으로 눌리고(왼쪽), 급가속하면 늘어납니다(오른쪽). 수직축을 <code>1/√s</code>로 함께 바꾸어 부피를 유지합니다.</figcaption>
       </figure>
 
       <details class="drawer">
@@ -2434,37 +2438,37 @@ const toc = [
     </section>
 
     <section id="tendrils-oop" class="lesson-section">
-      <h3>2.2 다형성 촉수 아키텍처: <code>ISpaceTendrilHostInterface</code> · <code>ISpaceColonizableTarget</code> · 0-Tick · <code>TG_PostPhysics</code></h3>
+      <h3>2.2 촉수 능력의 분리와 갱신 순서</h3>
       <div class="rows">
         <div>
           <span class="row-key">설계 배경</span>
           <div class="row-body">
-            초기에는 V1·V2·V3 로직을 1,600줄 단일 폰에 몰아 빠르게 검증했지만, 능력이 늘자 상태·쿨타임·전염 조건이 얽혔습니다. 각 능력을 <code>UActorComponent</code>로 쪼개면 비활성 능력까지 <code>FTickTaskManager</code>에 상주하는 문제도 있었습니다.
+            초기에는 세 능력을 1,600줄짜리 폰 클래스 하나에 넣었습니다. 능력이 늘자 상태와 쿨타임, 전염 조건이 얽혔습니다. 컴포넌트로 나누는 방법도 있지만, 그러면 쓰지 않는 능력까지 틱 목록에 등록됩니다.
           </div>
         </div>
         <div>
           <span class="row-key">설계 결정</span>
           <div class="row-body">
-            능력을 <code>ISpaceTendrilHostInterface</code>(호스트)·<code>ISpaceColonizableTarget</code>(전염 대상) 두 <code>UINTERFACE</code> 계약에만 의존하는 <code>EditInlineNew</code> 인라인 <code>UObject</code>로 분리했습니다. <code>UActorComponent</code>와 달리 틱 등록 비용이 없고, 폰 수정 없이 능력을 추가할 수 있습니다. (전체 구조는 상단 아키텍처 도식 참고)
+            능력을 각각 독립된 <code>UObject</code>로 나누고, 능력을 쓰는 쪽과 전염되는 쪽을 두 인터페이스로만 알게 했습니다. 폰은 능력이 작동하는 동안에만 갱신을 호출합니다.
           </div>
         </div>
         <div>
           <span class="row-key">결과 / 검증</span>
           <div class="row-body">
-            Idle 능력의 Tick 비용은 0이고 포식자 사냥은 소행성 전염 로직 복제 없이 추가되었으며, <code>TG_PostPhysics</code> → <code>TG_PostUpdateWork</code> 순서 고정으로 고속 비행 시 촉수 뿌리가 본체에서 떨어져 보이던 문제가 사라졌습니다.
+            쓰지 않는 능력에는 틱 비용이 없고, 포식자 사냥은 소행성 전염 코드를 그대로 써서 추가했습니다. 물리, 폰, 이펙트의 갱신 순서를 고정한 뒤에는 빠르게 날 때 촉수 뿌리가 본체에서 떨어져 보이던 문제도 사라졌습니다.
           </div>
         </div>
       </div>
 
       <details class="drawer">
-        <summary>상세 보기: 구현 상세 · 클래스 책임 표 · 추상 베이스/인터페이스 선언 · 0-Tick 게이트 · FTimerManager 유지 타이머</summary>
+        <summary>상세 보기: 구현 상세 · 클래스 책임 표 · 추상 베이스/인터페이스 선언 · Tick 조건 · FTimerManager 유지 타이머</summary>
         <div class="drawer-body">
           <div class="rows">
             <div>
               <span class="row-key">구현 상세</span>
               <div class="row-body">
                 1) <strong>호스트 계약 <code>ISpaceTendrilHostInterface</code></strong>: 능력은 폰 구체 클래스를 모른 채 시점·물리 루트·생체량 소비/환불·나이아가라 컴포넌트만 인터페이스로 조회합니다. 향후 적이 같은 능력을 써도 그대로 재사용됩니다.<br />
-                2) <strong>전염 계약 <code>ISpaceColonizableTarget</code></strong>: V1은 소행성(<code>ASpaceAsteroid</code>)과 포식자(<code>ASpaceEnemyMold</code>)를 구분하지 않고 "필요 생체량 · 진행 연출 · 완료 · 리셋" 계약만으로 전염합니다. 포식자 사냥은 소행성 전염 로직을 단 한 줄도 복제하지 않고 추가되었습니다.<br />
+                2) <strong>전염 계약 <code>ISpaceColonizableTarget</code></strong>: V1은 소행성(<code>ASpaceAsteroid</code>)과 포식자(<code>ASpaceEnemyMold</code>)를 구분하지 않고 "필요 생체량 · 진행 연출 · 완료 · 리셋" 계약만으로 전염합니다. 포식자 사냥은 소행성 전염 로직을 복제하지 않고 추가했습니다.<br />
                 3) <strong><code>EditInlineNew</code> + <code>DefaultToInstanced</code> 0-Tick</strong>: Idle 상태에서는 <code>IsAbilityTickActive() == false</code>로 Tick 비용이 0이고, 유지 시간·탈출 지속 시간은 <code>FTimerManager</code> 원샷 타이머가 처리합니다.<br />
                 4) <strong>틱 순서 고정</strong>: 폰은 <code>TG_PostPhysics</code>, 촉수 나이아가라는 <code>TG_PostUpdateWork</code> + <code>AddTickPrerequisiteActor</code>로 정렬해 <strong>Chaos 적분 → 촉수 좌표 갱신 → 나이아가라 시뮬레이션</strong>이 같은 프레임 안에서 실행되도록 보장, 고속 비행 시 촉수 뿌리가 본체에서 떨어져 보이던 문제를 해결했습니다.
               </div>
@@ -2541,24 +2545,24 @@ const toc = [
     </section>
 
     <section id="tendrils-v1" class="lesson-section">
-      <h3>2.3 V1 긴 촉수(<code>ULongTendrilAbility</code>): 길이 비례 인력 · 사전 실패 판정 · 1.4초 재발사 잠금</h3>
+      <h3>2.3 V1 긴 촉수의 인력과 전염</h3>
       <div class="rows">
         <div>
           <span class="row-key">설계 배경</span>
           <div class="row-body">
-            V1은 이동 수단이자 사냥 수단입니다. 촉수가 길어질수록 끌려가는 속도가 느려 답답했고, 이길 수 없는 대상에 생체량을 쏟아붓다 실패하는 "헛투자", 전염 폭발 직후 손가락이 미끄러져 엉뚱한 곳에 재발사되는 오발이 플레이 불만의 대부분이었습니다.
+            긴 촉수는 이동 수단이면서 사냥 수단입니다. 하지만 촉수가 길수록 끌려가는 속도가 느렸고, 이길 수 없는 대상에 생체량을 쏟다가 실패하기도 했습니다. 전염 폭발 직후에 다른 곳으로 잘못 발사되는 문제도 있었습니다.
           </div>
         </div>
         <div>
           <span class="row-key">설계 결정</span>
           <div class="row-body">
-            유효 사거리 배율(<code>ReachScale</code>) 지수로 인력을 증폭하고, 표면 접촉 직후 전염 성공 여부를 사전 판정하며, 재발사 잠금은 Tick 없이 월드 시간 비교(<code>PostColonizeLockoutEndTime</code>)로 처리했습니다.
+            촉수의 유효 사거리에 비례해 인력과 최대 속도를 높이고, 표면에 닿는 순간 전염에 성공할 수 있는지 먼저 판정합니다. 전염이 끝난 뒤에는 잠시 다시 발사할 수 없게 했습니다.
           </div>
         </div>
         <div>
           <span class="row-key">결과 / 검증</span>
           <div class="row-body">
-            긴 촉수에서도 견인 속도가 유지되고, 이길 수 없는 대상에는 생체량 투자 없이 즉시 환불·회수되며, 전염 직후 <code>1.4초</code> 동안 오발이 차단되었습니다.
+            촉수가 길어져도 견인 속도가 유지됩니다. 이길 수 없는 대상이면 생체량을 쓰지 않고 바로 회수하며, 전염 직후 <code>1.4초</code> 동안은 발사되지 않습니다.
           </div>
         </div>
       </div>
@@ -2566,11 +2570,11 @@ const toc = [
       <div class="cols">
         <figure class="shot">
           <img src="/images/projects/fungal-space-conquest/blog2-02-long-tendril-starlight.png" alt="긴 촉수(V1) 소행성 표면 락온 및 인력 견인" class="zoomable-img" loading="lazy" />
-          <figcaption><strong>표면 락온 &amp; 상호 인력</strong> — 작은 소행성은 끌려오고, 거대 소행성에는 플레이어가 끌려갑니다.</figcaption>
+          <figcaption><strong>표면 고정과 상호 인력</strong> — 작은 소행성은 끌려오고, 큰 소행성에는 플레이어가 끌려갑니다.</figcaption>
         </figure>
         <figure class="shot">
-          <img src="/images/projects/fungal-space-conquest/blog4-03-tendril-reeling-fixed-shape.png" alt="긴 촉수 인양 시 형태 고정 체내 수축" class="zoomable-img" loading="lazy" />
-          <figcaption><strong>형태 고정 체내 수축</strong> — 줄기가 짧아져도 곁가지가 재계산되지 않고 그대로 흡수됩니다.</figcaption>
+          <img src="/images/projects/fungal-space-conquest/blog4-03-tendril-reeling-fixed-shape.png" alt="촉수를 모두 거둔 플레이어 본체와 소행성, 항성" class="zoomable-img" loading="lazy" />
+          <figcaption><strong>촉수를 거둔 본체</strong> — 회수할 때는 곁가지를 다시 계산하지 않고, 줄기와 함께 그대로 몸속으로 들어옵니다.</figcaption>
         </figure>
       </div>
 
@@ -2607,8 +2611,8 @@ const toc = [
               <figcaption><strong>근거리 곁가지 자동 억제</strong> — 짧은 거리에서는 깔끔한 단일 줄기로 락온됩니다.</figcaption>
             </figure>
             <figure class="shot">
-              <img src="/images/projects/fungal-space-conquest/05-v1-basetip-0-1.png" alt="BaseToTipRatio 3요소 연동 비교" class="zoomable-img" loading="lazy" />
-              <figcaption><strong>3요소(길이·굵기·퍼짐각) 연동</strong> — 파라미터 하나로 실루엣이 명확히 전환됩니다.</figcaption>
+              <img src="/images/projects/fungal-space-conquest/05-v1-basetip-0-1.png" alt="BaseToTipRatio를 적용한 긴 촉수" class="zoomable-img" loading="lazy" />
+              <figcaption><strong>3요소(길이·굵기·퍼짐각) 연동</strong> — 파라미터 하나로 길이, 굵기, 퍼짐각을 함께 바꿉니다.</figcaption>
             </figure>
           </div>
 
@@ -2638,24 +2642,24 @@ const toc = [
     </section>
 
     <section id="tendrils-v2v3" class="lesson-section">
-      <h3>2.4 V2 광역 그물 &amp; V3 긴급 탈출: 처치 해금 · -15% 영구 축소 · 내장 나이아가라 분사</h3>
+      <h3>2.4 V2 그물과 V3 긴급 탈출</h3>
       <div class="rows">
         <div>
           <span class="row-key">설계 배경</span>
           <div class="row-body">
-            초기 V2는 미네랄 채집용 그물, V3는 무한 분사 추진이었습니다. 미네랄 흡수가 단일 흡수 진입점(<code>BeginAbsorption</code>)으로 일원화되면서(3.4절) V2의 역할이 사라졌고, 무한 분사는 V1 견인의 의미를 지웠습니다. 두 능력을 "포식자와 싸우는 도구"로 재정의해야 했습니다.
+            초기의 V2는 미네랄을 모으는 그물이었고, V3는 제한 없이 분사하는 추진기였습니다. 그런데 미네랄이 자동으로 흡수되게 바꾸자(3.4절) V2의 역할이 없어졌고, 무한 분사는 V1으로 이동할 이유를 없앴습니다.
           </div>
         </div>
         <div>
           <span class="row-key">설계 결정</span>
           <div class="row-body">
-            V2·V3를 포식자 처치 보상(2·3마리)으로 해금되는 전투 능력으로 재정의하고, V2는 중앙 조준 원뿔 캐스트-넷 프로시저럴 메시로, V3 분사는 수동 C++ 대신 내장 Niagara <code>bLocalSpace</code> + <code>MeshRenderer</code>로 렌더링했습니다.
+            그래서 두 능력을 포식자 처치로 해금하는 전투용 능력으로 바꾸었습니다. V2는 조준한 원뿔 안의 포식자를 느리고 작게 만들고, V3는 생체량을 써서 앞으로 한 번 튀어 나갑니다.
           </div>
         </div>
         <div>
           <span class="row-key">결과 / 검증</span>
           <div class="row-body">
-            V2는 원뿔 안의 포식자를 영구 둔화(재적중 시 <code>×0.85</code> 누적·하한 <code>20%</code>, 전염 녹색과 구분되는 보라색 림 틴트) + 반지름 <code>-15%</code> 영구 축소해 "위협 → 사냥감" 전환을 직접 만들고, V3 분사는 240줄 수동 메시 풀링 대신 머티리얼 플래그 1개(<code>bUsedWithNiagaraMeshParticles</code>)로 동작합니다.
+            V2에 맞은 포식자는 영구히 느려지고 반지름이 15% 줄어, 사냥할 수 있는 크기에 가까워집니다. V3의 분사 이펙트는 직접 만든 240줄짜리 메시 풀링을 지우고 Niagara 내장 기능으로 바꾸었습니다.
           </div>
         </div>
       </div>
@@ -2663,11 +2667,11 @@ const toc = [
       <div class="cols">
         <figure class="shot">
           <img src="/images/projects/fungal-space-conquest/12-v2-net-oblique.png" alt="V2 그물 촉수 방사형 스포크 및 동심원 링 전개" class="zoomable-img" loading="lazy" />
-          <figcaption><strong>V2 광역 그물</strong> — 방사형 스포크와 동심원 링이 깔때기 형태로 펼쳐지며 원뿔 안의 포식자를 둔화·축소합니다.</figcaption>
+          <figcaption><strong>V2 그물</strong> — 방사형 줄과 동심원이 깔때기 모양으로 펼쳐지며, 원뿔 안의 포식자를 느리고 작게 만듭니다.</figcaption>
         </figure>
         <figure class="shot">
           <img src="/images/projects/fungal-space-conquest/v3-spore-jet-pie.png" alt="V3 분사 촉수 — 나이아가라 bLocalSpace와 MeshRenderer 기반 본체 분사" class="zoomable-img" loading="lazy" />
-          <figcaption><strong>V3 긴급 탈출 분사</strong> — 본체와 같은 메시·머티리얼 입자가 후방으로 뿜어지며 전방 임펄스를 만듭니다.</figcaption>
+          <figcaption><strong>V3 긴급 탈출</strong> — 본체와 같은 메시와 머티리얼을 쓴 입자가 뒤로 나가고, 본체는 앞으로 가속합니다.</figcaption>
         </figure>
       </div>
 
@@ -2684,9 +2688,9 @@ const toc = [
               </div>
             </div>
             <div>
-              <span class="row-key">반성: 왜 C++ 수동 메시 풀링(48슬롯 · 240줄)을 짜고도 폐기했는가</span>
+              <span class="row-key">폐기: C++ 수동 메시 풀링(48슬롯 · 240줄)</span>
               <div class="row-body">
-                나이아가라 메시 렌더러에서 본체 재질이 보이지 않자 원인을 파고드는 대신 <code>UStaticMeshComponent</code> 48개를 풀링·적분하는 240여 줄을 작성했습니다. "엔진에 이미 있는 기능은 직접 짜지 말라"는 설계자 피드백 후 진단한 결과, 부모 머티리얼(<code>M_DustPuff</code>)의 <strong><code>bUsedWithNiagaraMeshParticles = true</code></strong> 플래그 하나가 원인이었고, 수동 코드를 전량 삭제했습니다.
+                나이아가라 메시 렌더러에서 본체 재질이 보이지 않자 원인을 파고드는 대신 <code>UStaticMeshComponent</code> 48개를 풀링·적분하는 240여 줄을 작성했습니다. 엔진에 이미 있는 기능은 직접 짜지 않는다는 원칙에 따라 다시 진단한 결과, 부모 머티리얼(<code>M_DustPuff</code>)의 <strong><code>bUsedWithNiagaraMeshParticles = true</code></strong> 플래그 하나가 원인이었고, 수동 코드를 전량 삭제했습니다.
               </div>
             </div>
             <div>
@@ -2724,38 +2728,38 @@ const toc = [
     </section>
 
     <header class="lesson-header" id="world-streaming">
-      <h2>03. 결정론적 소행성 1,150 풀 &amp; 플레이어 크기 비례 월드 스트리밍</h2>
+      <h2>03. 소행성 풀과 월드 스트리밍</h2>
       <p>
-        단일 시드에서 형상·재질·질량이 결정되는 소행성 1,150개를 런타임 생성 비용 없이 순환시키고, 플레이어가 수십 배 성장해도 세계가 "같은 비율"로 보이도록 만든 스트리밍 시스템입니다.
+        소행성 1,150개를 미리 만들어 재사용하고, 플레이어의 크기에 맞추어 배치하는 방법을 설명합니다.
       </p>
     </header>
 
     <section id="world-pool" class="lesson-section">
-      <h3>3.1 결정론적 소행성 &amp; 1,150 프리베이크 풀 (<code>FRuntimeFloatCurve</code> 분포)</h3>
+      <h3>3.1 미리 만들어 두는 소행성 1,150개</h3>
       <div class="rows">
         <div>
           <span class="row-key">설계 배경</span>
           <div class="row-body">
-            소행성마다 다른 암반 형태와 크레이터를 가지면서도 물리 질량과 실제 메시 부피가 비례해야 견인 역학이 자연스럽습니다. 동시에 런타임 스폰마다 버텍스 생성·Chaos Convex 쿠킹이 일어나면 프레임 히치가 생깁니다.
+            소행성은 저마다 모양이 다르면서도 질량이 실제 부피에 비례해야 끌어당기는 움직임이 자연스럽습니다. 하지만 플레이 중에 메시와 충돌체를 만들면 프레임이 끊깁니다.
           </div>
         </div>
         <div>
           <span class="row-key">설계 결정</span>
           <div class="row-body">
-            슬롯별 시드로 <code>BeginPlay</code>에 1,150개 아키타입을 사전 베이킹하고, 크기·속도 분포는 내장 <code>FRuntimeFloatCurve</code>로 노출했습니다. 런타임에는 가시성·콜리전·물리 스위치만 토글합니다.
+            게임을 시작할 때 시드에서 소행성 1,150개의 모양과 충돌체를 모두 만들어 둡니다. 플레이 중에는 표시 여부와 충돌, 물리만 켜고 끕니다. 크기와 속도의 분포는 에디터의 곡선으로 조정합니다.
           </div>
         </div>
         <div>
           <span class="row-key">결과 / 검증</span>
           <div class="row-body">
-            런타임 스폰 시 버텍스 생성·Convex 쿠킹이 발생하지 않고(<code>bCanEverTick = false</code> 휴면), 메시 적분 부피와 물리 질량이 1:1로 일치해 견인 역학이 형상과 무관하게 일관됩니다.
+            플레이 중에는 메시나 충돌체를 새로 만들지 않습니다. 메시의 부피와 물리 질량이 일치하므로 모양이 달라도 끌어당기는 움직임이 일정합니다.
           </div>
         </div>
       </div>
 
       <figure class="shot" style="margin: 1.35rem 0 1.65rem;">
         <img src="/images/projects/fungal-space-conquest/blog2-01-star-asteroid-minerals.png" alt="단일 시드로부터 절차적 생성된 소행성들과 표면 미네랄, 원거리 항성" class="zoomable-img" loading="lazy" />
-        <figcaption><strong>시드 기반 절차적 소행성 필드</strong> — 각 소행성은 고유 시드로부터 노이즈·크레이터·광물 계열·질량이 결정론적으로 생성됩니다.</figcaption>
+        <figcaption><strong>시드로 만든 소행성 필드</strong> — 시드 하나에서 소행성마다 표면 굴곡, 크레이터, 광물 종류, 질량이 정해집니다.</figcaption>
       </figure>
 
       <details class="drawer">
@@ -2766,7 +2770,7 @@ const toc = [
               <span class="row-key">구현 상세</span>
               <div class="row-body">
                 1) <strong>폐곡면 부호 있는(signed) 부피 정규화 &amp; 선형 반경(<code>V^(1/3)</code>) 샘플링</strong>: 반경 스케일 공간에서 분포를 샘플링한 뒤 세제곱해 목표 부피·질량을 구하고, 노이즈 변형된 메시의 실제 적분 부피가 목표와 1:1이 되도록 정점을 정규화했습니다.<br />
-                2) <strong>내장 <code>FRuntimeFloatCurve</code></strong>: 크기(<code>SizeDistributionCurve</code>)·속도(<code>SpeedDistributionCurve</code>) 분포를 에디터 그래프로 노출해 재컴파일 없이 필드 생태계를 조율합니다.<br />
+                2) <strong>내장 <code>FRuntimeFloatCurve</code></strong>: 크기(<code>SizeDistributionCurve</code>)·속도(<code>SpeedDistributionCurve</code>) 분포를 에디터 그래프로 노출해 재컴파일 없이 필드의 구성을 조정합니다.<br />
                 3) <strong>1,150 슬롯 프리베이크 &amp; 0-Tick 휴면</strong>: <code>BeginPlay</code>에서 슬롯마다 고유 아키타입을 구워 두고(홀수 슬롯은 3단계 LOD로 정점 부하 절감), 런타임에는 가시성·콜리전·물리 스위치만 토글합니다. 소행성 자체는 <code>bCanEverTick = false</code>입니다.
               </div>
             </div>
@@ -2787,24 +2791,24 @@ const toc = [
     </section>
 
     <section id="world-tier" class="lesson-section">
-      <h3>3.2 2-Tier 물리(Chaos 최대 48개 제한 vs Kinematic) &amp; 상태 없는 구형 셸(shell) 영역 <code>C=[A,B]</code></h3>
+      <h3>3.2 2단계 물리와 구형 스폰 영역</h3>
       <div class="rows">
         <div>
           <span class="row-key">설계 배경</span>
           <div class="row-body">
-            수백 개 소행성을 모두 Chaos 강체로 돌리면 CPU 물리 비용이 급증하고, 스폰 반경이 좁으면 고속 비행 시 전방 팝인이 눈에 띕니다. 무엇보다 소행성은 계속 움직이므로 "어디에 무엇이 있었는지"를 기억하는 방식 자체가 맞지 않았습니다.
+            소행성 수백 개를 모두 Chaos 강체로 계산하면 CPU 비용이 커지고, 스폰 거리가 짧으면 빠르게 날 때 눈앞에서 소행성이 나타납니다. 소행성이 계속 움직이므로 예전 위치를 기억해 되살리는 방식도 맞지 않았습니다.
           </div>
         </div>
         <div>
           <span class="row-key">설계 결정</span>
           <div class="row-body">
-            플레이어 중심의 상태 없는 구형 셸 영역 <code>C=[A,B]</code>에서만 보충·회수하고, 근거리 최대 <code>48</code>개만 Chaos 강체, 나머지는 콜리전 없는 Kinematic 등속 적분으로 계층화했습니다. 위치를 기억하지 않으므로 움직이는 소행성과 좌표 모순이 생기지 않습니다.
+            플레이어를 둘러싼 구형 껍질(<code>C=[A,B]</code>) 안에서만 소행성을 채우고, 바깥으로 나가면 회수합니다. 가까운 <code>48</code>개까지만 강체로 계산하고, 나머지는 충돌 없이 일정한 속도로 움직입니다.
           </div>
         </div>
         <div>
           <span class="row-key">결과 / 검증</span>
           <div class="row-body">
-            Chaos 강체 수가 <code>48</code>로 상한 고정되고 활성/해제 반경 히스테리시스로 계층이 반복 전환되는 현상이 없으며, <code>4000 cm/s</code> 고속 비행에서도 전방 확장 셸 영역 덕분에 코앞 팝인 없이 원거리에서 스폰됩니다.
+            강체 수는 <code>48</code>개를 넘지 않고, 두 단계 사이를 반복해서 오가지도 않습니다. 비행 방향으로 영역을 늘린 덕분에 <code>4000 cm/s</code>로 날아도 소행성은 멀리서 나타납니다.
           </div>
         </div>
       </div>
@@ -2873,7 +2877,7 @@ const toc = [
             <text x="432" y="425" class="s-small">해제 r (히스테리시스)</text>
 
             <rect x="625" y="16" width="320" height="200" rx="10" class="s-box" />
-            <text x="645" y="44" class="s-title">2-Tier 물리 &amp; 무상태 껍질</text>
+            <text x="645" y="44" class="s-title">2단계 물리와 스폰 영역</text>
             <circle cx="653" cy="72" r="6" class="s-fill-accent" />
             <text x="670" y="76" class="s-text">Chaos 강체 최대 48 (락온 최우선)</text>
             <circle cx="653" cy="98" r="6" class="s-kin" />
@@ -2897,7 +2901,7 @@ const toc = [
             <text x="785" y="412" text-anchor="middle" class="s-small">프리베이크 메시·Convex 재사용 (재생성 0)</text>
           </svg>
         </div>
-        <figcaption><strong>소행성 스트리밍 &amp; 2-Tier 물리 배치도</strong> — 무상태 껍질 <code>C=[A,B]</code>가 비행 방향으로 확장되고, 근거리 48개만 Chaos 강체로 시뮬레이션됩니다. (개념도 · 비례 아님)</figcaption>
+        <figcaption><strong>소행성 스트리밍과 2단계 물리</strong> — 스폰 영역 <code>C=[A,B]</code>는 비행 방향으로 늘어나고, 가까운 48개까지만 강체로 계산합니다. (개념도이며 실제 비례와 다릅니다.)</figcaption>
       </figure>
 
       <details class="drawer">
@@ -2915,11 +2919,11 @@ const toc = [
             <div>
               <span class="row-key">이전 청크 설계 → 구형 셸 영역 C=[A,B] 교체 이유</span>
               <div class="row-body">
-                초기에는 우주를 <code>20m</code> 정육면체 청크로 나누고 <code>RunFieldScan</code>(청크 로드/언로드), <code>ShouldDeferChunkUnload</code>(락온·근접 유예), <code>TryEvictRearChunkForCapacity</code>(후방 청크 퇴거) 3개 함수로 스트리밍했습니다. 박스 대각선(<code>√3</code>배) 문제는 전방 예측 구형 히스테리시스로 보완했지만, <strong>소행성은 초기 속도로 계속 이동</strong>한다는 근본 모순이 남았습니다. 언로드 시점 좌표로 되살아난 소행성이 "옛 자리"에 다시 나타나거나 코앞에서 팝인되었고, 결국 <strong>"움직이는 생태계에 고정 격자는 맞지 않는다"</strong>는 결론으로 청크 해시맵을 폐기하고 상태 없는 구형 셸 영역으로 교체했습니다. 아래 아카이브 코드 3개는 현재 소스에는 존재하지 않는 역사적 비교 자료입니다.
+                초기에는 공간을 <code>20m</code> 정육면체 청크로 나누고 <code>RunFieldScan</code>(청크 로드/언로드), <code>ShouldDeferChunkUnload</code>(락온·근접 유예), <code>TryEvictRearChunkForCapacity</code>(후방 청크 퇴거) 3개 함수로 스트리밍했습니다. 박스 대각선(<code>√3</code>배) 문제는 전방 예측 구형 히스테리시스로 보완했지만, <strong>소행성은 초기 속도로 계속 이동</strong>하므로 문제가 남았습니다. 되살아난 소행성이 예전 자리에 다시 나타나거나 눈앞에서 나타났습니다. 그래서 청크를 폐기하고 위치를 기억하지 않는 구형 스폰 영역으로 바꾸었습니다. 아래의 이전 코드 3개는 공개 저장소에 없습니다.
               </div>
             </div>
             <div>
-              <span class="row-key">검토: "거리 스캔 대신 Chaos 오버랩 이벤트가 빠르지 않을까?"</span>
+              <span class="row-key">검토: 거리 스캔 대신 Chaos 오버랩 이벤트를 쓰는 방법</span>
               <div class="row-body">
                 거대 트리거 + <code>BeginOverlap / EndOverlap</code> 방식은 휴면 소행성까지 Broadphase(AABB Tree)에 충돌체를 상주시켜야 해, 주기적 <code>DistSquared</code> 배열 순회보다 오히려 비싸다는 결론으로 스캔 방식을 유지했습니다.
               </div>
@@ -2927,7 +2931,7 @@ const toc = [
             <div>
               <span class="row-key">폐기: 머티리얼 WPO 0→1 스케일업 팝인 은폐</span>
               <div class="row-body">
-                "멀리서 바위가 0에서 커지는 모습이 오히려 인위적"이라는 플레이테스트 결과로 폐기하고, 2-Tier 물리로 확보한 여유로 전방 스폰 거리를 밀어내 원근감만으로 자연스럽게 나타나게 했습니다.
+                플레이해 보니 바위가 0에서 커지는 모습이 오히려 부자연스러워 폐기했습니다. 대신 앞쪽 스폰 거리를 늘려 먼 곳에서 작게 나타나게 했습니다.
               </div>
             </div>
           </div>
@@ -2972,7 +2976,7 @@ const toc = [
             </figure>
             <figure class="shot">
               <img src="/images/projects/fungal-space-conquest/blog3-02-chunk-overview-hysteresis.png" alt="구형 히스테리시스 및 전방 예측 스트리밍 검증" class="zoomable-img" loading="lazy" />
-              <figcaption><strong>구형 히스테리시스 &amp; 전방 확장</strong> — 이 개념은 최종 구형 셸 아키텍처의 밑거름이 되었습니다.</figcaption>
+              <figcaption><strong>구형 히스테리시스 &amp; 전방 확장</strong> — 이 방식은 최종 구형 스폰 영역에도 쓰였습니다.</figcaption>
             </figure>
           </div>
 
@@ -2993,24 +2997,24 @@ const toc = [
     </section>
 
     <section id="world-scaling" class="lesson-section">
-      <h3>3.3 플레이어 크기 비례 0ms 균일 스케일링 (<code>RuntimeSizeScale</code> · 질량 <code>s³</code>)</h3>
+      <h3>3.3 플레이어 크기에 맞춘 소행성 크기</h3>
       <div class="rows">
         <div>
           <span class="row-key">설계 배경</span>
           <div class="row-body">
-            본체가 커질수록 고정 크기 소행성은 상대적으로 지나치게 작아져 V1으로 잡을 대상이 사라지고, 필드도 상대적으로 비어 보였습니다. 그렇다고 성장 단계마다 다른 크기의 메시를 새로 생성하면 프리베이크 풀의 의미가 사라집니다.
+            본체가 커지면 크기가 고정된 소행성은 너무 작아져 긴 촉수로 잡을 대상이 없어졌고, 필드도 비어 보였습니다. 하지만 성장 단계마다 메시를 새로 만들면 미리 만들어 둔 풀을 쓸 수 없습니다.
           </div>
         </div>
         <div>
           <span class="row-key">설계 결정</span>
           <div class="row-body">
-            성장 비율에 지수 <code>0.75</code>를 적용한 스폰 스케일을 기존 프리베이크 메시의 트랜스폼 스케일(<code>RuntimeSizeScale</code>)로만 반영했습니다. 메시·Convex를 재생성하지 않아 풀링 구조가 그대로 유지됩니다.
+            그래서 미리 만든 메시는 그대로 두고, 새로 배치할 때 크기 배율만 바꿉니다. 배율은 플레이어 성장 비율의 <code>0.75</code>제곱이며, <code>1.0~3.5</code>배로 제한합니다.
           </div>
         </div>
         <div>
           <span class="row-key">결과 / 검증</span>
           <div class="row-body">
-            스케일 반영 비용은 0ms(재생성 없음)이며, 반지름 <code>× s</code>·질량 <code>× s³</code> 일관 환산(<code>1.0~3.5x</code> 클램프)으로 성장 단계와 무관하게 견인 역학과 시야 비율이 유지됩니다.
+            메시와 충돌체를 다시 만들지 않습니다. 반지름은 <code>s</code>배, 질량은 <code>s³</code>배로 함께 바꾸므로 크기가 달라져도 끌어당기는 움직임이 유지됩니다.
           </div>
         </div>
       </div>
@@ -3044,24 +3048,24 @@ const toc = [
     </section>
 
     <section id="world-minerals" class="lesson-section">
-      <h3>3.4 이중 미네랄 생태계 &amp; 단일 흡수 진입점(<code>BeginAbsorption</code>)</h3>
+      <h3>3.4 미네랄 흡수의 단일 경로</h3>
       <div class="rows">
         <div>
           <span class="row-key">설계 배경</span>
           <div class="row-body">
-            초기에는 V1으로 소행성을 터뜨린 뒤 다시 V2 그물로 미네랄을 건져야 했습니다. 조작이 끊기고, 거대해진 본체 옆의 미네랄도 고정 cm 반경 때문에 흡수되지 않는 불편이 있었습니다.
+            초기에는 V1으로 소행성을 터뜨린 뒤 V2 그물로 미네랄을 다시 모아야 했습니다. 흡수 반경도 고정된 길이여서, 몸이 커지면 바로 옆의 미네랄도 흡수되지 않았습니다.
           </div>
         </div>
         <div>
           <span class="row-key">설계 결정</span>
           <div class="row-body">
-            전염 폭발 보상·표면 광석·직접 접촉의 세 경로를 단일 흡수 진입점 <code>ASpaceMineral::BeginAbsorption</code>으로 통합하고, 흡수 반경을 본체 반지름 비례로 정의했습니다.
+            폭발로 나온 미네랄, 소행성 표면의 광석, 몸에 직접 닿은 미네랄을 모두 같은 흡수 함수로 처리하고, 흡수 반경을 본체 반지름에 비례하게 바꾸었습니다.
           </div>
         </div>
         <div>
           <span class="row-key">결과 / 검증</span>
           <div class="row-body">
-            V1 → V2로 이어지던 2단계 채집이 1단계로 줄었고, 본체가 성장해도 흡수 반경이 자동 확장되어 고정 cm 반경에서 생기던 흡수 누락이 사라졌습니다.
+            소행성을 터뜨리면 미네랄이 바로 흡수되므로 채집이 한 단계로 줄었습니다. 몸이 커지면 흡수 반경도 함께 넓어집니다.
           </div>
         </div>
       </div>
@@ -3079,9 +3083,9 @@ const toc = [
               </div>
             </div>
             <div>
-              <span class="row-key">설계 진화: 그물 포집 시스템을 과감히 걷어낸 이유</span>
+              <span class="row-key">그물 포집을 폐기한 이유</span>
               <div class="row-body">
-                나이아가라 HLSL 깔때기 반경 식을 C++에 1:1 이식하고 흡착 시 광석 Tick을 꺼 0프레임 오차로 매달리게 하는 등 기술적으로 정교한 동기화를 구현해 두었습니다. 하지만 핵심 쾌감은 "그물로 줍는 번거로움"이 아니라 <strong>"전염 폭발 즉시 보상이 흡수되는 단일 흡수 흐름"</strong>이었습니다. 포집 로직을 제거하고, 다듬어 둔 깔때기 기하는 V2 광역 그물의 포식자 판정으로 재활용했습니다. 흡착 프레넬 발광 연출도 체감 대비 셰이더 비용만 늘려 함께 폐기했습니다.
+                나이아가라 HLSL의 깔때기 반경 식을 C++에 그대로 옮기고, 흡착된 광석의 Tick을 꺼 그물과 같은 프레임에 움직이게 했습니다. 하지만 전염 폭발 직후 미네랄이 바로 흡수되는 편이 조작이 간단해서 그물 포집을 없앴습니다. 깔때기 계산은 V2 그물이 포식자를 판정하는 데 다시 썼고, 흡착할 때 빛나던 연출도 함께 지웠습니다.
               </div>
             </div>
           </div>
@@ -3093,7 +3097,7 @@ const toc = [
             </figure>
             <figure class="shot">
               <img src="/images/projects/fungal-space-conquest/blog2-04-net-reeling-in.png" alt="본체로 흡수(Absorbing) 전이" class="zoomable-img" loading="lazy" />
-              <figcaption><strong>본체 흡수(Absorbing)</strong> — 현재는 모든 경로가 이 단일 흡수 상태로 수렴합니다.</figcaption>
+              <figcaption><strong>본체 흡수(Absorbing)</strong> — 지금은 모든 미네랄이 이 상태를 거쳐 흡수됩니다.</figcaption>
             </figure>
           </div>
 
@@ -3112,31 +3116,31 @@ const toc = [
     </section>
 
     <header class="lesson-header" id="optimization">
-      <h2>04. 우주 천구 MPC · M4 16GB 통합 메모리 최적화 · Windows 이식</h2>
+      <h2>04. 우주 배경, 메모리 최적화, Windows 이식</h2>
       <p>
-        시점이 360° 열린 우주를 저비용으로 그리고, 16GB 통합 메모리 노트북에서 에디터와 PIE를 무스왑으로 돌리며, macOS에서 만든 프로젝트를 Windows에서도 바로 빌드할 수 있는 공개 리포지토리로 배포하기까지의 기록입니다.
+        우주 배경을 그리는 방법, 16GB 노트북에서 메모리를 줄인 과정, macOS에서 만든 프로젝트를 Windows에서 빌드한 과정을 설명합니다.
       </p>
     </header>
 
     <section id="opt-sky" class="lesson-section">
-      <h3>4.1 3D 구면 천구 · 무한 거리 항성 셰이더 &amp; <code>MPC</code> 조명 동기화</h3>
+      <h3>4.1 방향 벡터로 그린 우주 배경</h3>
       <div class="rows">
         <div>
           <span class="row-key">설계 배경</span>
           <div class="row-body">
-            2D UV 스카이박스는 수직으로 올려다볼 때 극점에서 별이 소용돌이처럼 찌그러지고, 항성을 3D 액터로 두면 가까이 날아갔을 때 무한 거리의 감각이 깨집니다.
+            2D 이미지를 씌운 스카이박스는 바로 위를 볼 때 별이 소용돌이처럼 찌그러집니다. 항성을 3D 액터로 두면 가까이 날아갔을 때 멀리 있다는 느낌이 깨집니다.
           </div>
         </div>
         <div>
           <span class="row-key">설계 결정</span>
           <div class="row-body">
-            UV 스카이박스 대신 방향 벡터(<code>normalize(WorldPosition - CameraPosition)</code>) 천구 셰이더에 항성을 그리고, <code>UDistantStarSyncComponent</code>가 값이 바뀐 경우에만 <code>MPC_SpaceEnvironment</code>로 조명 방향·색온도를 푸시합니다.
+            그래서 카메라가 보는 방향만으로 별과 성운, 항성을 그리는 셰이더를 만들었습니다. 조명의 방향과 색온도가 바뀌면 그 값을 머티리얼 파라미터 컬렉션(MPC)으로 셰이더에 전달합니다.
           </div>
         </div>
         <div>
           <span class="row-key">결과 / 검증</span>
           <div class="row-body">
-            극점 왜곡·이음매 없는 천구와 시차 0 항성을 3D 액터 없이 구현했고, 천구 항성 방향과 <code>DirectionalLight</code> 조명이 항상 일치합니다.
+            어느 방향을 보아도 왜곡이나 이음매가 없고, 항성은 아무리 날아가도 가까워지지 않습니다. 화면의 항성과 실제 조명의 방향도 일치합니다.
           </div>
         </div>
       </div>
@@ -3144,11 +3148,11 @@ const toc = [
       <div class="cols">
         <figure class="shot">
           <img src="/images/projects/fungal-space-conquest/blog-editor-space-overview.png" alt="우주 환경 전체 뷰 및 3D 공간 먼지 볼륨" class="zoomable-img" loading="lazy" />
-          <figcaption><strong>3D 심리스 천구 &amp; 로컬 우주 먼지</strong> — 극점 왜곡 없는 성운 천구와 플레이어를 따라다니는 입자 볼륨.</figcaption>
+          <figcaption><strong>우주 배경과 먼지</strong> — 에디터에서 본 성운과 먼지 볼륨(주황색 상자)입니다. 성운은 극점에서 찌그러지지 않고, 먼지는 플레이어를 따라다닙니다.</figcaption>
         </figure>
         <figure class="shot">
           <img src="/images/projects/fungal-space-conquest/blog-pie-idle.png" alt="고정 노출 및 프레넬 실루엣이 적용된 플레이어 본체" class="zoomable-img" loading="lazy" />
-          <figcaption><strong>AutoExposure 고정</strong> — 과노출 없이 어두운 배경과 프레넬 림 라이트가 의도한 명암비를 유지합니다.</figcaption>
+          <figcaption><strong>노출 고정</strong> — 자동 노출을 꺼서 어두운 배경이 밝아지지 않고, 본체 가장자리의 빛이 또렷하게 보입니다.</figcaption>
         </figure>
       </div>
 
@@ -3181,24 +3185,24 @@ const toc = [
     </section>
 
     <section id="opt-memory" class="lesson-section">
-      <h3>4.2 M4 MacBook Air(16GB 통합 메모리) 실측 최적화 (<code>21.4GB → 7.93GB</code>)</h3>
+      <h3>4.2 16GB 맥에서의 메모리 최적화 (<code>21.4GB → 7.93GB</code>)</h3>
       <div class="rows">
         <div>
           <span class="row-key">설계 배경</span>
           <div class="row-body">
-            Apple Silicon은 CPU·GPU가 단일 물리 메모리를 공유합니다. UE 5.9 데스크톱 하이엔드 기본값(Lumen, VSM, 무제한 풀)으로는 에디터+PIE 커밋 메모리가 <code>21.4GB</code>까지 치솟아 스왑과 Critical 메모리 경고가 발생했습니다.
+            M4 MacBook Air는 CPU와 GPU가 16GB 메모리를 함께 씁니다. UE 5.9의 기본 설정으로는 에디터와 플레이 화면의 커밋 메모리가 <code>21.4GB</code>까지 늘어 스왑과 메모리 경고가 발생했습니다.
           </div>
         </div>
         <div>
           <span class="row-key">설계 결정</span>
           <div class="row-body">
-            실내 반사광이 없는 우주에서 시각 기여가 없는 <code>Lumen</code>·<code>VSM</code>·<code>Mesh Distance Fields</code>·레이트레이싱 프록시만 끄고, 텍스처·렌더 타깃 풀 상한을 고정했습니다. 해상도·셰이더 디테일은 유지합니다.
+            메모리를 측정해 원인을 찾은 뒤, 이 게임의 화면에 거의 영향을 주지 않는 전역 조명(<code>Lumen</code>), 가상 그림자 맵, 거리장, 레이트레이싱을 껐습니다. 텍스처와 렌더 타깃이 쓰는 메모리에는 상한을 두었습니다.
           </div>
         </div>
         <div>
           <span class="row-key">결과 / 검증</span>
           <div class="row-body">
-            에디터+PIE 커밋 메모리 <strong><code>21.4GB → 7.93GB</code>(약 63%, <code>-13.47GB</code>)</strong>를 절감해 M4 16GB 환경에서 60 FPS 무스왑 구동을 확인했습니다.
+            메모리 사용량이 <strong><code>21.4GB</code>에서 <code>7.93GB</code>로 약 63%</strong> 줄었고, 스왑 없이 60 FPS로 실행되는 것을 확인했습니다.
           </div>
         </div>
       </div>
@@ -3206,20 +3210,20 @@ const toc = [
       <dl class="facts">
         <div>
           <dt><span class="fact-label">기본 설정</span> 21.40 GB</dt>
-          <dd>Lumen + VSM + 무제한 풀 (Critical 스왑 경고)</dd>
+          <dd>Lumen, 가상 그림자 맵, 제한 없는 풀 (스왑 경고 발생)</dd>
         </div>
         <div>
           <dt><span class="fact-label">측정 후 조정</span> 7.93 GB</dt>
-          <dd>불필요 렌더 패스 제거 + 화질 유지</dd>
+          <dd>필요 없는 렌더 기능을 끄고 풀 크기를 제한</dd>
         </div>
         <div>
           <dt><span class="fact-label">줄어든 통합 메모리</span> 13.47 GB</dt>
-          <dd>M4 16GB 환경 60 FPS 무스왑 구동</dd>
+          <dd>M4 16GB에서 스왑 없이 60 FPS</dd>
         </div>
       </dl>
 
       <details class="drawer">
-        <summary>상세 보기: 렌더 설정 비교표 · 계측 없는 'ScreenPercentage 60%' 오판과 프로파일링 기반 원복 &amp; 실제 ini 설정</summary>
+        <summary>상세 보기: 렌더 설정 비교표 · 측정 없이 해상도를 60%로 낮춘 시도와 원복 &amp; 실제 ini 설정</summary>
         <div class="drawer-body">
           <div class="table-wrap">
             <table class="data-table">
@@ -3268,9 +3272,9 @@ const toc = [
 
           <div class="rows">
             <div>
-              <span class="row-key">시행착오: 계측 없이 해상도부터 깎은 1차 오판</span>
+              <span class="row-key">시행착오: 측정 없이 해상도부터 낮춘 1차 시도</span>
               <div class="row-body">
-                처음엔 <code>r.ScreenPercentage</code>를 <code>60%</code>로 낮추고 천구 옥타브를 깎았지만 메모리는 거의 줄지 않고 별빛과 촉수 윤곽만 뭉개졌습니다. <code>vm_stat</code>·<code>footprint</code> 실측 결과 진짜 원인은 Lumen Scene 버퍼, VSM 페이지 테이블, RT 프록시, 과도한 스트리밍 풀이었고, 해상도·셰이더를 원복한 뒤 불필요한 렌더 패스만 골라 껐습니다.
+                처음엔 <code>r.ScreenPercentage</code>를 <code>60%</code>로 낮추고 천구 옥타브를 깎았지만 메모리는 거의 줄지 않고 별빛과 촉수 윤곽만 흐려졌습니다. <code>vm_stat</code>·<code>footprint</code> 실측 결과 진짜 원인은 Lumen Scene 버퍼, VSM 페이지 테이블, RT 프록시, 과도한 스트리밍 풀이었고, 셰이더를 원복하고 해상도는 75%로 정한 뒤 불필요한 렌더 패스만 골라 껐습니다.
               </div>
             </div>
           </div>
@@ -3291,24 +3295,24 @@ const toc = [
     </section>
 
     <section id="opt-windows" class="lesson-section">
-      <h3>4.3 Windows MSVC C2397 이식 &amp; 1.08 MB 독립 퍼블릭 리포 배포</h3>
+      <h3>4.3 Windows 이식과 공개 저장소</h3>
       <div class="rows">
         <div>
           <span class="row-key">설계 배경</span>
           <div class="row-body">
-            개발은 macOS(Apple Clang)에서 진행했지만 포트폴리오로서는 Windows에서 클론 후 바로 빌드되어야 합니다. 동시에 학습용 샌드박스 저장소에는 다른 실험과 대용량 에셋이 섞여 있어 그대로 공개할 수 없었습니다.
+            개발은 macOS에서 했지만 Windows에서도 내려받아 바로 빌드할 수 있어야 했습니다. 그런데 원래 저장소에는 다른 실험과 큰 에셋이 섞여 있어 그대로 공개할 수 없었습니다.
           </div>
         </div>
         <div>
           <span class="row-key">설계 결정</span>
           <div class="row-body">
-            LWC <code>double</code> 반환으로 생긴 MSVC C2397 축소 변환을 명시적 <code>static_cast&lt;float&gt;</code>로 수정하고, <code>Sandbox/MiniProject</code> 경계만 추출해 엔진 기본 모듈에만 의존하는 독립 리포지토리로 분리했습니다.
+            Windows 컴파일러(MSVC)가 거부한 <code>double</code>에서 <code>float</code>로의 변환을 명시적 변환으로 고쳤습니다. 그리고 이 게임의 폴더만 뽑아 엔진 기본 모듈에만 의존하는 저장소로 분리했습니다.
           </div>
         </div>
         <div>
           <span class="row-key">결과 / 검증</span>
           <div class="row-body">
-            <code>1.08 MB</code> 퍼블릭 리포 <a href="https://github.com/pargame/FungalSpaceConquest" target="_blank" rel="noopener noreferrer">pargame/FungalSpaceConquest</a>가 Windows에서 Generate Visual Studio project files → PIE로 바로 실행됩니다.
+            공개 저장소 <a href="https://github.com/pargame/FungalSpaceConquest" target="_blank" rel="noopener noreferrer">pargame/FungalSpaceConquest</a>(약 <code>1.3 MB</code>)는 Windows에서 Visual Studio 프로젝트 파일을 만든 뒤 바로 실행할 수 있습니다.
           </div>
         </div>
       </div>
@@ -3321,7 +3325,7 @@ const toc = [
               <span class="row-key">구현 상세</span>
               <div class="row-body">
                 1) <strong>MSVC C2397 수정</strong>: UE 5.9의 LWC(Large World Coordinates)로 <code>FVector::Distance</code>는 <code>double</code>을 반환합니다. Apple Clang은 통과시킨 중괄호 초기화 축소 변환(<code>double → float</code>)을 MSVC는 C2397 오류로 거부했고, <code>AEnemyMoldManager::UpdateAttackTickets</code>에 명시적 <code>static_cast&lt;float&gt;</code>를 추가해 해결했습니다.<br />
-                2) <strong>독립 퍼블릭 리포(<code>1.08 MB</code>)</strong>: <code>Source/UEStudy/Sandbox/MiniProject</code>와 <code>/Game/Sandbox/MiniProject</code> 에셋, 최소 Config만 추출해 <a href="https://github.com/pargame/FungalSpaceConquest" target="_blank" rel="noopener noreferrer">pargame/FungalSpaceConquest</a>로 분리했습니다. 블루프린트·레벨 에셋의 <code>/Script/UEStudy</code> 참조 호환을 위해 모듈명은 <code>UEStudy</code>를 유지하고, 의존성은 엔진 기본 모듈만 남겨 <code>.uproject</code> 우클릭 → Generate Visual Studio project files → PIE로 바로 실행됩니다.
+                2) <strong>독립 퍼블릭 리포(약 <code>1.3 MB</code>)</strong>: <code>Source/UEStudy/Sandbox/MiniProject</code>와 <code>/Game/Sandbox/MiniProject</code> 에셋, 최소 Config만 추출해 <a href="https://github.com/pargame/FungalSpaceConquest" target="_blank" rel="noopener noreferrer">pargame/FungalSpaceConquest</a>로 분리했습니다. 블루프린트·레벨 에셋의 <code>/Script/UEStudy</code> 참조 호환을 위해 모듈명은 <code>UEStudy</code>를 유지하고, 의존성은 엔진 기본 모듈만 남겨 <code>.uproject</code> 우클릭 → Generate Visual Studio project files → PIE로 바로 실행됩니다.
               </div>
             </div>
           </div>
@@ -3355,7 +3359,7 @@ const toc = [
       <header class="lesson-header">
         <h2>부록: 개발 파이프라인</h2>
         <p>
-          본문(01~04)의 UE 5 클라이언트 설계·최적화를 뒷받침한 개발 환경입니다. 툴체인 격리, UE 5.9 공식 MCP 베타 검증, 멀티 에이전트 가드레일을 하나의 섹션으로 요약하고 세부 내용은 펼쳐 보기 영역에 정리했습니다.
+          언리얼 전용 빌드 환경, UE 5.9 내장 MCP 사용, 여러 AI 에이전트가 함께 작업하기 위한 규칙을 정리했습니다.
         </p>
       </header>
 
@@ -3363,19 +3367,19 @@ const toc = [
         <div>
           <span class="row-key">설계 배경</span>
           <div class="row-body">
-            UE 5.9 UBT의 Xcode 요구 버전이 일반 개발 환경과 충돌했고, 여러 AI 모델이 교대로 작업하면 이전 설계 의도를 모른 채 엔진 기능을 우회하는 회귀가 반복되었습니다.
+            UE 5.9가 요구하는 Xcode 버전이 평소 개발 환경과 충돌했습니다. 또한 여러 AI 모델이 번갈아 작업하면, 앞선 설계를 모르는 모델이 이미 있는 엔진 기능을 쓰지 않고 코드를 새로 짜는 일이 반복되었습니다.
           </div>
         </div>
         <div>
           <span class="row-key">설계 결정</span>
           <div class="row-body">
-            <code>ue-on</code>/<code>ue-off</code>로 <code>DEVELOPER_DIR</code>을 셸·GUI 세션에 동시 격리하고, UE 5.9 공식 내장 MCP를 일상 개발 루프에 투입하되 <code>Sandbox</code> 격리·<code>UPROPERTY</code> 한글 툴팁·<code>ARCHITECTURE.md</code>로 에이전트 작업 경계를 고정했습니다.
+            언리얼 작업을 할 때만 Xcode 경로를 바꾸는 명령(<code>ue-on</code>/<code>ue-off</code>)을 만들었습니다. 에이전트는 UE 5.9의 내장 MCP로 에디터를 조작하고, 정해진 폴더와 설계 문서(<code>ARCHITECTURE.md</code>)의 규칙 안에서 작업합니다.
           </div>
         </div>
         <div>
           <span class="row-key">결과 / 검증</span>
           <div class="row-body">
-            본문의 수치 튜닝·PIE 캡처·메모리 실측 대부분을 공식 MCP 경로로 검증했고, <code>Sandbox</code> 경계가 그대로 <code>1.08 MB</code> 퍼블릭 리포 분리 단위가 되었습니다.
+            수치 조정, 실행 화면 캡처, 메모리 측정의 대부분을 MCP로 했습니다. 작업 폴더를 나누어 둔 덕분에 공개 저장소도 그 폴더만 뽑아 만들 수 있었습니다.
           </div>
         </div>
       </div>
@@ -3435,13 +3439,13 @@ const toc = [
       </details>
 
       <details class="drawer" id="pipe-mcp">
-        <summary>B. UE 5.9 공식 내장 MCP(<code>ModelContextProtocol</code>) 베타 실전 검증 · 개발용 .uproject 구성</summary>
+        <summary>B. UE 5.9 공식 내장 MCP(<code>ModelContextProtocol</code>) 베타 사용 · 개발용 .uproject 구성</summary>
         <div class="drawer-body">
           <div class="rows">
             <div>
               <span class="row-key">배경</span>
               <div class="row-body">
-                UE 5.9에서 에픽게임즈 공식 내장 MCP 베타가 열리면서, 서드파티 브리지 없이 엔진 네이티브로 AI 에이전트가 에디터를 조작하는 워크플로우가 실전에서 버티는지 직접 검증할 기회가 생겼습니다.
+                UE 5.9에서 에픽게임즈 공식 내장 MCP 베타가 열리면서, 외부 브리지 없이 AI 에이전트가 에디터를 조작할 수 있게 되었습니다. 그래서 이 방식을 실제 개발에 써 보았습니다.
               </div>
             </div>
             <div>
@@ -3466,13 +3470,13 @@ const toc = [
       </details>
 
       <details class="drawer" id="pipe-guardrails">
-        <summary>C. 멀티 에이전트 가드레일: <code>Sandbox</code> 격리 · 데이터 주도 툴팁 · <code>ARCHITECTURE.md</code></summary>
+        <summary>C. 여러 AI 에이전트의 작업 규칙: <code>Sandbox</code> 격리 · 데이터 주도 툴팁 · <code>ARCHITECTURE.md</code></summary>
         <div class="drawer-body">
           <div class="rows">
             <div>
               <span class="row-key">배경</span>
               <div class="row-body">
-                여러 AI 모델(경량 모델 포함)이 번갈아 작업하면, 이전 설계 의도를 모르는 모델이 엔진 기능을 무시하고 수동 C++ 코드를 덧대거나 폰 클래스에 기능을 다시 몰아넣는 회귀가 반복됩니다.
+                여러 AI 모델(경량 모델 포함)이 번갈아 작업하면, 이전 설계 의도를 모르는 모델이 엔진 기능을 무시하고 수동 C++ 코드를 덧붙이거나 폰 클래스에 기능을 다시 모으는 일이 반복됩니다.
               </div>
             </div>
             <div>
@@ -3480,7 +3484,7 @@ const toc = [
               <div class="row-body">
                 1) <strong><code>Sandbox</code> 물리 격리</strong>: C++는 <code>Source/UEStudy/Sandbox/MiniProject/</code>, 에셋은 <code>/Game/Sandbox/MiniProject/</code> 하위 기능 폴더로 격리해 템플릿 자산과 섞이지 않게 했고, 이 경계가 그대로 퍼블릭 리포 분리 단위가 되었습니다.<br />
                 2) <strong>데이터 주도 한글 툴팁 · 디테일 패널 구조화</strong>: 모든 제어 변수를 <code>UPROPERTY(EditAnywhere)</code> + <code>ClampMin/Max</code> + UHT 한글 주석으로 노출해, 사람과 에이전트 모두 재컴파일 없이 같은 디테일 패널로 밸런싱합니다. 특히 가장 변수가 많은 <code>AAsteroidFieldManager</code>는 <code>01~09</code> 번호형 카테고리와 <code>EditCondition</code>으로 튜닝 동선을 단일 패널에 집중했습니다.<br />
-                3) <strong><code>ARCHITECTURE.md</code></strong>: 클래스 계층·책임 표, 0-Tick·<code>TickGroup</code> 원칙, "4번 능력은 <code>USpaceTendrilAbility</code> 서브클래스 3개 가상 함수만 구현", "V3 자원 규칙은 <code>CanConsumeJetResource</code>/<code>ConsumeJetResource</code>만 오버라이드" 같은 확장 체크리스트를 코드베이스에 상주시켜, 후속 에이전트가 설계를 깨지 않고 이어받도록 강제했습니다.
+                3) <strong><code>ARCHITECTURE.md</code></strong>: 클래스 계층·책임 표, 0-Tick·<code>TickGroup</code> 원칙, "4번 능력은 <code>USpaceTendrilAbility</code> 서브클래스 3개 가상 함수만 구현", "V3 자원 규칙은 <code>CanConsumeJetResource</code>/<code>ConsumeJetResource</code>만 오버라이드" 같은 확장 체크리스트를 코드베이스에 상주시켜, 후속 에이전트가 설계를 이어받게 했습니다.
               </div>
             </div>
           </div>
@@ -3499,9 +3503,9 @@ const toc = [
       </details>
 
       <div class="callout" data-type="tip">
-        <div class="callout-title">프로젝트 완료</div>
+        <div class="callout-title">전체 소스</div>
         <p>
-          <strong>6마리 &amp; 미네랄 200개 타임어택 루프 · 공격 티켓 AI</strong>, <strong>0-Tick 다형성 촉수 능력(V1·V2·V3)</strong>, <strong>1,150 소행성 2-Tier 물리 &amp; 크기 비례 0ms 스케일링</strong>, <strong>M4 16GB 21.4GB → 7.93GB 최적화 &amp; Windows 이식</strong>을 본문 4개 장에서, 개발 파이프라인(<strong>UE 5.9 공식 MCP 베타 검증 &amp; 멀티 에이전트 가드레일</strong>)은 부록에서 다뤘습니다. 전체 소스는 <a href="https://github.com/pargame/FungalSpaceConquest" target="_blank" rel="noopener noreferrer">GitHub 리포지토리</a>에서 확인할 수 있습니다.
+          전체 소스는 <a href="https://github.com/pargame/FungalSpaceConquest" target="_blank" rel="noopener noreferrer">GitHub 저장소</a>에서 볼 수 있습니다. 상세 보기에 남긴 이전 청크 방식의 코드는 저장소에 없습니다.
         </p>
       </div>
     </section>

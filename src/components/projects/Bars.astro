@@ -1,0 +1,63 @@
+---
+// 가로 막대로 값을 견준다. 막대 길이는 max(없으면 가장 큰 값)에 대한 비율이다.
+interface Props {
+  label: string;
+  rows: { name: string; value: number; tone?: 'main' | 'alt'; text?: string }[];
+  max?: number;
+}
+
+const { label, rows, max = Math.max(...Astro.props.rows.map((r) => r.value)) } = Astro.props;
+---
+
+<div class="bars" role="table" aria-label={label}>
+  {rows.map((r) => (
+    <div class="bar-row" role="row">
+      <span role="rowheader">{r.name}</span>
+      <span class="bar-track"><span class:list={['bar-fill', { 'is-main': r.tone === 'main', 'is-alt': r.tone === 'alt' }]} style={`width: ${((r.value / max) * 100).toFixed(1)}%`}></span></span>
+      <span class="bar-value" role="cell">{r.text ?? r.value.toLocaleString('en-US')}</span>
+    </div>
+  ))}
+</div>
+
+<style>
+  .bars {
+    display: grid;
+    gap: 0.55rem;
+  }
+  .bar-row {
+    display: grid;
+    grid-template-columns: minmax(9rem, 13rem) 1fr 4.5rem;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.88rem;
+  }
+  .bar-track {
+    height: 0.75rem;
+    background: var(--border-subtle);
+    overflow: hidden;
+  }
+  .bar-fill {
+    display: block;
+    height: 100%;
+    min-width: 2px;
+    background: color-mix(in srgb, var(--text-3) 55%, transparent);
+  }
+  .bar-fill.is-main {
+    background: var(--fill-1);
+  }
+  .bar-fill.is-alt {
+    background: var(--fill-2);
+  }
+  .bar-value {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-1);
+    font-weight: 600;
+  }
+  @media (max-width: 640px) {
+    .bar-row {
+      grid-template-columns: 7.5rem 1fr 3.5rem;
+      font-size: 0.8rem;
+    }
+  }
+</style>

@@ -1,0 +1,224 @@
+---
+import ProjectDoc from '../../../components/projects/ProjectDoc.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import Bars from '../../../components/projects/Bars.astro';
+
+const codeQuery = `// 직원의 말: "바디캠 스펙"
+// 업무봇이 검색 도구에 넣는 말
+바디캠|보디캠|bodycam 스펙|제원|사양|규격|spec
+
+// store.ts — 띄어 쓴 묶음은 모두 맞아야 하고, 묶음 안에서는 하나만 맞으면 된다
+parseQuery(query)
+// [["바디캠","보디캠","bodycam"], ["스펙","제원","사양","규격","spec"]]`;
+
+const codeRank = `-- store.ts가 만드는 정렬 (요약)
+ORDER BY
+  is_guide,                 -- 폴더 구성을 적은 안내 문서는 맨 뒤
+  is_bulk,                  -- 음성·영상·원본 메일·제품과 홍보 사진·설치 파일은 문서 뒤
+  is_archive,               -- 예전 메일과 통화 대화록은 회사 자료 뒤
+  in_name DESC,             -- 묶음마다 제목 2점, 폴더·분류어 1점
+  superseded,               -- 옛 판은 뒤
+  depth DESC,               -- 본문에 나온 횟수의 단계 (1, 3, 10번 이상)
+  modified DESC             -- 최근에 고친 문서부터`;
+
+const codeNull = `-- 최상위 폴더가 없는 파일은 top_folder가 NULL이다
+top_folder IN ('예전 메일', '통화기록')               -- NULL → 오름차순에서 맨 앞
+ifnull(top_folder, '') IN ('예전 메일', '통화기록')   -- 0`;
+
+const codeAccess = `// doc-search.ts — 볼 수 있는 드라이브만 찾고, 나머지는 이름과 내용을 돌려주지 않는다
+const targets = asked.filter((p) => canViewDrive(p, (row) => hasCap(ctx.principal, row)));
+const hidden = asked.filter((p) => !targets.includes(p));
+
+// 찾은 파일도 요청자 본인의 Drive 권한으로 하나씩 다시 확인한다
+const ok = await Promise.all(chunk.map((hit) => drive.canSee(hit.file_id)));
+visible.push(...chunk.filter((_, j) => ok[j]));`;
+
+const codeSources = `// cite.ts — 답에 출처 링크가 하나도 없으면 도구가 돌려준 링크를 코드가 붙인다
+export function withSources(answer: string, cited: readonly CitedLink[]): string {
+  const links = [...new Map(cited.map((entry) => [linkKey(entry.link), entry])).entries()];
+  if (!links.length || links.some(([key]) => answer.includes(key))) return answer;
+  const lines = links.slice(0, LINKS_SHOWN).map(([, { name, link }]) => \`- <\${link}|\${name}>\`);
+  return \`\${answer}\\n\\n*출처*\\n\${lines.join('\\n')}\`;
+}`;
+
+const TOTAL = 46;
+const versions = [
+  { name: '첫 색인 (12-11)', change: '관련도와 이름 일치 여부로 정렬', pass: 23, top10: 30, mrr: 0.459, ms: 8 },
+  { name: '검색어 묶음 (12-15)', change: '같은 뜻의 표현을 묶는 문법', pass: 27, top10: 36, mrr: 0.511, ms: 88 },
+  { name: '본문 횟수 · 판 묶기 (12-15)', change: '본문 횟수 단계, 같은 문서 묶기', pass: 33, top10: 46, mrr: 0.607, ms: 95 },
+  { name: '이름 우선 (12-15)', change: '파일 이름의 일치를 폴더 이름보다 우선', pass: 36, top10: 46, mrr: 0.616, ms: 95 },
+  { name: '띄어쓰기 · 제목 (12-24)', change: '띄어쓰기를 무시한 이름 비교, 분류어보다 제목 우선', pass: 41, top10: 51, mrr: 0.684, ms: 203 },
+  { name: '현재 (12-30)', change: 'NULL 정렬 수정, 사진·설치 파일을 폴더 기준으로 뒤에 배치', pass: 46, top10: 52, mrr: 0.778, ms: 168 },
+];
+
+const facts = [
+  { label: '검색 점검', value: '46개 중 46개', note: '실제 업무에서 쓰는 점검 검색어 46개 가운데, 기대한 문서가 정해 둔 순위 안에 나온 검색어의 수입니다. 첫 버전의 코드를 같은 색인에서 실행하면 23개가 통과합니다. 점검 목록은 규칙을 조정하면서 함께 늘렸으므로, 이 수치는 일반적인 검색 정확도를 뜻하지 않습니다.' },
+  { label: '같은 색인을 쓰는 화면', value: '3곳', note: '채팅 업무봇, AI 앱(MCP), 통합 웹 자료함이 하나의 검색 함수를 함께 사용합니다.' },
+  { label: '권한 확인', value: '2단계', note: '업무봇의 검색은 드라이브별로 정해 둔 열람 권한을 먼저 확인하고, 찾은 파일마다 요청자 본인의 Drive 권한을 다시 확인합니다.' },
+];
+
+const toc = [
+  { id: 'arch', label: '처리 흐름' },
+  { id: 'expand', label: '검색어 확장' },
+  { id: 'rank', label: '순위 규칙' },
+  { id: 'measure', label: '버전별 비교 측정' },
+  { id: 'access', label: '권한 확인과 안내' },
+  { id: 'answer', label: '문서 읽기와 출처' },
+  { id: 'limitations', label: '현재 한계' },
+];
+---
+
+<ProjectDoc
+  slug="company-search"
+  path="search-quality"
+  title="사내 자료 검색 — 업무봇 연결과 검색 품질 개선기"
+  description="사내 자료 색인을 업무봇에 연결하고 검색 순위를 조정한 과정을 정리한 개발기입니다. 언어 모델을 활용한 검색어 확장, 기준별로 추적할 수 있는 순위 규칙, 과거 버전과의 비교 측정, 권한 확인과 출처 표시를 다룹니다."
+  heading="업무봇 연결과 검색 품질 개선기"
+  toc={toc}
+  facts={facts}
+>
+  <Fragment slot="lead">
+    <a href="/projects/company-search/indexing">공유 드라이브의 본문 색인</a>을 사내 메신저에서 직원의 질문에 답하는 업무봇에 연결하고, 찾으려는 문서가 결과 앞쪽에 나오도록 검색 품질을 개선한 과정을 기록했습니다. <strong>언어 모델과 코드의 역할 분담, 순위 규칙, 버전별 비교 측정, 열람 권한이 없는 자료에 대한 응답 방식</strong>을 중심으로 다룹니다. 측정은 2026년 12월 30일에 진행했으며, 회사를 식별할 수 있는 정보는 익명화했습니다.
+  </Fragment>
+
+  <figure class="shot" slot="media">
+    <img src="/images/projects/company-search/library-search.webp" alt="통합 웹 자료함에서 '열화상 사양|규격|제원 비교'를 검색한 화면. 75개 중 60개를 보여 준다는 안내와 모두·문서·사진·영상·음성 필터가 있고, 열화상카메라 업체별 사양비교표를 비롯한 문서 목록이 날짜와 함께 나온다. 일부 이름은 회색 막대로 가려져 있다." width="1303" height="724" class="zoomable-img" loading="eager" fetchpriority="high" />
+    <figcaption><strong>통합 웹 자료함의 검색 결과</strong> — 업무봇과 동일한 색인과 순위 규칙을 사용합니다. 다만 옛 판과 메일, 설치 파일 등은 기본 결과에서 제외하며, "이전판·메일·설치파일 포함" 단추를 눌러야 결과에 포함됩니다. 운영 화면을 캡처한 뒤 일부 이름을 가렸습니다.</figcaption>
+  </figure>
+
+  <section id="arch">
+    <h2>질문에서 답변까지의 처리 흐름</h2>
+    <figure class="arch-figure" aria-labelledby="answerFlowTitle">
+      <div class="arch-diagram">
+        <div id="answerFlowTitle" class="arch-row-label">직원의 질문 → 검색어 → 후보 → 파일별 권한 확인 → 답</div>
+        <div class="arch-pipeline">
+          <div class="arch-node"><div class="node-tag">언어 모델</div><div class="node-title">검색어 만들기</div><p class="node-desc">핵심어를 고르고, 같은 뜻을 가진 다른 표현을 함께 묶습니다.</p></div>
+          <div class="arch-conn" aria-hidden="true"><span class="conn-fn">검색 도구</span><span class="conn-arrow">→</span></div>
+          <div class="arch-node"><div class="node-tag">데이터베이스</div><div class="node-title">찾기와 순위</div><p class="node-desc">요청자에게 열람 권한이 있는 드라이브의 이름, 폴더, 본문에서 후보를 찾아 정해진 규칙에 따라 정렬합니다.</p></div>
+          <div class="arch-conn" aria-hidden="true"><span class="conn-fn">후보</span><span class="conn-arrow">→</span></div>
+          <div class="arch-node"><div class="node-tag">서버</div><div class="node-title">파일별 권한 확인</div><p class="node-desc">요청자 본인의 Drive 권한으로 열 수 있는 파일만 남깁니다.</p></div>
+          <div class="arch-conn" aria-hidden="true"><span class="conn-fn">발췌 · 링크</span><span class="conn-arrow">→</span></div>
+          <div class="arch-node"><div class="node-tag">언어 모델</div><div class="node-title">읽고 답하기</div><p class="node-desc">필요한 문서를 읽은 뒤 출처를 붙여 답합니다.</p></div>
+        </div>
+      </div>
+      <figcaption><strong>역할 분담</strong> — 표현의 편차가 큰 자연어는 언어 모델이 다루고, 정렬 순서와 권한 확인처럼 언제나 같은 결과를 내야 하는 처리는 코드가 맡습니다.</figcaption>
+    </figure>
+  </section>
+
+  <section id="expand">
+    <h2>언어 모델을 활용한 검색어 확장</h2>
+    <p class="section-lead">직원이 사용하는 말과 문서에 적힌 말은 서로 다른 경우가 많습니다. 직원은 "스펙"으로 검색하지만, 필요한 문서의 이름은 "제원표"나 "사양서"일 수 있습니다. 본문 전체를 대상으로 하는 전문(全文) 색인은 글자가 일치해야 문서를 찾으므로 이러한 표현 차이를 스스로 해소하지 못합니다.</p>
+    <p class="section-lead">이 문제는 동의어 사전을 두지 않고, 검색 도구를 호출하는 언어 모델이 같은 뜻의 표현을 묶어 넣는 방식으로 해결했습니다. 검색 문법은 두 가지 규칙으로만 이루어집니다. 띄어 쓴 묶음은 모두 일치해야 하고, 한 묶음 안에서 <code>|</code>로 이은 말은 하나만 일치하면 됩니다. 예를 들어 <code>바디캠|보디캠 스펙|제원</code>은 "바디캠"이나 "보디캠" 가운데 하나와 "스펙"이나 "제원" 가운데 하나를 모두 포함한 문서를 찾습니다. 언어 모델이 이미 알고 있는 외래어, 한자어, 영어 표현을 활용하므로, 새 제품이나 업무가 생겨도 동의어 사전을 따로 관리할 필요가 없습니다.</p>
+    <p class="section-lead">이 방식에서는 어떤 표현으로 검색했는지가 검색어에 그대로 기록됩니다. 따라서 원하는 문서가 나오지 않았을 때 검색어가 부족했던 것인지, 순위가 잘못 매겨진 것인지를 구분해 확인할 수 있습니다.</p>
+    <details class="drawer">
+      <summary>구현 디테일 보기 — 검색 문법과 도구 설명</summary>
+      <div class="drawer-body">
+        <ul>
+          <li><strong>묶음의 한도</strong>: 묶음은 최대 8개, 한 묶음 안의 말은 최대 8개, 전체 말은 최대 32개입니다. SQLite 기반의 Cloudflare D1이 한 SQL 문에 넣을 수 있는 값의 수를 제한하기 때문입니다.</li>
+          <li><strong>도구 설명</strong>: "스펙" 예시와 함께, 문서 종류를 가리키는 말은 가장 짧은 형태로 넣도록 안내합니다. "제원표" 대신 "제원"을 넣어야 "제원 비교"라는 이름의 문서도 함께 찾을 수 있습니다.</li>
+          <li><strong>되묻기</strong>: 결과가 서로 다른 제품이나 고객으로 갈리면 그중 하나를 추측하지 않고, 갈래를 보여 준 뒤 한 번만 되묻습니다. 이를 위해 검색 결과에 전체 건수와 자료가 모여 있는 폴더를 함께 담습니다.</li>
+        </ul>
+      </div>
+      <div class="drawer-code"><CodeBlock code={codeQuery} lang="ts" /></div>
+    </details>
+  </section>
+
+  <section id="rank">
+    <h2>기준별로 추적할 수 있는 순위 규칙</h2>
+    <p class="section-lead">첫 버전은 전문 색인이 계산한 관련도에 이름 일치 여부만 더해 정렬했습니다. 그런데 이 색인은 글을 세 글자 단위로 나누어 저장하므로, 세 글자 미만의 말로만 검색하면 관련도를 계산할 수 없어 결과가 최신순으로 나왔습니다. "견적"이나 "사양"처럼 업무에서 자주 쓰는 두 글자 낱말이 이 경우에 해당했습니다.</p>
+    <p class="section-lead">현재는 아래 기준을 위에서부터 순서대로 적용합니다. 기준들을 하나의 점수로 합산하지 않았기 때문에, 특정 문서가 앞에 나온 이유를 기준별로 추적할 수 있습니다.</p>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th scope="col">순서</th><th scope="col">기준</th><th scope="col">해결한 문제</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">1. 자료의 종류</th><td>폴더 구성을 적은 안내 문서, 음성·영상, 제품·홍보 사진, 설치 파일, 원본 메일 파일, 예전 메일과 통화 대화록을 일반 문서보다 뒤에 둡니다.</td><td>수가 많은 파일이 실제로 읽어야 할 문서를 가렸습니다.</td></tr>
+          <tr><th scope="row">2. 이름 일치</th><td>검색어 묶음마다 제목에서 일치하면 2점, 폴더나 분류어에서만 일치하면 1점을 매기고, 점수의 합이 큰 문서를 앞에 둡니다.</td><td>폴더 이름만 일치한 다수의 파일이 실제 문서보다 앞에 나왔습니다.</td></tr>
+          <tr><th scope="row">3. 옛 판</th><td>새 문서로 대체되었다는 표시가 있거나 옛 판 폴더에 보관된 파일을 뒤에 둡니다.</td><td>예전 가격이나 사양을 참고할 위험이 있었습니다.</td></tr>
+          <tr><th scope="row">4. 본문 횟수</th><td>본문에 검색어가 나온 횟수를 1번 이상, 3번 이상, 10번 이상의 단계로 나누고, 높은 단계의 문서를 앞에 둡니다.</td><td>검색어가 한 번 언급된 문서와 그 주제를 다룬 문서를 구분하지 못했습니다.</td></tr>
+          <tr><th scope="row">5. 최신순</th><td>앞의 기준이 모두 같으면 최근에 수정한 문서를 앞에 둡니다.</td><td>앞의 네 기준만으로는 순서가 정해지지 않는 문서가 남았습니다.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="section-lead">정렬을 마친 뒤에는 날짜, 형식, 사본 표시만 다른 파일을 같은 문서의 다른 판으로 보고 하나로 묶습니다. 묶은 파일 가운데 대표 하나만 앞에 보여 주고, 나머지는 뒤로 보내면서 다른 판이 몇 개 있는지 함께 알립니다. 이러한 다른 판은 새 문서로 대체된 파일을 가리키는 3번 기준의 옛 판과 구분됩니다.</p>
+    <p class="section-lead">이름을 비교할 때 네 글자 이상인 말은 띄어쓰기와 밑줄을 제외하고 파일 이름과 견줍니다. 따라서 "업무추진계획"으로 검색해도 "업무_추진계획"을 찾을 수 있습니다.</p>
+    <div class="topic">
+      <div class="topic-notes">
+        <div><span class="label">문제와 원인</span><h3>NULL 비교로 생긴 고정 1순위</h3><p>드라이브 바로 아래에 놓인 파일이 일치한 정도와 관계없이 결과 맨 앞에 나왔습니다. 이런 파일은 최상위 폴더 값이 NULL이므로, 예전 메일이나 통화기록인지 판별하는 비교식의 결과도 NULL이 됩니다. SQLite는 오름차순 정렬에서 NULL을 가장 앞에 둡니다.</p></div>
+        <div><span class="label">해결과 검증</span><h3>빈 값 처리와 회귀 테스트</h3><p>비교하기 전에 NULL을 빈 문자열로 바꾸도록 수정했습니다. 같은 문제가 재발하지 않도록 최상위 폴더가 없는 파일을 포함한 회귀 테스트도 추가했습니다.</p></div>
+      </div>
+    </div>
+    <details class="drawer">
+      <summary>구현 디테일 보기 — 정렬 조건과 NULL 처리</summary>
+      <div class="drawer-body"><p>검색어에 "영상"이나 "녹음"처럼 매체를 가리키는 말이 있으면 영상과 음성 파일을 뒤로 보내지 않습니다. 사진이나 영상만 검색할 때는 이름이 비슷해도 서로 다른 장면일 수 있으므로 같은 문서로 묶지 않습니다.</p></div>
+      <div class="drawer-code"><CodeBlock code={codeRank} lang="sql" /><CodeBlock code={codeNull} lang="sql" /></div>
+    </details>
+  </section>
+
+  <section id="measure">
+    <h2>버전별 비교 측정</h2>
+    <p class="section-lead">순위 규칙을 바꾸면 한 검색어의 결과는 좋아지지만 다른 검색어의 결과가 나빠질 수 있습니다. 이를 확인하기 위해 실제 업무에서 쓰는 검색어와 기대하는 문서를 짝지은 점검 목록을 만들고, 규칙을 바꿀 때마다 운영 색인에 읽기 전용으로 실행합니다. 처음 20개였던 점검 검색어는 실제 업무 사례를 추가하면서 46개로 늘었습니다.</p>
+    <p class="section-lead">개선 효과를 비교하기 위해 과거 버전의 검색 코드를 다시 꺼내, 현재 색인에서 같은 점검 검색어 46개를 실행했습니다.</p>
+    <p class="section-lead">통과 기준은 기본적으로 5위 안이며, 검색어에 따라 1위, 3위, 8위 안으로 따로 정했습니다. 기대하는 문서가 둘 이상인 검색어는 그 문서가 모두 기준 순위 안에 들어야 통과합니다. 이런 검색어가 있어 확인하는 문서는 모두 52개이며, 표의 "10위 안에 나온 문서"는 이 52개를 기준으로 셉니다. 평균 역순위(MRR)는 기대한 문서가 나온 순위의 역수를 평균한 값으로, 1에 가까울수록 기대한 문서가 앞에 나왔다는 뜻입니다.</p>
+    <figure class="arch-figure" aria-labelledby="versionTitle">
+      <div class="arch-diagram">
+        <div id="versionTitle" class="arch-row-label">기대한 문서가 정해 둔 순위 안에 나온 검색어 수 (전체 46개)</div>
+        <Bars label="버전별 통과한 검색어 수" max={TOTAL} rows={versions.map((v, i) => ({ name: v.name, value: v.pass, tone: i === versions.length - 1 ? 'main' as const : undefined }))} />
+      </div>
+      <figcaption><strong>버전별 통과 수</strong> — 첫 색인 버전은 묶음 문법을 지원하지 않으므로 각 묶음의 첫 번째 말만 넣었습니다. 나머지 버전에는 묶음을 포함한 검색어를 그대로 넣었습니다.</figcaption>
+    </figure>
+    <div class="table-wrap">
+      <table class="data-table is-numeric">
+        <thead><tr><th scope="col">버전</th><th scope="col" class="is-text">바뀐 규칙</th><th scope="col">통과</th><th scope="col">10위 안에 나온 문서</th><th scope="col">평균 역순위(MRR)</th><th scope="col">SQL 시간 중앙값</th></tr></thead>
+        <tbody>{versions.map((v) => <tr><th scope="row">{v.name}</th><td class="is-text">{v.change}</td><td>{v.pass}개</td><td>{v.top10} / 52</td><td>{v.mrr.toFixed(3)}</td><td>{v.ms}ms</td></tr>)}</tbody>
+      </table>
+    </div>
+    <p class="section-lead">검색어 확장의 효과도 따로 측정했습니다. 각 묶음의 첫 번째 말만 넣는 같은 조건에서 첫 버전은 23개, 현재 버전은 37개가 통과했습니다. 이 14개의 차이는 순위 규칙을 비롯한 검색 코드의 개선에서 나온 것입니다. 현재 버전에 묶음 전체를 넣으면 46개가 통과하므로, 나머지 9개는 검색어 확장의 효과입니다.</p>
+    <p class="section-lead">이 측정 결과를 해석할 때는 다음 조건을 함께 고려해야 합니다.</p>
+    <ul class="bullets">
+      <li><strong>점검 목록의 편향</strong>: 점검 검색어는 규칙을 조정하는 동안 함께 늘었으므로 최근 버전에 유리하게 구성되어 있으며, 일반적인 검색 정확도를 나타내지 않습니다.</li>
+      <li><strong>색인의 차이</strong>: 각 수치는 과거 버전이 당시에 낸 성능이 아니라, 과거 코드를 현재 색인에서 실행한 결과입니다. 당시 색인은 본문을 30만 자까지 저장하지 않았고, 사진과 영상의 설명도 담고 있지 않았습니다.</li>
+      <li><strong>작동하지 않는 규칙</strong>: 이름 우선 버전과 띄어쓰기·제목 버전은 당시 별도로 운영하던 미디어 드라이브의 사진과 설치 파일을 뒤로 보냈습니다. 이후 그 드라이브를 전사공용 드라이브에 합쳤으므로 현재 색인에서는 이 규칙이 작동하지 않으며, 이 조건은 두 버전에 불리합니다.</li>
+    </ul>
+    <p class="section-lead">따라서 버전 사이의 차이는 대략적인 추세로만 해석하며, 이 점검은 주로 규칙을 바꿀 때 다른 검색어의 결과가 나빠지지 않았는지 살피는 회귀 테스트로 씁니다.</p>
+    <p class="section-lead">표의 SQL 시간은 검색어마다 실행한 SQL의 시간을 모두 더한 뒤, 검색어 46개의 합계에서 구한 중앙값입니다. 묶음 버전부터는 폴더별 건수를 집계하는 SQL이 하나 더 실행됩니다. 이 시간은 검색어 묶음을 도입할 때(8ms → 88ms)와 띄어쓰기·제목 규칙을 더할 때(95ms → 203ms) 크게 늘었습니다. 업무봇에서는 늘어난 시간이 언어 모델의 응답 시간보다 작으므로 감수하기로 했습니다.</p>
+  </section>
+
+  <section id="access">
+    <h2>권한 확인과 열람 불가 안내</h2>
+    <p class="section-lead">색인은 관리용 계정의 권한으로 만들기 때문에, 일부 직원만 볼 수 있는 자료도 포함되어 있습니다. 업무봇의 검색은 권한을 두 단계로 확인합니다. 먼저 드라이브마다 정해 둔 열람 권한이 요청자에게 있는지 확인하고, 찾은 파일은 요청자 본인의 Drive 권한으로 하나씩 다시 확인합니다. 따라서 색인한 뒤에 파일의 공유 권한이 바뀌더라도, 요청자가 열 수 없는 파일은 결과에 나오지 않습니다.</p>
+    <div class="topic">
+      <div class="topic-notes">
+        <div><span class="label">문제와 원인</span><h3>없는 자료와 볼 수 없는 자료의 혼동</h3><p>권한이 없는 자료를 결과에서 제외하기만 하면 업무봇은 자료를 찾지 못했다고 답합니다. 그러면 직원은 자료가 없다고 판단해 같은 자료를 다시 만들거나, 누구에게 요청해야 하는지 알 수 없게 됩니다.</p></div>
+        <div><span class="label">해결</span><h3>존재 여부만 알리는 안내</h3><p>요청자에게 열람 권한이 없는 드라이브에 검색어와 맞는 자료가 있으면 그 사실만 알리며, 자료의 이름과 내용은 언어 모델에도 전달하지 않습니다. 업무봇은 자료가 있지만 열람 권한이 없다는 점을 밝히고, 권한을 가진 사람을 안내합니다.</p></div>
+      </div>
+    </div>
+    <details class="drawer">
+      <summary>구현 디테일 보기 — 두 단계 권한 확인</summary>
+      <div class="drawer-code"><CodeBlock code={codeAccess} lang="ts" /></div>
+    </details>
+  </section>
+
+  <section id="answer">
+    <h2>문서 읽기와 출처 표시</h2>
+    <p class="section-lead">검색 결과에는 이름과 링크, 그리고 검색어가 가장 많이 모인 부분의 발췌가 담깁니다. 업무봇은 발췌를 보고 후보를 고르며, 내용을 묻는 질문이면 읽기 도구로 문서를 엽니다. 색인한 뒤 내용이 바뀌지 않았으면 색인에 저장된 본문을 그대로 사용하고, 바뀌었으면 원본을 새로 읽습니다. 긴 문서는 찾는 말이 나오는 위치부터 이어서 읽을 수 있습니다.</p>
+    <figure class="shot">
+      <img src="/images/projects/company-search/bot-answer.webp" alt="업무봇 대화 화면. '열화상 카메라 사양 비교 자료 찾아줘'라는 질문에 업무봇이 업체·모델별 열화상 비교 4건과 다른 제품이 섞인 비교 2건으로 나누어 링크를 보여 주고, 관련 폴더와 함께 검색된 395건 중 대표만 골랐다고 밝힌다. 일부 이름은 회색 막대로 가려져 있다." width="686" height="702" class="zoomable-img" loading="lazy" />
+      <figcaption><strong>업무봇의 답변</strong> — 결과를 두 갈래로 나누고, 같은 문서의 다른 판이 몇 개인지 표시합니다. 검색된 395건 가운데 대표 자료만 골랐다는 점도 밝힙니다. 자료함 화면의 75개와 건수가 다른 까닭은 업무봇이 다른 검색어를 쓰고, 자료함은 옛 판과 메일 등을 기본 결과에서 제외하기 때문입니다. 운영 화면을 캡처한 뒤 일부 이름을 가렸습니다.</figcaption>
+    </figure>
+    <p class="section-lead">언어 모델에는 읽은 문서를 근거로 답할 때 출처 링크를 달도록 지시합니다. 다만 지시만으로는 링크가 빠질 수 있으므로, 답변에 출처 링크가 하나도 없으면 도구가 돌려준 링크를 코드가 답변 끝에 붙입니다.</p>
+    <p class="section-lead">본문을 얻은 방법에 따라서는 정확도에 관한 안내를 덧붙입니다. 언어 모델이 재판독한 PDF, 직원 PC의 편집 앱에서 전달받은 본문, 사진과 영상의 설명을 근거로 할 때는 내용이 틀릴 수 있다는 점을 알립니다. Google 변환으로 글자를 읽은 문서에는 추출 방법만 표시합니다.</p>
+    <details class="drawer">
+      <summary>구현 디테일 보기 — 빠진 출처를 붙이는 코드</summary>
+      <div class="drawer-code"><CodeBlock code={codeSources} lang="ts" /></div>
+    </details>
+  </section>
+
+  <section id="limitations">
+    <h2>현재 한계</h2>
+    <div class="cols">
+      <div><h3>모델에 의존하는 검색어</h3><p>같은 질문이라도 모델이 묶는 표현은 달라질 수 있습니다. 점검 목록은 정해진 검색어로 순위만 확인하므로, 모델이 만든 검색어의 품질은 업무봇에 실제로 질문하는 별도의 검수로 확인합니다.</p></div>
+      <div><h3>의미 기반 검색의 부재</h3><p>벡터 색인은 사용하지 않습니다. 따라서 모델이 떠올리지 못한 표현으로만 적힌 문서는 찾지 못합니다.</p></div>
+      <div><h3>규모 증가에 따른 응답 시간</h3><p>한두 글자 검색어는 전문 색인을 쓸 수 없으므로 문서의 본문을 직접 탐색해 찾습니다. 본문 횟수도 검색어와 일치한 문서의 본문을 직접 읽어 계산합니다. 따라서 파일 수가 크게 늘어나면 응답 시간이 길어질 수 있습니다.</p></div>
+    </div>
+  </section>
+</ProjectDoc>

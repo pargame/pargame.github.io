@@ -1,0 +1,302 @@
+---
+import ProjectDoc from '../../../components/projects/ProjectDoc.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import Bars from '../../../components/projects/Bars.astro';
+
+const codeCollect = `// doc-index.ts — 드라이브마다 바뀐 파일의 ID만 대기열에 넣는다
+const token = await metaGet(db, tokenKey(key));
+if (!token) {
+  await markFilling(db, key);                                  // 다 채울 때까지 업무봇은 이 드라이브를 Drive 검색으로 찾는다
+  const start = await drive.changesStartToken(part.driveId);   // 목록을 읽기 전에 시작 위치부터 받는다
+  const all = await drive.listAll(part.driveId, notFolder, 100_000);
+  await enqueue(db, all.map((f) => f.id));
+  await metaSet(db, tokenKey(key), start);
+} else {
+  const { fileIds, nextToken } = await drive.changesSince(part.driveId, token);
+  await enqueue(db, fileIds);                                  // INSERT OR IGNORE
+  await metaSet(db, tokenKey(key), nextToken);                 // 대기열에 넣은 뒤에만 위치를 옮긴다
+}`;
+
+const codeBatch = `// doc-index.ts — 한 단계에서 32개를 꺼내 4개씩 동시에 읽는다
+const BATCH = 32;
+const PARALLEL = 4;
+const MAX_BATCHES_PER_RUN = 80;
+
+const ids = await takePending(db, BATCH);
+let next = 0;
+const worker = async () => {
+  while (next < ids.length) {
+    const id = ids[next++]!;
+    await indexFile(env, db, drive, id, cache).catch(logFailure);
+    await donePending(db, id);
+  }
+};
+await Promise.all(Array.from({ length: PARALLEL }, worker));`;
+
+const codeSchema = `-- 0001_docs.sql — 본문은 docs에 한 번만 저장하고, 전문 색인은 그 행을 가리킨다
+CREATE VIRTUAL TABLE docs_fts USING fts5(
+  name, body, content='docs', content_rowid='rowid', tokenize='trigram'
+);
+CREATE TRIGGER docs_au AFTER UPDATE ON docs BEGIN
+  INSERT INTO docs_fts(docs_fts, rowid, name, body) VALUES ('delete', old.rowid, old.name, old.body);
+  INSERT INTO docs_fts(rowid, name, body) VALUES (new.rowid, new.name, new.body);
+END;`;
+
+const codeUnreadable = `// text.ts — 뽑은 글자 가운데 낱말을 이루는 글자의 비율로 깨진 본문을 가린다
+const MIN_LETTERS = 20;
+const READABLE_SHARE = 0.45;
+
+export function unreadable(text: string): boolean {
+  const body = text.slice(0, 6000).replace(/https?:\\S+/g, ' ');
+  const letters = body.match(/[^\\s\\d\\p{P}\\p{S}]/gu)?.length ?? 0;
+  const words = (body.match(/[A-Za-z]{3,}|[가-힣]{2,}|[\\u4e00-\\u9fff]{2,}/g) ?? []).join('').length;
+  return letters < MIN_LETTERS || words / letters < READABLE_SHARE;
+}`;
+
+const codeRetry = `// store.ts, doc-index.ts — 일시 오류만 골라 6시간 뒤 다시 대기열에 넣는다
+const TRANSIENT_INDEX_ERROR = /quota|rate limit|internal error|unavailable|timed? ?out|backend error|50[0-9]|fetch failed|network/i;
+const RETRY_AFTER_MS = 6 * 3600_000;
+
+// 다시 읽을 때까지는 전에 읽은 본문으로 찾아지게 둔다
+if (old && isTransientIndexError(error)) (body = old.body), (extraction = old.extraction);`;
+
+const facts = [
+  { label: '색인 규모', value: '15,201개', note: '색인에 등록된 전체 파일 수입니다. 이 중 13,105개는 본문 또는 내용 설명을 함께 보관합니다.' },
+  { label: '저장한 글', value: '약 3,165만 자', note: '전체 파일의 본문 길이를 합한 값입니다. 파일 한 개당 본문은 최대 30만 자까지 저장합니다.' },
+  { label: '갱신 주기', value: '10분', note: '드라이브의 변경 목록에 나타난 파일만 다시 읽습니다. 집계 시점에 대기열에 남은 파일은 없었습니다.' },
+  { label: '읽지 못한 파일', value: '8개', note: '암호나 변환 실패 등으로 본문을 읽지 못한 파일입니다. 원본 메일 파일, 설치·압축 파일, 말소리가 없는 음성처럼 처음부터 본문이 없는 파일은 이 수에 포함하지 않았습니다. 두 경우 모두 이름과 폴더로는 검색됩니다.' },
+];
+
+const kinds = [
+  { name: '사진', value: 6685, tone: 'main' },
+  { name: '영상', value: 1516, tone: 'main' },
+  { name: '음성', value: 764, tone: 'main' },
+  { name: '문서와 기타 파일', value: 6236 },
+] as const;
+
+const toc = [
+  { id: 'arch', label: '전체 구조' },
+  { id: 'why', label: '별도 색인의 도입 배경' },
+  { id: 'incremental', label: '변경분 기반 증분 색인' },
+  { id: 'extract', label: '형식별 본문 추출' },
+  { id: 'media', label: '사진·영상·음성의 색인' },
+  { id: 'errors', label: '일시적 실패와 영구적 실패의 구분' },
+  { id: 'evolution', label: '구축 과정' },
+  { id: 'limitations', label: '현재 한계' },
+];
+---
+
+<ProjectDoc
+  slug="company-search"
+  path="indexing"
+  title="사내 자료 검색 — 본문 색인 구축기"
+  description="Google 공유 드라이브에 있는 문서·사진·영상 등 1만 5천여 개 파일을 Cloudflare D1의 전문 색인으로 옮긴 개발 기록입니다. 변경분 기반 증분 색인, 형식별 본문 추출, 글자가 깨진 PDF의 재판독, 실패 유형의 구분과 현재 한계를 다룹니다."
+  heading="공유 드라이브 파일 1만 5천 개의 본문 색인 구축기"
+  toc={toc}
+  facts={facts}
+>
+  <Fragment slot="lead">
+    이 문서는 회사 공유 드라이브의 자료를 파일 이름뿐 아니라 내용으로도 검색할 수 있도록 별도의 색인을 구축한 과정을 기록합니다. 이 색인은 사내 메신저에서 직원의 질문에 답하는 업무봇, 사내 도구를 MCP로 연결한 AI 앱, 직원이 웹에서 자료를 찾는 통합 웹 자료함이 함께 사용합니다. 주요 설계 판단은 <strong>변경분 기반 증분 색인, 파일 형식별 본문 추출, 본문을 읽지 못한 파일의 처리</strong> 세 가지입니다. 모든 수치는 2026년 12월 30일 운영 환경에서 집계했으며, 회사를 식별할 수 있는 정보는 익명으로 처리했습니다.
+  </Fragment>
+
+  <section id="arch">
+    <h2>전체 구조</h2>
+    <figure class="arch-figure" aria-labelledby="indexFlowTitle">
+      <div class="arch-diagram">
+        <div id="indexFlowTitle" class="arch-row-label">공유 드라이브 → 변경 수집 → 본문 추출 → 색인</div>
+        <div class="arch-pipeline">
+          <div class="arch-node">
+            <div class="node-tag">원본</div>
+            <div class="node-title">공유 드라이브 4곳</div>
+            <ul class="node-list">
+              <li>전사공용 · 경영기밀 · 외부공유 · 열람 제한 자료</li>
+              <li>문서 · 시트 · PDF · 한글 파일</li>
+              <li>사진 · 영상 · 음성</li>
+            </ul>
+          </div>
+          <div class="arch-conn" aria-hidden="true"><span class="conn-fn">10분마다</span><span class="conn-arrow">→</span></div>
+          <div class="arch-node">
+            <div class="node-title">변경 수집</div>
+            <ul class="node-list">
+              <li>드라이브별 변경 토큰</li>
+              <li>변경된 파일 ID를 대기열에 저장</li>
+            </ul>
+          </div>
+          <div class="arch-conn" aria-hidden="true"><span class="conn-fn">32개씩</span><span class="conn-arrow">→</span></div>
+          <div class="arch-node">
+            <div class="node-title">본문 추출</div>
+            <ul class="node-list">
+              <li>형식별 추출기</li>
+              <li>글자가 깨진 PDF는 언어 모델로 재판독</li>
+            </ul>
+          </div>
+          <div class="arch-conn" aria-hidden="true"><span class="conn-fn">저장</span><span class="conn-arrow">→</span></div>
+          <div class="arch-node">
+            <div class="node-tag">사본</div>
+            <div class="node-title">D1 색인</div>
+            <ul class="node-list">
+              <li>파일 정보와 본문</li>
+              <li>세 글자 단위 전문 색인</li>
+            </ul>
+          </div>
+        </div>
+        <div class="arch-row-label sub">색인을 사용하는 서비스와 색인 과정에서 함께 처리하는 작업</div>
+        <div class="arch-bottom-grid">
+          <div class="arch-node"><div class="node-title">업무봇 · AI 앱</div><p class="node-desc">검색 도구와 읽기 도구로 자료를 찾아 답변에 활용합니다.</p></div>
+          <div class="arch-node"><div class="node-title">통합 웹 자료함</div><p class="node-desc">직원이 폴더 단위로 자료를 열람하거나 직접 검색합니다.</p></div>
+          <div class="arch-node"><div class="node-title">자료 규칙 점검</div><p class="node-desc">색인 과정에서 파일 이름과 보관 위치가 사내 자료 규칙에 맞는지 판정하고, 새로 발견된 위반만 매일 아침 발송하는 보고에 포함합니다.</p></div>
+        </div>
+      </div>
+      <figcaption><strong>색인의 위치</strong> — 자료의 원본은 항상 공유 드라이브에 있습니다. 색인은 원본을 바탕으로 만든 사본이며, 일부 PDF의 본문을 제외하면 원본에서 다시 생성할 수 있습니다. 자료가 분류되어 드라이브에 저장되기까지의 과정은 <a href="/projects/work-automation/portfolio#case-05">사내 업무 자동화 플랫폼의 자료 정리 장</a>에서 다룹니다. 네 드라이브 가운데 전사공용 드라이브는 전 직원이 함께 쓰는 자료를 보관합니다. 전사공용·경영기밀·외부공유 드라이브는 업무 자동화 플랫폼이 매일 자동으로 정리하며, 열람 제한 자료 드라이브는 정리하지 않습니다. 이 문서에서 정리 대상 드라이브는 앞의 세 곳을 가리킵니다.</figcaption>
+    </figure>
+  </section>
+
+  <section id="why">
+    <h2>별도 색인의 도입 배경</h2>
+    <p class="section-lead">초기에는 드라이브마다 Google Drive API의 검색을 호출하고 그 결과를 합쳐서 사용했습니다. 구축은 간단했지만, 결과의 정렬 순서를 업무 기준에 맞게 정할 수 없었고 본문의 어느 문장이 검색어와 일치했는지도 제공되지 않았습니다. 그 결과 업무봇은 파일 이름만으로 후보를 고르거나, 문서를 직접 열어 내용을 확인해야 했습니다.</p>
+    <p class="section-lead">자체 색인을 도입한 뒤에는 순위 규칙, 본문 발췌, 폴더별 건수를 직접 제어할 수 있게 되었습니다. 저장소는 이미 운영 중이던 Cloudflare D1을 선택했습니다. D1에서는 SQLite의 전문 검색 기능인 FTS5를 그대로 사용할 수 있으므로, 별도의 검색 서버를 운영할 필요가 없습니다.</p>
+    <p class="section-lead">한국어는 낱말에 조사가 붙고 띄어쓰기가 일정하지 않습니다. 이 때문에 낱말 단위 대신 텍스트를 세 글자 단위로 나누는 trigram 토크나이저를 적용했습니다. 이 방식은 형태소 분석기 없이도 낱말의 일부만으로 문서를 찾을 수 있습니다. 다만 세 글자 미만의 검색어는 색인으로 찾을 수 없으므로, 한두 글자 검색어는 본문을 직접 탐색합니다.</p>
+    <details class="drawer">
+      <summary>구현 디테일 보기 — 테이블 구조와 D1의 제약</summary>
+      <div class="drawer-body">
+        <ul>
+          <li><strong>저장 구조</strong>: 본문은 <code>docs</code> 테이블에 한 번만 저장합니다. <code>docs_fts</code>는 외부 콘텐츠(external content) 방식의 전문 색인이며, 트리거가 추가·수정·삭제를 동기화합니다.</li>
+          <li><strong>본문 한도</strong>: 초기 한도는 6만 자였으나, 긴 문서의 뒷부분이 검색되지 않는 문제가 있어 30만 자로 늘렸습니다. 한글은 글자당 3바이트이므로 30만 자도 D1의 행 크기 한도인 2MB 안에 들어갑니다. 현재 본문이 6만 자를 넘는 파일은 104개입니다.</li>
+          <li><strong>짧은 검색어</strong>: <code>LIKE</code> 대신 <code>instr</code>를 사용합니다. D1은 <code>LIKE</code> 패턴이 50바이트(한글 약 16자)를 넘으면 오류를 반환하기 때문입니다.</li>
+        </ul>
+      </div>
+      <div class="drawer-code"><CodeBlock code={codeSchema} lang="sql" /></div>
+    </details>
+  </section>
+
+  <section id="incremental">
+    <h2>변경분 기반 증분 색인</h2>
+    <p class="section-lead">1만 5천여 개의 파일을 매번 모두 확인하면 외부 API 요청 수가 과도하게 늘어납니다. 이를 피하기 위해 드라이브마다 마지막으로 읽은 위치를 변경 토큰으로 저장하고, 10분마다 그 이후에 변경된 파일만 대기열에 추가합니다. 파일의 해시나 수정 시각이 이전과 같으면 본문은 다시 읽지 않고 이름과 폴더 정보만 갱신합니다.</p>
+    <div class="topic">
+      <div class="topic-notes">
+        <div>
+          <span class="label">문제와 원인</span>
+          <h3>상위 폴더의 변경이 하위 파일에 반영되지 않는 문제</h3>
+          <p>폴더의 이름을 바꾸거나 폴더를 다른 위치로 옮기면, 변경 목록에는 해당 폴더만 기록됩니다. 그 안의 파일은 자체적으로 변경되지 않았으므로 목록에 나타나지 않고, 색인에는 이전 경로가 그대로 남습니다.</p>
+        </div>
+        <div>
+          <span class="label">해결과 검증</span>
+          <h3>하위 경로의 일괄 갱신</h3>
+          <p>폴더의 변경을 감지하면 그 폴더 바로 아래에 있는 파일의 색인 기록에서 폴더의 이전 경로를 알아낸 뒤, 모든 하위 파일의 경로를 한 번에 갱신합니다. 바로 아래에 파일이 없는 폴더는 이 방법으로 갱신하지 못하며, 자세한 내용은 현재 한계에서 설명합니다. 경로가 바뀌면 자료 규칙의 판정 결과도 달라질 수 있으므로, 해당 파일의 위반 여부를 다시 판정합니다. 경로 갱신 동작은 인메모리 데이터베이스를 사용하는 테스트로 검증합니다.</p>
+        </div>
+      </div>
+    </div>
+    <p class="section-lead">새 드라이브를 추가하면 전체 파일을 읽을 때까지 시간이 걸립니다. 이 기간에 업무봇과 AI 앱은 해당 드라이브만 색인 대신 Drive API로 직접 검색하고, 나머지 드라이브는 계속 색인으로 검색합니다. 일부만 채워진 색인 때문에 자료가 없다는 잘못된 답변이 나오지 않도록 하기 위한 조치입니다. 통합 웹 자료함은 색인이 준비될 때까지 해당 드라이브를 검색 결과에서 제외하며, 이 사실을 화면에 따로 안내하지는 않습니다.</p>
+    <details class="drawer">
+      <summary>구현 디테일 보기 — 토큰 처리 순서 · 배치 처리 · 중복 실행 방지</summary>
+      <div class="drawer-body">
+        <ul>
+          <li><strong>토큰 처리 순서</strong>: 최초 적재 시에는 전체 목록을 받기 전에 시작 토큰을 먼저 받아 두고, 목록을 읽는 동안 발생한 변경은 다음 실행에서 처리합니다. 이후의 실행에서도 변경된 파일을 대기열에 넣은 다음에 토큰을 갱신합니다. 따라서 변경 목록을 대기열에 넣는 단계가 도중에 실패해도 변경은 누락되지 않으며, 다음 실행에서 같은 변경을 다시 읽게 됩니다. 대기열에 들어간 파일을 처리하는 단계에서 생길 수 있는 누락은 현재 한계에서 설명합니다.</li>
+          <li><strong>배치 처리</strong>: Cloudflare Workflow의 한 단계에서 파일 32개를 4개씩 동시에 처리하며, 한 번의 실행은 최대 80단계까지 진행합니다. 처리하지 못한 파일은 대기열에 남아 다음 실행에서 이어서 처리합니다.</li>
+          <li><strong>중복 실행 방지</strong>: 잠금이 설정되어 있으면 새 실행을 시작하지 않습니다. 비정상 종료로 해제되지 않은 잠금은 3시간이 지나면 무시합니다.</li>
+          <li><strong>하위 요청 한도</strong>: 한 번의 색인 실행에서 수천 개의 파일을 읽다가 기본 하위 요청 한도인 10,000건을 초과한 사례가 있어, 한도를 100,000건으로 상향했습니다.</li>
+        </ul>
+      </div>
+      <div class="drawer-code"><CodeBlock code={codeCollect} lang="ts" /><CodeBlock code={codeBatch} lang="ts" /></div>
+    </details>
+  </section>
+
+  <section id="extract">
+    <h2>형식별 본문 추출</h2>
+    <p class="section-lead">본문을 정확하게 읽어야 내용으로 검색할 수 있으므로, 파일 형식에 따라 추출 방법을 나눴습니다. Google 문서처럼 텍스트로 바로 내보낼 수 있는 형식은 그대로 읽습니다. PDF와 Office 파일, 이미지는 Google 형식의 임시 사본으로 변환해 글자를 읽은 뒤, 사본을 휴지통으로 옮깁니다. 이 방법으로 읽을 수 없는 파일은 원인에 맞는 별도의 경로로 처리합니다. 아래 표는 파일에서 글자를 직접 읽어 낸 방법별 집계이며, 사진·영상·음성의 내용을 글로 옮긴 설명은 다음 절에서 다룹니다.</p>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th scope="col">대상</th><th scope="col">추출 방법</th><th scope="col">파일 수</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">PDF · Office · 글자를 읽어 낸 이미지</th><td>Google 형식의 임시 사본으로 변환</td><td>2,483</td></tr>
+          <tr><th scope="row">Google 문서 · 슬라이드</th><td>텍스트로 내보내기</td><td>1,542</td></tr>
+          <tr><th scope="row">Google 시트</th><td>모든 시트의 표시 값 읽기</td><td>530</td></tr>
+          <tr><th scope="row">텍스트 파일</th><td>원문을 그대로 읽기</td><td>389</td></tr>
+          <tr><th scope="row">한글 파일</th><td>파일 구조를 직접 해석해 추출</td><td>199</td></tr>
+          <tr><th scope="row">웹 문서</th><td>화면에 표시되는 텍스트만 추출</td><td>101</td></tr>
+          <tr><th scope="row">글자가 깨졌거나 변환에 실패한 PDF</th><td>언어 모델이 PDF를 보고 재판독</td><td>40</td></tr>
+          <tr><th scope="row">변환 한도를 넘거나 변환에 실패한 Office</th><td>압축 파일에서 텍스트가 든 항목만 받아 추출</td><td>14</td></tr>
+          <tr><th scope="row">구형 엑셀</th><td>파일 구조를 직접 해석해 추출</td><td>7</td></tr>
+          <tr><th scope="row">서버에서 읽을 수 없는 대형 PDF</th><td>직원 PC의 편집 앱에서 읽어 전달</td><td>5</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="topic">
+      <div class="topic-notes">
+        <div>
+          <span class="label">문제와 원인</span>
+          <h3>오류 없이 끝나는 추출 실패</h3>
+          <p>글꼴 정보가 손상되었거나 글자가 이미지로 저장된 PDF는 Google 형식으로 오류 없이 변환되더라도, 추출된 글이 의미 없는 문자열이거나 거의 비어 있을 때가 있습니다. 이때는 오류가 발생하지 않았으므로 색인에는 정상 문서로 기록되고, 내용으로는 검색되지 않습니다.</p>
+        </div>
+        <div>
+          <span class="label">해결</span>
+          <h3>낱말 비율 기반의 재판독</h3>
+          <p>추출된 글자 중 낱말을 이루는 글자의 비율이 45% 미만이거나 글자가 거의 없으면, 본문을 읽지 못한 것으로 판정합니다. 이렇게 판정된 PDF와 Google 형식으로 변환하지 못한 PDF만 언어 모델에 보내 본문을 옮겨 적게 합니다. 모델이 읽은 본문에는 오류가 있을 수 있다는 표시를 남기며, 열람 권한이 제한된 드라이브의 파일은 모델에 보내지 않습니다.</p>
+        </div>
+      </div>
+    </div>
+    <details class="drawer">
+      <summary>구현 디테일 보기 — 판정 함수와 크기 한도</summary>
+      <div class="drawer-body">
+        <ul>
+          <li><strong>변환 한도</strong>: 문서와 시트는 50MB, 슬라이드는 100MB까지 변환합니다. 한글 파일은 30MB까지 직접 읽습니다.</li>
+          <li><strong>부분 다운로드</strong>: 변환 한도를 넘는 Office 파일은 전체를 내려받지 않고, 범위 요청(range request)으로 압축 목록과 텍스트가 든 항목만 받습니다. 이 방식으로 사진이 많아 크기가 수백 MB에 이르는 파일도 읽을 수 있습니다.</li>
+          <li><strong>판정 기준</strong>: 한글이나 한자는 두 글자 이상, 영문은 세 글자 이상 이어진 부분을 낱말로 봅니다. 본문 앞부분 6,000자에서 주소·숫자·기호를 뺀 글자가 20자 미만이거나, 그 가운데 낱말에 속한 글자가 45% 미만이면 재판독 대상으로 판정합니다.</li>
+          <li><strong>재판독 범위</strong>: 6MB 이하의 PDF만 대상으로 하며, 동시에 최대 2개까지 처리합니다. 모델에는 문서 안의 문장을 자료로만 취급하고 지시로 따르지 않도록 지정합니다.</li>
+          <li><strong>대형 PDF</strong>: 50MB를 넘는 PDF는 직원 PC의 <a href="/projects/unified-editor">통합 파일 에디터</a>가 읽은 텍스트를 유효 시간이 제한된 주소로 전달받습니다. 원본의 내용이 바뀌면 전달받은 텍스트는 사용하지 않습니다.</li>
+        </ul>
+      </div>
+      <div class="drawer-code"><CodeBlock code={codeUnreadable} lang="ts" /></div>
+    </details>
+  </section>
+
+  <section id="media">
+    <h2>사진·영상·음성의 색인</h2>
+    <p class="section-lead">색인된 파일의 절반 이상은 사진, 영상, 음성입니다. 초기에도 이미지 속 글자는 읽어 색인했지만, 촬영된 장면이나 녹음된 말의 내용으로는 검색할 수 없었습니다.</p>
+    <figure class="arch-figure" aria-labelledby="kindTitle">
+      <div class="arch-diagram">
+        <div id="kindTitle" class="arch-row-label">종류별 색인 파일 수 (2026년 12월 30일)</div>
+        <Bars label="종류별 색인 파일 수" rows={[...kinds]} />
+      </div>
+      <figcaption><strong>자료의 구성</strong> — 사진 6,250개와 영상 1,507개에는 장면 설명이 있고, 영상 760개와 음성 541개에는 음성을 받아쓴 텍스트가 있습니다. 사진 속 글자와 장면 설명을 모두 담은 파일이 있으므로, 이 수치는 앞 절 표의 추출 방법별 파일 수와 일부 겹칩니다.</figcaption>
+    </figure>
+    <p class="section-lead">장면과 말의 내용으로도 찾을 수 있도록, 사진·영상·음성의 내용을 글로 옮겨 색인에 넣었습니다. 대상은 전사공용 드라이브의 파일이며, 그 밖의 드라이브에 있는 파일에는 설명을 만들지 않습니다. 파일이 전사공용 드라이브에 보관되면 곧바로 언어 모델이 사진과 영상의 장면을 보고 인물의 행동과 복장, 장비, 장소, 색상을 두세 문장으로 기술합니다. 이때 얼굴을 근거로 인물이 누구인지 식별하는 내용은 쓰지 않도록 했습니다. 영상과 음성에 담긴 말은 음성 인식 모델로 받아씁니다. 보관 직후에 처리되지 않고 남은 파일은 매일 아침 실행되는 정리 작업이 이어서 처리합니다. 이렇게 만든 글은 드라이브의 파일 설명란에 저장되며, 색인은 설명란의 내용을 본문으로 함께 읽습니다. 그 결과 "안전모를 쓴 작업자"처럼 촬영된 장면의 내용으로 사진을 검색할 수 있습니다.</p>
+    <p class="section-lead">설명을 데이터베이스 대신 파일의 설명란에 저장한 것은 색인을 원본에서 다시 생성할 수 있는 사본으로 유지하기 위해서입니다. 이 구조에서는 색인을 삭제하고 다시 생성해도 사진·영상·음성의 설명을 다시 만들 필요가 없으므로, 모델 호출 비용이 다시 발생하지 않습니다. 다만 PDF 가운데 두 종류는 원본만으로 색인을 되살릴 수 없습니다. 직원 PC에서 전달받은 대형 PDF 5개의 텍스트는 색인 데이터베이스에만 있으므로 다시 전달받아야 하고, 언어 모델이 재판독한 PDF 40개의 본문은 모델을 다시 호출해야 얻을 수 있습니다.</p>
+  </section>
+
+  <section id="errors">
+    <h2>일시적 실패와 영구적 실패의 구분</h2>
+    <p class="section-lead">본문을 읽지 못한 파일도 이름과 폴더 정보는 색인합니다. 지원하지 않는 형식의 파일은 실패로 집계하지 않으며, 그 밖의 실패는 원인에 따라 다음과 같이 처리합니다.</p>
+    <div class="cols">
+      <div><span class="label">일시적 실패</span><h3>요청 한도 · 서버 오류 · 시간 초과</h3><p>6시간이 지나면 자동으로 다시 읽습니다. 그 사이에는 이전에 읽은 본문이 있으면 그대로 유지하므로, 다시 읽기 전에도 내용으로 검색할 수 있습니다.</p></div>
+      <div><span class="label">영구적 실패</span><h3>암호 · 크기 초과 · 변환 실패</h3><p>재시도하지 않으며, 정리 대상 드라이브의 파일 가운데 새로 발생한 항목만 아침 보고에 한 번 포함합니다.</p></div>
+    </div>
+    <details class="drawer">
+      <summary>구현 디테일 보기 — 재시도 판정</summary>
+      <div class="drawer-code"><CodeBlock code={codeRetry} lang="ts" /></div>
+    </details>
+  </section>
+
+  <section id="evolution">
+    <h2>구축 과정</h2>
+    <ol class="steps">
+      <li><span class="step-key">12-11</span><h3>첫 본문 색인 배포</h3><p>D1 전문 색인과 변경분을 주기적으로 읽는 색인 작업(Cloudflare Workflow)을 배포했습니다. 같은 날 일시적 오류의 재시도, 4개 동시 처리, 읽지 못한 파일의 보고 기능을 추가했습니다.</p></li>
+      <li><span class="step-key">12-15</span><h3>폴더 경로 색인과 드라이브 통합</h3><p>폴더 경로를 색인에 추가하고, 그동안 Drive API로 별도 검색하던 미디어 드라이브도 같은 색인에 포함했습니다. 미디어 드라이브는 이후 폐지해 전사공용 드라이브에 통합했습니다.</p></li>
+      <li><span class="step-key">12-18</span><h3>폴더 안내 문서와 규칙 판정의 증분화</h3><p>드라이브의 폴더 구성을 적은 안내 문서는 매일 전체를 다시 생성했으나, 변경된 최상위 폴더만 다시 생성하도록 바꿨습니다. 또한 자료 규칙 판정을 색인 과정에 통합했습니다.</p></li>
+      <li><span class="step-key">12-24</span><h3>글자가 깨진 PDF의 재판독</h3><p>추출된 글자의 낱말 비율을 검사해, 기준에 미달하는 PDF를 언어 모델이 다시 읽도록 했습니다.</p></li>
+      <li><span class="step-key">12-26</span><h3>사진·영상 설명과 긴 문서 지원</h3><p>장면 설명과 음성을 받아쓴 텍스트를 색인에 추가하고, 본문 한도를 30만 자로 늘렸습니다. 변환 한도를 넘는 Office 파일과 대형 PDF를 읽는 경로도 추가했습니다.</p></li>
+      <li><span class="step-key">12-29</span><h3>열람 제한 자료 드라이브의 추가</h3><p>업무 자동화 플랫폼이 정리하지 않는 열람 제한 자료 드라이브도 검색할 수 있도록 색인에 추가하고, 드라이브별로 필요한 열람 권한을 정의했습니다.</p></li>
+    </ol>
+  </section>
+
+  <section id="limitations">
+    <h2>현재 한계</h2>
+    <div class="cols">
+      <div><h3>하위 폴더만 담은 폴더의 경로 미갱신</h3><p>폴더의 이전 경로는 그 폴더 바로 아래에 있는 파일에서 알아냅니다. 따라서 파일 없이 하위 폴더만 담은 폴더는 이름을 바꾸거나 위치를 옮겨도 색인에 이전 경로가 그대로 남습니다.</p></div>
+      <div><h3>조회 실패와 처리 예외에 따른 누락</h3><p>색인 중 파일 정보 조회에 실패하면 원인을 구분하지 않고 삭제된 파일로 처리합니다. 실패 원인이 일시적인 오류였다면, 해당 파일은 다음에 변경될 때까지 검색 결과에서 빠질 수 있습니다. 응답 코드에 따라 삭제 처리와 재시도를 구분하도록 보완해야 합니다. 또한 파일을 처리하는 도중 예외가 발생하면 기록만 남기고 대기열에서 지우므로, 그 파일은 다시 변경될 때까지 처리되지 않습니다. 본문 추출 중 일시적 오류가 발생한 파일은 이와 별도로 6시간 뒤에 다시 읽습니다.</p></div>
+      <div><h3>추출 본문의 정확도</h3><p>문자 인식, 언어 모델의 재판독, 음성 받아쓰기의 결과에는 오류가 포함될 수 있습니다. 추출 방법은 검색 결과에 함께 표시하지만, 본문의 정확도는 별도로 측정하지 않았습니다.</p></div>
+      <div><h3>갱신 주기에 따른 반영 지연</h3><p>새 자료는 다음 색인 실행에서 처리되어야 검색 결과에 나타납니다. 색인 실행은 10분마다 시작되므로 다음 실행이 시작되기까지 최대 10분이 걸리며, 대기열이 길면 그보다 더 늦어질 수 있습니다.</p></div>
+    </div>
+    <p class="section-lead">이 색인을 업무봇에 연결하고 검색 순위를 조정한 과정은 <a href="/projects/company-search/search-quality">업무봇 연결과 검색 품질 개선기</a>에서 이어집니다.</p>
+  </section>
+</ProjectDoc>

@@ -126,17 +126,35 @@ export const projects: ProjectItem[] = [
     tone: 'yellow',
     docs: [{ path: 'portfolio', type: '기술 개발기' }],
     start: '2026-12-07',
-    end: '2026-12-24',
+    end: '2026-12-30',
     title: '사내 업무 자동화 플랫폼',
     state: 'done',
     kind: '사내 시스템, 운영 중',
     summary:
-      '직원 10명 미만 제조·판매 회사의 근태 · 결재 · 회계 · 영업 · 자료 관리를 하나로 묶은 사내 업무 자동화 플랫폼입니다. 단일 Cloudflare Worker가 MCP 서버 · 채팅 업무봇 · 통합 웹에 같은 도구 계층(97개)을 제공하고, 권한 시트의 행 단위로 기능을 열며, 자사몰 문의 자동 등록과 업무봇 검수 체계를 갖췄습니다.',
+      '직원 10명 미만 제조·판매 회사의 근태 · 결재 · 회계 · 영업 · 자료 관리를 하나로 묶은 사내 업무 자동화 플랫폼입니다. 단일 Cloudflare Worker가 MCP 서버 · 채팅 업무봇 · 통합 웹에 같은 도구 계층(102개)을 제공하고, 권한 시트의 역할과 권한 행 단위로 기능을 개방하며, 자사몰 문의 자동 등록과 업무봇 검수 체계를 갖추었습니다.',
     tags: ['#MCP', '#LLMAgent', '#CloudflareWorkers', '#GoogleWorkspace', '#AccessControl'],
     github: null,
     image: {
       src: '/images/projects/work-automation/web-board.webp',
       alt: '사내 업무 자동화 플랫폼 통합 웹 화면',
+    },
+  },
+  {
+    slug: 'company-search',
+    tone: 'green',
+    docs: [{ path: 'indexing', type: '색인 구축기' }, { path: 'search-quality', type: '검색 품질 개선기' }],
+    start: '2026-12-11',
+    end: '2026-12-30',
+    title: '사내 자료 검색',
+    state: 'done',
+    kind: '사내 시스템, 운영 중',
+    summary:
+      '공유 드라이브의 문서 · 사진 · 영상 1만 5천여 개를 본문까지 색인해 채팅 업무봇과 통합 웹에서 찾을 수 있게 한 사내 검색 시스템입니다. 변경분만 읽는 증분 색인, 형식별 본문 추출, 언어 모델의 검색어 확장, 순위 규칙과 비교 측정, 요청자 권한 확인을 다룹니다.',
+    tags: ['#CloudflareD1', '#SQLiteFTS5', '#LLMAgent', '#GoogleDrive', '#SearchRanking'],
+    github: null,
+    image: {
+      src: '/images/projects/company-search/library-search.webp',
+      alt: '통합 웹 자료함의 검색 결과 화면',
     },
   },
   {

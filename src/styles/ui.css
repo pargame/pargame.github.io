@@ -262,7 +262,7 @@
 .data-table.is-numeric {
   white-space: nowrap;
 }
-.data-table.is-numeric :is(th, td):not(:first-child) {
+.data-table.is-numeric :is(th, td):not(:first-child, .is-text) {
   text-align: right;
 }
 @media (min-width: 641px) {

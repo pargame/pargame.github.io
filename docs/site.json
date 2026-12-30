@@ -1,6 +1,6 @@
 {
   "title": "Pargame's DevLog",
-  "asof": "2026-12-24",
+  "asof": "2026-12-30",
   "root": {
     "id": "root",
     "title": "Pargame's DevLog",
@@ -343,6 +343,10 @@
                   [
                     "코드 상자",
                     "src/components/CodeBlock.astro"
+                  ],
+                  [
+                    "값을 비교하는 가로 막대",
+                    "src/components/projects/Bars.astro"
                   ],
                   [
                     "로고(상단과 브라우저 탭)",

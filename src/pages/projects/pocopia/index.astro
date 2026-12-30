@@ -6,18 +6,18 @@ const docs = [
     path: 'overview',
     title: '클라우드섬 코드 공유 서비스 기술 개발기',
     summary:
-      '익명 단기 공유 모델과 API 계약, 서버 측 코드 열람 보호, 수신 시각 기준 카운트다운, 맥북 자체 호스팅 운영 자동화와 Workers + KV 서버리스 이전을 설계 배경과 시행착오 중심으로 정리했습니다.',
+      '자동으로 만료되는 익명 게시물, 서버가 판정하는 코드 열람 제한, 카운트다운 계산 방식, 맥북 자체 호스팅과 Cloudflare Workers + KV 이전을 다룹니다.',
   },
 ];
 ---
 
 <ProjectHub
   slug="pocopia"
-  description="닌텐도 스위치2 게임 포코피아의 클라우드섬 코드를 익명으로 단기 공유하는 써드파티 웹 서비스(pokoclouds.com) 프로젝트 홈"
+  description="닌텐도 스위치2 게임 포코피아의 클라우드섬 코드를 익명으로 짧은 시간 동안 공유하는 비공식 웹 서비스(pokoclouds.com) 프로젝트 홈"
   heading="포코피아 (Pokopia)"
-  docsLead="설계 판단과 시행착오, 두 세대의 운영 구조를 정리한 기술 개발기입니다."
+  docsLead="설계와 문제 해결, 두 버전의 운영 구조를 정리한 기술 개발기입니다."
   docs={docs}
 >
-  닌텐도 스위치2 게임 「포코피아」 유저가 클라우드섬 접속 코드를 회원가입 없이 올리고, 정해진 시간이 지나면 자동으로 사라지도록 설계한 써드파티 웹 서비스입니다.
-  <strong>Flask 인메모리 서버 + Cloudflare Tunnel</strong>로 맥북에서 직접 운영을 시작했고, 이후 API 계약을 유지한 채 <strong>Cloudflare Workers + KV</strong> 서버리스 구조로 이전했습니다.
+  닌텐도 스위치2 게임 「포코피아」 유저가 클라우드섬 접속 코드를 회원가입 없이 올리고, 정한 시간이 지나면 게시물이 사라지는 비공식 웹 서비스입니다.
+  맥북에서 <strong>Flask 서버와 Cloudflare Tunnel</strong>로 운영을 시작했고, 이후 API를 그대로 유지하면서 <strong>Cloudflare Workers + KV</strong>(서버리스 실행 환경과 키-값 저장소)로 이전했습니다.
 </ProjectHub>

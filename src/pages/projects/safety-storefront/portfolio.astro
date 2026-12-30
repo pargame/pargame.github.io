@@ -14,7 +14,9 @@ caught_heavy_wired: {
 person: { label: "사람 감지", text: /인체\\s?감지|사람.{0,4}(감지|식별|인식|객체)/ },
 wiredPower: { label: "상시 전원·PoE", text: /PoE|유선 전원|DC\\s?12V/ },
 
-// src/diagnosis/catalog/match.ts — 자리에 맞는 제품을 점수순으로 늘어놓는다 (발췌)
+// src/diagnosis/catalog/match.ts — 자리에 맞는 제품을 순서대로 늘어놓는다 (발췌)
+const rental = (item: DiagnosisCatalogItem) => Number(item.tokens.includes("rental"));
+
 return catalog
   .filter((item) => fitsSlot(slot, item))
   .map((product) => {
@@ -22,11 +24,11 @@ return catalog
     let score = (Math.min(product.specCount, SPEC_FULL) / SPEC_FULL) * SPEC_WEIGHT;
     for (const [token, w] of weights) if (has.has(token)) score += w;
     if (product.publicPrice !== null) score += PRICE_WEIGHT;
-    if (has.has("rental")) score -= RENTAL_PENALTY;
     if (taken.has(product.id)) score -= REPEAT_PENALTY;
     return { product, score, because: order.filter((t) => has.has(t)).flatMap((t) => labelOfToken(t) ?? []) };
   })
-  .sort((a, b) => b.score - a.score || (a.product.publicPrice ?? Infinity) - (b.product.publicPrice ?? Infinity) || a.product.id - b.product.id);
+  // 사는 제품 → 적게 드는 제품 → 점수 → 가격 순서
+  .sort((a, b) => rental(a.product) - rental(b.product) || unitsOf(a.product) - unitsOf(b.product) || b.score - a.score || (a.product.publicPrice ?? Infinity) - (b.product.publicPrice ?? Infinity) || a.product.id - b.product.id);
 
 // 버린 방식: 자리마다 후보 제품 번호를 직접 나열 (번호는 예시) — candidates: [12, 34, 56]`;
 
@@ -56,7 +58,7 @@ async function notifyBoard(ref: string) {
   }
 }
 // ... D1 저장이 끝난 뒤
-if (isQuote) locals.cfContext.waitUntil(notifyBoard(ref));`;
+if (isQuote || topic === "partner") locals.cfContext.waitUntil(notifyBoard(ref));`;
 
 const codeRecord = `// src/diagnosis/record.ts — 가격표나 제품이 바뀌어도 고객이 본 값을 알 수 있게 계산 결과까지 담는다
 export interface DiagnosisRecord {
@@ -86,7 +88,7 @@ const seed = spec.seed & 0xffff;
 const rngOf = (name: string) => mulberry32((seed ^ hashSceneSeed(\`\${industry}:\${area}:\${name}\`)) >>> 0);
 // ...
 const placeManagers = placeHazards(draft, plan);   // 위험 물체와 추천 장비
-placeControl(draft);                               // 관제실
+placeControl(draft, plan.homes.hub?.[0]);          // 관제실
 placeExistingCams(draft);                          // 기존 CCTV
 // ...
 settleExcavators(draft);
@@ -97,10 +99,11 @@ placeCrew(draft, rngOf("workers"));
 placeDecor(draft, rngOf("decor"));
 
 // src/diagnosis/scene/layout/plot.ts — (x, z)에서 가장 가까운 빈자리를 바깥으로 넓혀 가며 찾는다 (발췌)
-for (const pad of [0.2, 0.04]) {
-  const free = (px: number, pz: number) => this.inside(px, pz, hx, hz) && !this.hits(px, pz, hx, hz, pad) && ok(px, pz);
+// 비워 두기로 한 마당과 차로(open)를 먼저 지키고, 자리가 없을 때만 그 안까지 찾는다
+for (const [pad, keepOpen] of this.open.length ? ([[0.2, true], [0.04, true], [0.2, false], [0.04, false]] as const) : ([[0.2, false], [0.04, false]] as const)) {
+  const free = (px: number, pz: number) => this.inside(px, pz, hx, hz) && !(keepOpen && this.onOpen(px, pz, hx, hz)) && !this.hits(px, pz, hx, hz, pad) && ok(px, pz);
   if (free(cx, cz)) return [cx, cz];
-  for (let rad = STEP; rad <= Math.max(this.W, this.D); rad += STEP) {
+  for (let rad = STEP; rad <= Math.min(reach, Math.max(this.W, this.D)); rad += STEP) {
     const n = Math.max(12, Math.round(rad * 8));
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
@@ -131,7 +134,7 @@ for (const v of l.forklifts) {
   const lane = v.axisZ ? [[v.x, v.z - reach], [v.x, v.z + reach]] : [[v.x - reach, v.z], [v.x + reach, v.z]];
   for (const { w, line } of ground) if (lineGap(lane, line) < (w.role === "ambient" ? 0.75 : 0.45)) fail(\`지게차가 \${w.pose} 하는 사람에게 닿음\`);
 }
-// 실행 결과: CHECKED: 6484 layouts, FAILURES: 0`;
+// 실행 결과: CHECKED: 6724 layouts, FAILURES: 0`;
 
 const codeKit = `# scripts/blender/build_diagnosis_kit.py — AO를 텍스처 대신 정점 색으로 굽는다
     print("bake device", use_gpu_cycles(scene, 64))
@@ -181,7 +184,7 @@ async function run(env: Env, force: boolean): Promise<ShopSyncResult | undefined
     readShop(env.SHOP_DB!),
     env.SHOP_DB!.prepare("SELECT slug, name FROM categories").all<Category>(),
   ]);
-  const images = await readDetailImages(token, /* 허용된 드라이브 */, detailImageIds(sheet));
+  const images = await readSiteImages(env, token, siteImageIds(sheet)); // 상세 설명과 주요 기능의 사진
   const changes = planShop(sheet, photos, shop, categories.results, images); // 외부 호출 없는 순수 함수
   for (const change of changes) {
     const image = change.photo ? await storePhoto(/* … */) : change.fields.includes("photo_key") ? null : undefined;
@@ -219,24 +222,27 @@ async function siteOptions() {
 }`;
 
 const codeCatalog = `// src/scripts/catalog-export.ts — 실제 넘침을 재서 줄이고, 그래도 넘치면 정해진 순서로 뺀다
-function shrink(el: HTMLElement, prop: string, min: number, step: number) {
+function shrink(el: HTMLElement, prop: string, min: number, step: number, box = el) {
   el.style.removeProperty(prop);
-  const read = () => parseFloat(prop === "--sz" ? getComputedStyle(el).getPropertyValue(prop) : getComputedStyle(el).fontSize);
-  for (let size = read(); overflows(el) && size - step >= min; ) el.style.setProperty(prop, \`\${(size -= step)}px\`);
+  const read = () => parseFloat(getComputedStyle(el).getPropertyValue(prop));
+  for (let size = read(); overflows(box) && size - step >= min; ) el.style.setProperty(prop, \`\${(size -= step)}px\`);
 }
 
-function fit() {
+function fit(page: HTMLElement) {
   const spec = page.querySelector<HTMLElement>("[data-fit-var]");
-  const drops = [...page.querySelectorAll<HTMLElement>("[data-drop]")].sort((a, b) => Number(a.dataset.drop) - Number(b.dataset.drop));
+  const photos = page.querySelector<HTMLElement>("[data-fit-photo]");
+  const drops = [...page.querySelectorAll<HTMLElement>("[data-drop]")];
   page.querySelectorAll("[data-dropped]").forEach((el) => el.removeAttribute("data-dropped"));
   const run = () => {
     page.querySelectorAll<HTMLElement>("[data-fit]").forEach((el) => shrink(el, "font-size", Number(el.dataset.fit), 0.5));
     if (spec) shrink(spec, "--sz", Number(spec.dataset.fitVar), 0.25);
+    if (spec && photos) shrink(photos, "--photo", Number(photos.dataset.fitPhoto), 4, spec);
   };
-  run();                                     // ① 각 요소를 하한까지 축소
-  for (const el of drops) {                  // ② 사양표가 넘치면 data-drop 순서대로 부가 내용 제거
-    if (!spec || !overflows(spec)) return;
-    el.setAttribute("data-dropped", "");
+  run();                                     // ① 글자와 기능 사진을 하한까지 축소
+  for (const order of [...new Set(drops.map((el) => el.dataset.drop))].sort()) {
+    if (!spec || !overflows(spec)) return;   // ② 사양표가 넘치면 data-drop 순서대로 부가 내용 제거
+    // … 사진을 뺄 차례가 되면 먼저 덜어 낸 사양을 되돌린다 …
+    drops.filter((el) => el.dataset.drop === order).forEach((el) => el.setAttribute("data-dropped", ""));
     // … 하위 항목이 모두 빠진 그룹은 제목까지 함께 제거 …
     run();
   }
@@ -270,8 +276,8 @@ const allow = [
   // ...
 ];
 
-// package.json — 수동 배포도 린트와 링크·통계 시험을 통과해야 진행
-"deploy": "npm run lint:design && npm run lint:routes && astro build && npm run test:links && npm run test:stats && wrangler deploy && node scripts/indexnow.mjs"`;
+// package.json — 수동 배포도 린트와 링크·통계·보안 테스트를 통과해야 진행
+"deploy": "npm run lint:design && npm run lint:routes && astro build && npm run test:links && npm run test:stats && npm run test:security && wrangler deploy && node scripts/indexnow.mjs"`;
 
 const codeEdgeCache = `// src/middleware.ts — 캐시 키에 빌드 ID를 붙여 배포 즉시 새 HTML로 전환한다
 const edge = (globalThis as any).caches?.default as Cache | undefined;
@@ -313,43 +319,43 @@ const graph = [...siteGraph(Astro.site!), ...(jsonld ? [jsonld].flat() : [])];
 const facts = [
   {
     label: '배치 검사',
-    value: '6,484개 배치 · 실패 0',
-    note: '6업종 × 4면적 × 시드 10개마다 위험·수량·시설 조건을 바꿔 만든 3D 배치를 경계 이탈·겹침·이동 경로·작업자 위치 기준으로 CI에서 매회 검증합니다.',
+    value: '6,724개 배치 · 실패 0',
+    note: '업종 6개, 면적 4단계, 시드 10개마다 위험과 수량을 바꾸어 만든 배치에서 겹침, 경계 이탈, 이동 경로를 CI가 매번 검사합니다.',
   },
   {
     label: '진단 엔진',
-    value: '57개 파일 · 10,141줄',
-    note: '계산·규칙·제품 특징·3D 장면으로 책임을 분리한 진단 엔진입니다. 장비 자리 30곳에 필요한 특징만 정의하고 제품은 카탈로그에서 점수로 선정합니다.',
+    value: '66개 파일 · 12,772줄',
+    note: '계산, 규칙, 제품 특징, 3D 장면을 나눈 진단 모듈입니다. 장비 자리 30곳에는 필요한 특징만 적고 제품은 카탈로그에서 고릅니다.',
   },
   {
     label: '디자인 검사',
-    value: '규칙 12종 · 97개 파일 통과',
-    note: '토큰에 정의되지 않은 색상·글자 크기·모서리·그림자를 줄 단위로 탐지하는 린트를 CI와 수동 배포의 첫 단계에 배치했습니다.',
+    value: '규칙 12종 · 113개 파일 통과',
+    note: '토큰에 없는 색, 글자 크기, 모서리, 그림자를 찾는 린트를 CI와 수동 배포의 첫 단계에서 실행합니다.',
   },
   {
     label: '3D 파일 전송량',
-    value: 'gzip −65% · −14%',
-    note: '진단 키트 431KB → 151KB, 작업자 모형 475KB → 409KB로 전송량을 줄였습니다. meshopt 압축 자산에 Worker 경로에서 gzip 압축을 추가 적용했습니다(로컬 gzip 측정값).',
+    value: 'gzip −65% · −17%',
+    note: '진단 키트는 431KB에서 151KB로, 작업자 모형은 556KB에서 460KB로 줄었습니다. 로컬에서 gzip으로 측정한 값입니다.',
   },
   {
     label: '제품 원본',
-    value: 'D1 표 8개 · 1분 단방향 반영',
-    note: '제품 데이터의 단일 원본은 사내 제품 앱이며, 동기화 Worker가 매분 변경 여부를 점검해 단방향 반영합니다. 동기화 규칙 테스트 24건으로 내부 필드 비노출을 검증합니다.',
+    value: '1분마다 단방향 반영',
+    note: '제품 정보의 원본은 사내 제품 앱이고, 동기화 Worker가 1분마다 변경을 확인해 자사몰에 반영합니다. 동기화 테스트 26건이 내부 항목의 비노출을 확인합니다.',
   },
   {
     label: '견적 계산',
     value: '조건 코드만 전송 · 금액은 서버 계산',
-    note: '견적 문의 시 클라이언트는 조건 코드와 캡처 이미지만 전송하며, 최종 품목과 금액은 서버가 D1의 현재 제품 목록으로 재계산합니다. 저장된 견적은 사내 문의보드에도 등록합니다.',
+    note: '브라우저는 조건 코드와 캡처만 보내고, 품목과 금액은 서버가 제품 목록으로 다시 계산합니다. 견적 문의와 협력 제안은 사내 문의보드에도 올라갑니다.',
   },
   {
     label: '규모',
-    value: '화면 22개 · 엔드포인트 9개',
-    note: '홈·솔루션·제품·진단·자료실·5개 문의 창구·A4 카탈로그 화면과 견적 접수·미디어 프록시·glb·분류·방문 통계·검색 노출용 엔드포인트로 구성했습니다.',
+    value: '화면 22개 · 엔드포인트 11개',
+    note: '홈, 솔루션, 제품, 진단, 자료실, 문의 창구 5개, A4 카탈로그 화면과 견적 접수, 이미지, 3D 파일, 분류, 방문 통계, 검색 노출용 엔드포인트입니다.',
   },
   {
     label: '제작 기간',
-    value: '16일 · 커밋 245개',
-    note: '<code>src/</code> 184개 파일 21,372줄, Blender 빌드 스크립트 7개 2,132줄 규모입니다. 수치는 12월 24일 기준 저장소에서 측정했습니다.',
+    value: '22일 · 커밋 344개',
+    note: '2026년 12월 9일부터 30일까지의 기록입니다. <code>src/</code>는 217개 파일 25,400줄, Blender 스크립트는 6개 2,064줄입니다.',
   },
 ];
 
@@ -360,7 +366,7 @@ const toc = [
   { id: 'case-04', label: '3D 자산 · 공용 장면' },
   { id: 'case-05', label: '제품 원본 · 분류 체계' },
   { id: 'case-06', label: 'A4 카탈로그 자동 맞춤' },
-  { id: 'case-07', label: '디자인 토큰 · 린트 관문' },
+  { id: 'case-07', label: '디자인 토큰 · 린트' },
   { id: 'case-08', label: '전환 · 캐시 · 주소 관리' },
   { id: 'verification', label: '검증 · CI' },
 ];
@@ -370,13 +376,13 @@ const toc = [
   slug="safety-storefront"
   path="portfolio"
   title="산업 안전 장비 자사몰 — 기술 개발기"
-  description="산업 현장 안전 장비 B2B 회사의 자사몰을 Cloudflare Workers 기반 Astro SSR로 구축하고 개편한 기술 개발기입니다. 제품 특징 기반 추천 엔진, 서버 재계산 견적, 결정적 시드 기반 3D 배치와 불변식 검사, 제품 원본 단일화, 린트와 링크 테스트를 거치는 배포 검증 체계를 정리했습니다."
+  description="산업 안전 장비를 판매하는 B2B 회사의 자사몰을 Cloudflare Workers와 Astro SSR로 새로 만든 기술 개발기입니다. 제품 특징으로 장비를 고르는 추천 엔진, 서버가 다시 계산하는 견적, 시드로 재현하는 3D 배치, 제품 원본 단일화, 배포 전 검사를 정리했습니다."
   heading="산업 안전 장비 자사몰: 현장 진단 시뮬레이터 구축기"
   toc={toc}
   facts={facts}
 >
   <Fragment slot="lead">
-    산업 현장 안전 장비를 판매하는 B2B 기업의 웹사이트를 호스팅형 쇼핑몰 솔루션에서 Cloudflare Workers 기반 Astro SSR 자사몰로 13일간 이전하고, 이어진 3일 동안 현장 진단 기능을 재설계한 과정을 정리한 기술 개발기입니다. 고객이 업종·면적·위험 유형을 선택하면 3D 현장과 추천 장비 구성, 예시 견적을 즉시 제시하는 현장 진단 시뮬레이터를 중심으로 <strong>제품 특징을 분석해 장비를 선정하는 추천 엔진, 브라우저 입력값을 신뢰하지 않는 서버 재계산 견적, 결정적 난수 시드 기반 3D 배치와 불변식 검사, 사내 제품 앱을 단일 진실 공급원(SSOT)으로 둔 단방향 동기화, 디자인·주소 린트와 링크 테스트를 거치는 배포 검증 체계</strong>의 설계 판단과 검증 결과를 기록했습니다. 기업 식별 정보는 모두 익명 처리했으며, 상세 구현과 코드 발췌는 각 절 하단의 접기 영역에 수록했습니다.
+    산업 안전 장비를 판매하는 B2B 회사의 웹사이트를 호스팅형 쇼핑몰에서 Cloudflare Workers 기반 Astro 자사몰로 옮긴 기록입니다. 고객이 업종, 면적, 위험을 고르면 3D 현장과 추천 장비, 예시 견적이 나오는 <strong>현장 진단 시뮬레이터</strong>를 중심으로 만들었습니다. 이 글은 2026년 12월 30일 소스를 기준으로 합니다.
   </Fragment>
 
     <figure class="shot" slot="media">
@@ -390,7 +396,7 @@ const toc = [
         fetchpriority="high"
       />
       <figcaption>
-        <strong>현장 진단 3단계(위험 선택)</strong> — 업종·면적·전원 조건과 난수 시드로 생성한 건설 현장 위에 선택한 위험별 핀과 위험 구역을 표시하며, 위험 상황에 놓인 작업자 머리 위에도 핀을 배치합니다. 스크롤 없이 브라우저 창 하나에 들어오는 레이아웃으로 구성해 왼쪽에서 3D 장면을, 오른쪽에서 5단계 선택 항목과 예시 견적 범위를 함께 확인할 수 있습니다. 브랜드명은 SHOP으로 치환했고 전화번호와 가격은 0으로 가렸습니다.
+        <strong>현장 진단 3단계(위험 선택)</strong> — 고른 조건으로 만든 건설 현장에 위험별 핀과 위험 구역을 표시합니다. 왼쪽에서 3D 현장을, 오른쪽에서 선택 항목과 예시 견적을 함께 볼 수 있습니다. 배치 규칙을 바꾸기 전인 12월 24일 화면이며, 브랜드명은 SHOP으로 바꾸고 전화번호와 가격은 0으로 가렸습니다.
       </figcaption>
     </figure>
 
@@ -422,7 +428,7 @@ const toc = [
               <li>하위 호스트 → 기본 도메인 301</li>
               <li>옛 쇼핑몰 주소 301</li>
               <li>HTML 엣지 캐시(빌드 ID 키)</li>
-              <li>보안 헤더 · 미리보기 noindex</li>
+              <li>보안 헤더(CSP) · 미리보기 noindex</li>
             </ul>
           </div>
 
@@ -449,7 +455,7 @@ const toc = [
           <div class="arch-node">
                           <div class="node-title">저장소 · 서비스</div>
             <ul class="node-list">
-              <li>D1 표 8개 · R2 이미지</li>
+              <li>D1 데이터베이스 · R2 이미지</li>
               <li>KV 세션 · 정적 자산</li>
               <li>Turnstile 봇 방지</li>
               <li>메일 · 채팅 · 사내 문의보드 알림</li>
@@ -462,15 +468,15 @@ const toc = [
           <div class="arch-node">
             <div class="node-tag">원본</div>
             <div class="node-title">사내 제품 앱</div>
-            <p class="node-desc">스프레드시트와 Apps Script로 구성된 제품 제원표가 제품 정보의 단일 원본입니다. "사이트에 올리기"로 지정된 항목만 공개 대상에 포함됩니다.</p>
+            <p class="node-desc">스프레드시트와 Apps Script로 만든 제품 제원표가 제품 정보의 원본입니다. 사이트에 올리기로 표시한 제품만 공개합니다.</p>
           </div>
           <div class="arch-node">
                           <div class="node-title">동기화 Worker (매분 cron)</div>
-            <p class="node-desc">사내 업무 자동화 플랫폼의 Worker가 시트 수정 시각을 감지해 변경이 발생한 경우에만 변경 계획을 산출하고, D1 제품 테이블과 R2 이미지를 갱신한 뒤 감사 로그를 기록합니다.</p>
+            <p class="node-desc">사내 업무 자동화 플랫폼의 Worker가 시트의 수정 시각을 확인하고, 바뀌었을 때만 D1과 R2를 갱신한 뒤 감사 기록을 남깁니다.</p>
           </div>
           <div class="arch-node">
                           <div class="node-title">분류 체계 원본(자사몰)</div>
-            <p class="node-desc">제품 분류·위험 유형·설치 방식의 원본은 자사몰에 둡니다. <code>/taxonomy.json</code>으로 노출하면 제품 앱이 빌드 시점에 수신해 선택지로 고정합니다.</p>
+            <p class="node-desc">제품 분류, 위험 유형, 설치 방식의 원본은 자사몰에 있습니다. 제품 앱이 빌드할 때 <code>/taxonomy.json</code>에서 받아 선택지로 씁니다.</p>
           </div>
         </div>
 
@@ -478,22 +484,22 @@ const toc = [
         <div class="arch-bottom-grid">
           <div class="arch-node">
                           <div class="node-title">Blender 헤드리스 빌드</div>
-            <p class="node-desc">Blender(bpy) 모델링·AO 베이크와 작업복 천 시뮬레이션 → gltf-transform(meshopt) 파이프라인을 거쳐 진단 키트와 작업자 모형 glb, 재질 그림을 정적 자산으로 생성합니다.</p>
+            <p class="node-desc">Blender 스크립트로 모델을 만들고 음영을 구운 뒤 gltf-transform으로 압축합니다. 진단 키트, 작업자 모형, 재질 그림이 나옵니다.</p>
           </div>
           <div class="arch-node">
             <div class="node-tag">1회성 작업</div>
             <div class="node-title">기존 쇼핑몰 이관</div>
-            <p class="node-desc">기존 쇼핑몰 백업에서 상품과 게시글을 추출해 시드 SQL과 WebP 이미지로 변환하고 D1 초기 데이터로 적재했습니다. 이후 제품 원본은 사내 제품 앱으로 이관했습니다.</p>
+            <p class="node-desc">기존 쇼핑몰 백업에서 상품과 게시글을 뽑아 D1의 첫 데이터로 넣었습니다. 그 뒤 제품 원본은 사내 제품 앱으로 옮겼습니다.</p>
           </div>
           <div class="arch-node">
             <div class="node-tag">CI / CD</div>
             <div class="node-title">GitHub Actions</div>
-            <p class="node-desc">디자인·주소 린트 → 타입 검사 → 배치·추천 테스트 → 빌드 → 링크·방문 통계 테스트 → (main 브랜치 한정) 배포 → 사이트맵 주소 IndexNow 제출 순으로 파이프라인을 실행합니다.</p>
+            <p class="node-desc">린트, 타입 검사, 배치·추천 테스트, 빌드, 링크·통계·보안 테스트를 통과하면 main 브랜치만 배포하고 검색엔진에 주소를 알립니다.</p>
           </div>
         </div>
       </div>
       <figcaption>
-        <strong>시스템 아키텍처</strong> — 별도 상시 서버 없이 단일 Cloudflare Worker가 리다이렉트, HTML 엣지 캐시, SSR, 견적 접수, 3D 자산 전송, 방문 통계를 일괄 처리합니다. 제품 데이터는 사내 제품 앱에서 자사몰로 단방향 유입되며, 분류 체계는 자사몰에서 제품 앱으로 역방향 공급됩니다. 견적 문의는 서비스 바인딩을 통해 사내 시스템의 문의보드로 전달됩니다. 3D 키트와 작업자 모형은 오프라인 Blender 빌드 산출물을 정적 자산으로 배포합니다.
+        <strong>시스템 아키텍처</strong> — 상시 서버 없이 Worker 하나가 화면, 견적 접수, 3D 파일 전송, 방문 통계를 처리합니다. 제품 정보는 사내 제품 앱에서 자사몰로, 분류 체계는 자사몰에서 제품 앱으로 갑니다. 견적 문의와 협력 제안은 사내 문의보드로 전달합니다.
       </figcaption>
     </figure>
   </section>
@@ -503,30 +509,30 @@ const toc = [
 
     <div class="topic">
       <article class="topic-main">
-                  <h3>순수 계산기와 회사 규칙, 제품 특징의 분리</h3>
+                  <h3>계산, 회사 규칙, 제품 특징의 분리</h3>
         <p>
-          초기에는 진단 계산과 회사 고유 규칙, 3D 배치·렌더링·캡처·기록 로직이 라이브러리 폴더와 화면 스크립트에 흩어져 있었습니다. 동일한 계산 로직을 브라우저(진단 화면)와 서버(견적 재계산)가 공유하고, 동일한 3D 장면을 여러 화면에서 재사용해야 했으므로 진단 관련 코드를 하나의 도메인 모듈로 모아 책임별로 분리했습니다. 한편 장비 자리마다 후보 제품 번호를 코드에 직접 적어 두는 방식은 제품 시트에 새 제품을 등록해도 코드를 수정하기 전까지 추천 대상에 반영되지 않는 한계가 있었습니다.
+          처음에는 진단 계산과 회사 규칙, 3D 배치 코드가 여러 폴더에 흩어져 있었습니다. 같은 계산을 브라우저와 서버가 함께 써야 해서 진단 코드를 한 모듈로 모으고 역할별로 나누었습니다. 추천 제품도 코드에 번호로 적어 두어 새 제품이 추천되지 않았기 때문에, 제품의 특징으로 고르도록 바꾸었습니다.
         </p>
         <ul class="bullets">
-          <li><strong>계산 엔진</strong>: 업종이나 회사 고유 규칙에 의존하지 않는 순수 계산기로, 입력 조건과 제품 목록을 받아 품목·수량·위험 점수·금액 범위를 산출합니다. 장비 자리, 장비군별 가격 범위, 설치비 단가, 수요·위험 산출 함수는 하나의 설정 객체로 주입합니다.</li>
-          <li><strong>특징 기반 추천</strong>: 장비 자리 30곳에는 제품 번호 대신 필수 특징(<code>need</code>)과 우대 특징(<code>prefer</code>)만 정의합니다. 정규식 사전으로 제품명·제원·상세 설명에서 특징을 추출한 뒤, 각 자리와 현장 조건에 부합하는 정도를 점수화해 제품을 선정합니다. 이에 따라 제품 시트에 새 제품을 추가해도 코드 수정 없이 추천 결과에 반영됩니다.</li>
-          <li><strong>추천 근거와 지원 제도</strong>: 품목별로 점수 산정에 반영된 특징을 추천 사유로 제시하고, 산업안전보건관리비나 정부 보조 사업으로 검토 가능한 품목인지 함께 안내합니다. 근거가 충분하지 않은 품목은 "확인 필요"로 표시하며 지원 가능 여부를 단정하지 않습니다.</li>
+          <li><strong>계산 엔진</strong>: 조건과 제품 목록을 받아 품목, 수량, 위험 점수, 금액 범위를 구합니다. 업종과 회사 규칙은 설정으로 넘겨받습니다.</li>
+          <li><strong>특징 기반 추천</strong>: 장비 자리 30곳에는 꼭 필요한 특징과 있으면 좋은 특징만 적습니다. 제품 글에서 특징을 읽어 순위를 매기므로, 시트에 제품을 추가하면 코드를 고치지 않아도 추천에 들어갑니다.</li>
+          <li><strong>추천 근거와 지원 제도</strong>: 품목마다 고른 이유와 검토할 만한 지원 제도를 보여 줍니다. 근거가 부족하면 확인 필요로 표시합니다.</li>
         </ul>
       </article>
 
       <article class="topic-notes">
         <div>
           <span class="label">버린 대안</span>
-          <h3>화면 스크립트 결합 구조와 고정 제품 번호 목록</h3>
+          <h3>화면에 묶인 계산과 고정 제품 번호</h3>
           <p>
-            화면 스크립트에 계산과 렌더링이 결합되어 있으면 서버에서 계산 로직을 재사용할 수 없고, 화면이 늘어날 때마다 3D 장면을 중복 구현해야 합니다. 모듈 분리 이후에도 자리마다 후보 제품 번호를 직접 지정하는 방식은 유지했으나, 제품 구성이 바뀔 때마다 코드 목록을 함께 수정해야 하는 문제로 폐기했습니다. 반면 제품 설명의 표현이 사전의 정규식과 일치하지 않으면 추천에서 누락될 수 있다는 점은 특징 기반 방식이 감수하는 제약입니다.
+            계산이 화면 코드에 묶여 있으면 서버에서 다시 쓸 수 없고, 제품 번호를 적어 두면 제품이 바뀔 때마다 코드도 고쳐야 합니다. 그래서 두 방식을 모두 버렸습니다. 대신 제품 설명의 표현이 특징 사전과 맞지 않으면 추천에서 빠질 수 있습니다.
           </p>
         </div>
         <div>
           <span class="label">검증</span>
           <h3>실제 제품 데이터 기반 추천 테스트</h3>
           <p>
-            추천 테스트는 저장해 둔 실제 제품 66종을 대상으로 장비 자리 30곳 모두에 적합한 제품이 존재하는지 확인하고, 업종 6개 × 구성 3단계 × 전원 조건 2종 × 면적 4단계 조합마다 기본 조건과 모든 위험·기존 CCTV·순찰 로봇을 추가한 조건을 각각 적용한 총 288개 경우의 산출 결과를 검증합니다. 전체 항목이 통과했으며, 어느 자리에도 추천되지 않는 제품은 4종입니다. 이 테스트는 배치 검사와 함께 CI에서 매번 실행합니다. 견적 접수 서버 역시 브라우저와 동일한 함수를 호출하므로 양쪽의 계산 규칙이 어긋나지 않습니다.
+            저장해 둔 실제 제품 66종으로 장비 자리 30곳에 모두 맞는 제품이 있는지, 조건 조합 288개의 수량과 금액이 맞는지 CI에서 매번 확인합니다. 12월 30일 소스에서 모두 통과했고, 어느 자리에도 추천되지 않는 제품은 4종입니다.
           </p>
         </div>
       </article>
@@ -542,7 +548,7 @@ const toc = [
         loading="lazy"
       />
       <figcaption>
-        <strong>진단 5단계(예시 견적)</strong> — 동일 조건에 대해 실속·표준·통합 3개 구성을 산출하고, 총액을 장비 비용과 설치·관제 비용 범위로 구분해 제시합니다. 진단 결과는 PDF로 저장하거나 조건 코드가 포함된 링크로 공유할 수 있습니다. 가격은 모두 0으로 가렸습니다.
+        <strong>진단 5단계(예시 견적)</strong> — 같은 조건에서 실속, 표준, 통합 세 가지 구성과 금액 범위를 보여 줍니다. 결과는 PDF로 저장하거나 조건 코드가 든 링크로 공유할 수 있습니다. 배치 규칙을 바꾸기 전인 12월 24일 화면이며 가격은 0으로 가렸습니다.
       </figcaption>
     </figure>
 
@@ -550,9 +556,9 @@ const toc = [
       <summary>구현 디테일 보기 — 진단 모듈 구성 · 장비 자리와 제품 순위</summary>
       <div class="drawer-body">
         <ul>
-          <li><strong>모듈 구성(57개 파일 · 10,141줄)</strong>: 공통 계산 및 공유 코드·기록 형식 아래에 장비 자리·수요·위험·가격·지원 제도를 정의한 <code>rules</code>(9개 파일 · 1,232줄), 제품 특징 추출과 순위 산정을 담당하는 <code>catalog</code>(3개 파일 · 196줄), 배치·부품·작업자·장면을 구성하는 <code>scene</code>(41개 파일 · 8,068줄)을 배치했습니다.</li>
-          <li><strong>규칙 규모</strong>: 장비 자리 30곳, 업종 프리셋 6개(건설·제조·물류 등), 위험 유형 9개(추락·협착·화재 등), 면적 4단계, 전원 조건 2종, 구성 3단계로 구성됩니다. 가격 범위와 설치 단가는 내부 영업 정보이므로 공개하지 않았습니다.</li>
-          <li><strong>추천 순위 보정</strong>: 임대 제품은 구매 가능한 제품이 없을 때만 상위에 노출되도록 감점하고, 앞자리에서 이미 추천된 제품은 유사한 후보가 존재할 경우 우선순위를 내주도록 감점합니다. 선박 전용이나 차량 탑재형처럼 용도가 한정된 제품은 해당 특징을 요구하는 자리에만 추천합니다.</li>
+          <li><strong>모듈 구성(66개 파일 · 12,772줄)</strong>: 공통 계산과 공유 코드·기록 형식 아래에 장비 자리, 수요, 위험, 가격, 지원 제도를 적은 <code>rules</code>(9개 파일 · 1,265줄), 특징을 읽고 순위를 매기는 <code>catalog</code>(3개 파일 · 196줄), 배치와 장면을 만드는 <code>scene</code>(50개 파일 · 10,659줄)이 있습니다.</li>
+          <li><strong>규칙 규모</strong>: 업종 프리셋 6개, 위험 유형 9개, 면적 4단계, 전원 조건 2종, 구성 3단계입니다. 추천 테스트의 288개는 업종 6개 × 구성 3단계 × 전원 2종 × 면적 4단계에 기본 조건과 모두 더한 조건을 각각 적용한 수입니다. 가격 범위와 설치 단가는 공개하지 않습니다.</li>
+          <li><strong>추천 순위</strong>: 임대 제품은 살 수 있는 제품이 없을 때만 먼저 권합니다. 필요한 개수가 적은 제품을 앞에 두고, 앞자리에서 이미 추천한 제품은 점수를 낮춥니다. 선박용이나 차량용처럼 용도가 정해진 제품은 그 특징이 필요한 자리에만 추천합니다.</li>
         </ul>
       </div>
       <div class="drawer-code">
@@ -585,7 +591,7 @@ const toc = [
           <div class="arch-node">
                           <div class="node-title">견적 문의 화면</div>
             <ul class="node-list">
-              <li>"진단 결과를 함께 보냅니다" 카드</li>
+              <li>"AI 현장진단 결과를 함께 보냅니다" 카드</li>
               <li>전송: 조건 코드 · 이미지만</li>
               <li>봇 방지 · 입력 길이 제한</li>
             </ul>
@@ -625,34 +631,34 @@ const toc = [
         <div class="arch-bottom-grid">
           <div class="arch-node">
                           <div class="node-title">링크 = 지금 가격</div>
-            <p class="node-desc">공유 링크는 조건 코드만 포함하므로 열람 시점의 현재 제품 목록과 가격을 기준으로 재계산합니다.</p>
+            <p class="node-desc">공유 링크에는 조건 코드만 있으므로, 여는 시점의 제품과 가격으로 다시 계산합니다.</p>
           </div>
           <div class="arch-node">
                           <div class="node-title">파일 = 접수 당시 값</div>
-            <p class="node-desc">진단 파일 보기 화면은 3D 장면만 파일의 조건 코드로 재구성하고, 금액과 품목은 재계산 없이 파일에 기록된 접수 당시 값을 그대로 표시합니다. 파일은 브라우저 내부에서만 파싱합니다.</p>
+            <p class="node-desc">진단 파일에는 접수할 때의 품목과 금액이 들어 있습니다. 금액은 파일의 값을 그대로 보여 주고 3D 장면만 다시 만듭니다. 파일은 브라우저 안에서만 읽습니다.</p>
           </div>
           <div class="arch-node">
                           <div class="node-title">캡처 = 메일 첨부 한정</div>
-            <p class="node-desc">캡처 이미지는 파일 형식과 용량만 검증해 메일에 첨부하며 서버에는 저장하지 않습니다. 첨부 전송이 실패하면 본문만 재전송합니다.</p>
+            <p class="node-desc">캡처는 형식과 용량을 확인해 메일에 첨부하고 서버에는 저장하지 않습니다. 첨부 전송이 실패하면 본문만 다시 보냅니다.</p>
           </div>
         </div>
       </div>
       <figcaption>
-        <strong>진단 → 견적 인계 흐름</strong> — 브라우저는 금액을 전송하지 않고 고객이 선택한 조건만 전달합니다. 서버가 동일한 엔진으로 재계산한 결과를 기록으로 저장하며, 저장이 완료되면 사내 문의보드에 신규 견적 접수를 알립니다. 담당자는 현재 가격 기준(링크)과 접수 시점 기준(JSON 파일)을 구분해 열람할 수 있습니다.
+        <strong>진단 → 견적 인계 흐름</strong> — 브라우저는 고객이 고른 조건만 보내고, 서버가 같은 엔진으로 금액을 다시 계산해 저장합니다. 담당자는 지금 가격은 링크로, 접수할 때의 가격은 파일로 확인합니다.
       </figcaption>
     </figure>
 
     <div class="topic">
       <article class="topic-main">
-                  <h3>조건 기반 견적 접수와 버전 관리 기록 형식</h3>
+                  <h3>조건만 받는 견적 접수와 진단 기록</h3>
         <p>
-          진단 결과를 견적 문의에 포함할 때 브라우저가 전송한 금액과 품목을 그대로 저장하면 변조된 값이나 구버전 가격이 기록될 위험이 있습니다. 반면 담당자는 추후 고객이 문의 시점에 확인한 금액을 정확히 대조해야 하지만, 가격표와 제품 구성은 수시로 변경되며 이미 발송된 메일 첨부는 회수할 수 없습니다.
+          브라우저가 보낸 금액을 그대로 저장하면 바꿔치기한 값이나 예전 가격이 남을 수 있습니다. 그래서 조건만 받아 서버에서 다시 계산합니다. 가격과 제품은 계속 바뀌므로, 접수할 때 계산한 결과도 함께 기록합니다.
         </p>
         <ul class="bullets">
-          <li><strong>서버 재계산</strong>: 브라우저는 조건 코드와 캡처 이미지만 전송합니다. 서버는 코드를 디코딩해 업종과 장비 자리를 허용 목록으로 검증한 뒤 D1의 현재 제품 목록으로 견적을 재계산합니다. 조건 코드가 손상된 경우에도 진단 정보만 제외한 채 문의 접수를 정상 처리해 고객 문의가 유실되지 않도록 했습니다.</li>
-          <li><strong>입력 방어</strong>: 캡처 이미지는 JPEG 매직 바이트와 2MB 용량 상한을 검증하며, Turnstile·숨은 입력 필드·2.5초 미만 제출 차단으로 봇 요청을 걸러내고 모든 입력 항목에 길이 제한을 적용했습니다.</li>
-          <li><strong>진단 기록</strong>: 조건·위험 항목·품목·제외 품목·금액 범위·지원 제도 안내와 원본 상태를 함께 저장하고 <code>version</code> 필드를 부여했습니다. 이후 시설 구성, 장비 자리, 지원 제도 항목이 추가되었으나 모두 선택 필드로 정의해 버전 1을 유지했으며, 해당 항목이 없는 기존 파일도 그대로 열 수 있습니다.</li>
-          <li><strong>문의보드 연동</strong>: 견적 문의가 저장되면 서비스 바인딩을 통해 사내 시스템의 내부 전용 경로를 호출합니다. 문의 본문은 전달하지 않고 신규 견적이 접수되었다는 사실만 알리며, 사내 시스템이 문의 테이블을 직접 조회해 문의보드의 견적 요청 단계에 등록합니다. 호출이 실패하더라도 문의 접수 자체에는 영향이 없으며, 사내 시스템이 10분마다 최근 30일간의 문의 중 누락된 건을 보충합니다.</li>
+          <li><strong>서버 재계산</strong>: 조건 코드의 업종과 장비 자리를 허용 목록으로 확인한 뒤 제품 목록으로 다시 계산합니다. 코드가 깨져 있으면 진단만 빼고 문의는 접수합니다.</li>
+          <li><strong>입력 검사</strong>: Turnstile 등으로 봇을 거르고, 캡처의 형식과 용량, 모든 입력의 길이를 확인합니다.</li>
+          <li><strong>진단 기록</strong>: 조건, 품목, 금액 범위를 버전 번호와 함께 저장합니다. 나중에 더한 항목은 모두 선택 항목으로 두어 예전 파일도 열립니다.</li>
+          <li><strong>문의보드 연동</strong>: 견적 문의와 협력 제안이 저장되면 사내 시스템에 새 접수를 알리고, 사내 시스템이 문의 표를 읽어 보드에 올립니다. 알림이 실패해도 접수에는 영향이 없고, 빠진 문의는 10분마다 채웁니다.</li>
         </ul>
       </article>
 
@@ -661,14 +667,14 @@ const toc = [
           <span class="label">버린 대안</span>
           <h3>문의 화면의 진단 제외 버튼과 자사몰 관리 화면</h3>
           <p>
-            초기에는 문의 화면에서 진단 결과를 제외하고 전송할 수 있었습니다. 진단을 거친 문의에서 조건이 누락되면 담당자가 현장 상황을 다시 확인해야 했으므로 해당 버튼을 제거하고 진단 결과를 항상 첨부하도록 변경했습니다. 자사몰 내부에 있던 관리 화면도 삭제한 뒤 재구축하지 않았으며, 견적 문의의 진행 상태는 사내 문의보드에서 관리합니다.
+            처음에는 고객이 문의 화면에서 진단 결과를 뺄 수 있었습니다. 하지만 조건이 빠지면 담당자가 현장 상황을 다시 물어야 해서, 진단을 거친 문의에는 항상 첨부하도록 바꾸었습니다. 자사몰의 관리 화면도 없애고 진행 상태는 사내 문의보드에서 관리합니다.
           </p>
         </div>
         <div>
           <span class="label">검증</span>
-          <h3>기록 왕복 테스트와 중복 방지 테스트</h3>
+          <h3>기록 호환과 중복 등록 확인</h3>
           <p>
-            조건 코드 디코더는 모든 수치를 허용 범위 내로 제한합니다(예: 인원 1~5,000명, 기존 CCTV 0~256대). 추천 테스트에서는 지원 제도 항목이 없고 주소에 기존 조명 값이 포함된 파일도 정상적으로 열리는지 검증합니다. 사내 시스템에는 견적 문의만 1회씩 등록하고 스팸·타 창구·오래된 문의는 제외하는지 확인하는 테스트를 두었습니다. 문의보드 등록과 처리 표시를 한 번에 저장하므로 즉시 알림과 10분 주기 보충 작업이 겹쳐도 동일 문의가 중복 등록되지 않습니다. 다만 견적 접수 API 자체에는 자동 테스트가 없습니다.
+            추천 테스트는 예전 형식의 진단 파일이 열리는지도 확인합니다. 사내 시스템의 테스트는 문의가 한 번씩만 등록되고 스팸은 빠지는지 확인합니다. 접수 API에서 메일을 보내고 첨부 실패 시 다시 보내는 부분에는 자동 테스트가 없습니다.
           </p>
         </div>
       </article>
@@ -677,14 +683,14 @@ const toc = [
     <figure class="shot">
       <img
         src="/images/projects/safety-storefront/quote-with-diagnosis.webp"
-        alt="견적 문의 화면. 왼쪽 카드 제목은 현장진단 결과를 함께 보냅니다이며, 고른 조건과 3D 화면이 담당자에게 그대로 전달된다는 안내 아래 보호구 미착용×2·협착·충돌×4·추락×8·통합관제실 이름표가 붙은 건설 현장 3D 캡처가 있다. 캡처 아래에는 현장 조건, 기존 CCTV와 순찰 로봇, 선택 구성과 희망 예산, 대응 위험, 예시 견적(VAT 별도) 범위, 지원 제도 안내가 요약되어 있다. 오른쪽에는 연락받으실 분(회사·기관명, 담당자, 연락처, 이메일)과 현장 정보(현장 유형, 도입 희망 시기, 현장 위치, 현장 상황·요청 사항) 입력란이 있다. 금액은 0으로 가려져 있다."
+        alt="견적 문의 화면. 왼쪽 카드 제목은 'AI 현장진단 결과를 함께 보냅니다'이며, 고른 조건과 3D 화면이 담당자에게 그대로 전달된다는 안내 아래 보호구 미착용×2·협착·충돌×4·추락×8·통합관제실 이름표가 붙은 건설 현장 3D 캡처가 있다. 캡처 아래에는 현장 조건, 기존 CCTV와 순찰 로봇, 선택 구성과 희망 예산, 대응 위험, 예시 견적(VAT 별도) 범위, 지원 제도 안내가 요약되어 있다. 오른쪽에는 연락받으실 분(회사·기관명, 담당자, 연락처, 이메일)과 현장 정보(현장 유형, 도입 희망 시기, 현장 위치, 현장 상황·요청 사항) 입력란이 있다. 금액은 0으로 가려져 있다."
         width="1800"
         height="1125"
         class="zoomable-img"
         loading="lazy"
       />
       <figcaption>
-        <strong>진단 결과가 인계된 견적 문의</strong> — 진단 화면에서 견적 문의로 이동하면 sessionStorage로 전달된 3D 캡처 이미지와 조건 요약이 왼쪽 카드에 표시됩니다. 이 요약은 화면 안내용이며, 서버는 조건 코드를 기반으로 견적을 재계산합니다. 함께 전달되는 제품 목록은 캡처에서 제외했고 금액은 0으로 가렸습니다.
+        <strong>진단 결과가 넘어온 견적 문의</strong> — 진단 화면에서 넘어온 3D 캡처와 조건 요약이 왼쪽 카드에 나타납니다. 이 요약은 안내용이고 서버는 조건 코드로 다시 계산합니다. 배치 규칙을 바꾸기 전인 12월 24일 화면이며 제품 목록은 빼고 금액은 0으로 가렸습니다.
       </figcaption>
     </figure>
 
@@ -692,10 +698,12 @@ const toc = [
       <summary>구현 디테일 보기 — 서버 재계산 · 문의보드 알림 · 기록 형식</summary>
       <div class="drawer-body">
         <ul>
-          <li><strong>저장 위치</strong>: 서버가 재계산한 진단 기록은 접수번호·저장 시각과 함께 D1 문의 테이블의 <code>diagnosis_json</code> 열에 저장합니다. 문의 창구는 견적·지원금·협력·AS·노무법률 5개로 구성되며, 문의보드에는 견적 문의만 등록하고 나머지 창구는 메일과 채팅으로 수신합니다.</li>
-          <li><strong>메일 구성</strong>: 담당 메일함으로 발송하되 회신(Reply-To) 주소는 고객 이메일로 지정합니다. 본문, 진단 JSON 파일, 캡처 JPEG 이미지를 함께 첨부하며, 첨부 발송이 실패할 경우 본문만 재발송합니다. 사내 채팅방에는 요약 정보와 재열람 링크만 전송합니다.</li>
-          <li><strong>파일 열람</strong>: 담당자가 메일의 JSON 파일을 진단 파일 보기 화면에 불러오면 브라우저 로컬에서만 파싱해 접수 당시 값과 3D 장면을 재현합니다. 서버 업로드 경로는 두지 않았으며, 해당 화면은 검색 색인에서 제외했습니다.</li>
-          <li><strong>버전 규칙 현황</strong>: 기록 형식은 현재도 <code>version: 1</code>이며 파서 역시 버전 1만 허용합니다. 지금까지의 스키마 확장은 선택 필드를 추가하는 방식으로 대응했고, 버전을 올려 마이그레이션한 이력은 없습니다.</li>
+          <li><strong>저장 위치</strong>: 다시 계산한 기록은 접수번호와 함께 D1 문의 표의 <code>diagnosis_json</code> 열에 저장합니다. 문의 창구는 견적, 지원금, 협력, AS, 노무·법률 5개이고, 문의보드에는 견적과 협력만 올립니다.</li>
+          <li><strong>입력 범위</strong>: 조건 코드의 수치는 허용 범위로 제한합니다(인원 1~5,000명, 기존 CCTV 0~256대). 캡처는 형식과 용량을 확인하고, 화면을 연 직후의 제출은 거절합니다.</li>
+          <li><strong>중복 방지</strong>: 문의보드 등록과 처리 표시를 한 번에 저장하므로, 즉시 알림과 10분 주기 작업이 겹쳐도 한 번만 등록됩니다. 주기 작업은 최근 30일의 문의를 확인합니다.</li>
+          <li><strong>메일 구성</strong>: 담당 메일함으로 보내고 회신 주소는 고객 이메일로 둡니다. 본문에 진단 JSON과 캡처를 첨부하고, 채팅방에는 요약과 링크만 보냅니다.</li>
+          <li><strong>파일 열람</strong>: 담당자가 JSON 파일을 진단 파일 보기 화면에 넣으면 접수할 때의 값과 3D 장면이 나타납니다. 파일을 서버로 올리지 않으며, 이 화면은 검색에서 제외합니다.</li>
+          <li><strong>버전 규칙</strong>: 기록 형식은 <code>version: 1</code>이고 읽는 쪽도 버전 1만 받습니다. 버전을 올린 적은 없습니다.</li>
         </ul>
       </div>
       <div class="drawer-code">
@@ -708,34 +716,34 @@ const toc = [
   </section>
 
   <section id="case-03">
-    <h2>결정적 난수 시드 기반 3D 배치와 레이아웃 불변식 검사</h2>
+    <h2>시드로 재현하는 3D 배치와 불변식 검사</h2>
 
     <div class="topic">
       <article class="topic-main">
-                  <h3>조건과 시드 기반 현장 배치 재현</h3>
+                  <h3>조건과 시드로 만드는 현장</h3>
         <p>
-          진단 장면은 업종·면적·전원·시설·위험 조건에 따라 달라지되, 공유 링크나 진단 파일로 다시 열었을 때 동일한 장면이 재현되어야 합니다. 장면 전체를 직렬화해 저장하는 대신 조건과 난수 시드만으로 배치를 재계산하는 구조를 채택했습니다. 이후 시설 수와 장비 수량까지 장면에 반영하게 되면서, 고정 좌표에 물체를 두는 대신 빈 공간을 탐색해 배치하는 방식으로 규칙을 재설계했습니다.
+          진단 장면은 조건마다 달라지지만, 공유 링크나 진단 파일로 다시 열면 같은 장면이 나와야 합니다. 그래서 장면을 저장하지 않고 조건과 난수 시드로 배치를 다시 계산합니다. 시설과 장비 수량까지 반영하면서, 고정 좌표에 놓던 물체도 빈자리를 찾아 놓도록 바꾸었습니다.
         </p>
         <ul class="bullets">
-          <li><strong>16비트 시드</strong>: 입력 조건과 16비트 시드를 바탕으로 구조물·장비·작업자·소품의 좌표를 산출합니다. 조건과 시드가 같으면 항상 동일한 배치가 생성되며, 시드는 공유 코드와 진단 JSON에 함께 기록됩니다. "배치 변경" 기능은 시드만 교체하므로 조건을 유지한 채 다른 현장 배치를 확인할 수 있습니다.</li>
-          <li><strong>용도별 난수 스트림</strong>: mulberry32 난수 생성기를 구조·작업자·소품 및 위험 유형별로 분리해 생성합니다. 특정 용도에서 난수를 추가로 소비하더라도 다른 용도의 난수 순서는 밀리지 않습니다.</li>
-          <li><strong>순차적 빈자리 탐색</strong>: 시설, 순찰로, 위험 물체와 추천 장비, 관제실과 기존 CCTV, 중장비 및 이동 경로, 작업자, 소품 순으로 배치합니다. 후순위 물체는 이미 점유된 영역을 피해 가장 가까운 빈자리를 탐색합니다. 작업자는 각 시설 주변에서 해당 시설에 맞는 작업을 수행하며, 위험 상황에 놓인 작업자의 머리 위에는 상황을 설명하는 핀을 표시합니다.</li>
+          <li><strong>시드</strong>: 조건과 시드가 같으면 항상 같은 배치가 나옵니다. 배치 변경 버튼은 시드만 바꾸므로 같은 조건의 다른 현장을 볼 수 있습니다.</li>
+          <li><strong>용도별 난수</strong>: 작업자, 소품, 위험 유형마다 난수를 따로 만듭니다. 한쪽에서 난수를 더 써도 다른 쪽의 순서는 바뀌지 않습니다.</li>
+          <li><strong>구역과 빈자리</strong>: 출입 게이트는 출입구 옆, 굴착기는 흙막이 옆처럼 업종마다 정한 구역에 먼저 놓습니다. 뒤에 놓는 물체는 이미 찬 자리를 피해 가장 가까운 빈자리를 찾습니다.</li>
         </ul>
       </article>
 
       <article class="topic-notes">
         <div>
           <span class="label">버린 대안</span>
-          <h3>단일 난수 스트림과 주변 배치 고정</h3>
+          <h3>단일 난수와 주변 배치 고정</h3>
           <p>
-            단일 난수 스트림으로 모든 요소를 순차 배치하면 위험 항목 하나만 해제해도 후속 난수가 밀려 장면 전체가 바뀝니다. 스트림을 분리한 초기에는 위험 항목을 변경해도 주변 작업자의 절반 이상이 기존 위치에 유지되는지까지 검사했습니다. 그러나 빈자리를 탐색하는 방식에서는 위험 물체의 점유 영역에 따라 주변 배치도 함께 조정되는 편이 자연스러우므로 해당 조건은 폐기했습니다. 현재는 주변 위치의 고정 여부보다 물체 간 중첩이 없고 장면이 설정 조건에 부합하는지를 검증합니다.
+            난수를 하나로 쓰면 위험 하나만 꺼도 뒤의 난수가 밀려 장면 전체가 바뀝니다. 난수를 나눈 뒤에는 주변 작업자의 절반 이상이 제자리에 남는지도 검사했습니다. 하지만 빈자리를 찾는 방식에서는 위험 물체에 맞춰 주변도 바뀌는 편이 자연스러워 이 검사를 없앴습니다.
           </p>
         </div>
         <div>
           <span class="label">검증</span>
-          <h3>6,484개 배치 불변식 검사</h3>
+          <h3>6,724개 배치 검사</h3>
           <p>
-            6개 업종 × 4개 면적 × 시드 10개 조합마다 전체 위험 선택, 단일 위험 선택, 세부 수량 0 설정, 시설·장비 수량 변경 조건을 생성해 총 6,484개 배치를 검사합니다. 검사 항목은 현장 경계를 벗어나거나 겹친 물체, 순찰로를 가로막은 물체, 지게차 이동 경로에 들어선 작업자, 지나치게 근접한 작업자, 불 곁에 선 작업자, 추락 지점이 없는 곳에서 균형을 잃는 작업자, 설명 문구가 누락된 위험 항목, 누락된 모형 등입니다. 아울러 수량과 면적 증가에 따라 화면의 물체와 인원이 함께 늘어나는지, 업종별로 배치 유형이 2종 이상 생성되는지도 확인합니다. 최신 소스 기준 실패는 0건이며 전체 실행에는 약 9초가 소요되었습니다.
+            업종 6개, 면적 4단계, 시드 10개마다 위험과 수량을 바꾸어 6,724개 배치를 만듭니다. 물체가 겹치거나 현장을 벗어나는지, 지게차의 길에 사람이 있는지, 위험 설명이 빠졌는지를 확인합니다. 12월 30일 소스에서 실패는 0건이었습니다.
           </p>
         </div>
       </article>
@@ -751,7 +759,7 @@ const toc = [
         loading="lazy"
       />
       <figcaption>
-        <strong>제조공장 실내 배치(4단계 조건 선택)</strong> — 전원 조건을 실내·유선으로, 기존 CCTV를 8대 연동으로 선택한 제조공장 장면입니다. 생산 라인과 천장 크레인, 지게차 구역, 작업자가 업종 특성에 맞게 배치됩니다. 기존 주간·야간 전환 기능은 제거했으며, 현재는 업종과 전원 조건에 따라 실내외 구분과 조명이 함께 결정됩니다. 가격은 0으로 가렸습니다.
+        <strong>제조공장 실내 배치(4단계 조건 선택)</strong> — 상시 전원을 고르면 제조공장이 실내로 바뀝니다. 실내외와 조명은 업종과 전원 조건에 따라 정해집니다. 12월 24일 화면이며, 구역별 배치를 넣기 전이라 지금 화면과 다를 수 있습니다.
       </figcaption>
     </figure>
 
@@ -759,9 +767,11 @@ const toc = [
       <summary>구현 디테일 보기 — 시드 · 배치 순서 · 불변식 테스트</summary>
       <div class="drawer-body">
         <ul>
-          <li><strong>시드 해시</strong>: 각 난수 스트림은 16비트 시드와 <code>업종:면적:용도</code> 문자열 해시를 XOR 연산한 값으로 초기화합니다. 위험 배치 역시 용도명별로 별도의 스트림을 생성해 재사용합니다.</li>
-          <li><strong>테스트 실행 방식</strong>: <code>npm run test:layout</code> 명령으로 배치 모듈을 묶어 Node 환경에서 실행합니다. 배치 계산은 렌더링 화면에 의존하지 않으므로 브라우저나 WebGL 없이 검증할 수 있으며, 배치에 참조된 모형 이름이 코드 부품이나 키트 파일에 실제 존재하는지도 함께 확인합니다.</li>
-          <li><strong>호환성이 깨진 사례</strong>: 이전에는 난수 호출 순서를 보존해 기존 공유 시드의 배치를 유지한 적이 있습니다. 그러나 12월 23일 배치 규칙을 전면 교체하면서 이전에 공유된 링크와 진단 JSON의 3D 배치가 실제로 달라졌습니다. 조건과 금액은 그대로 유지되지만 접수 당시의 3D 장면은 첨부된 캡처 이미지에서만 확인할 수 있습니다. 시드별 스냅숏 회귀 테스트는 아직 갖추지 못했습니다.</li>
+          <li><strong>시드 해시</strong>: 시드는 16비트이며 공유 코드와 진단 JSON에 함께 저장합니다. 각 난수(mulberry32)는 시드와 <code>업종:면적:용도</code> 문자열의 해시를 XOR한 값으로 시작합니다.</li>
+          <li><strong>배치 순서</strong>: 시설, 순찰로, 위험 물체와 추천 장비, 관제실과 기존 CCTV, 중장비와 이동 경로, 작업자, 소품 순서로 놓습니다.</li>
+          <li><strong>검사 항목</strong>: 위험을 모두 고른 경우, 하나만 고른 경우, 세부 수량이 0인 경우, 수량을 늘린 경우를 만듭니다. 불 곁에 선 작업자, 떨어질 곳이 없는데 균형을 잃는 작업자, 없는 모형 이름도 찾습니다. 수량과 면적이 늘면 물체와 사람도 느는지 함께 확인합니다.</li>
+          <li><strong>실행 방식</strong>: <code>npm run test:layout</code>이 배치 모듈을 묶어 Node에서 실행합니다. 배치 계산은 화면에 의존하지 않아 브라우저와 WebGL이 필요 없습니다.</li>
+          <li><strong>예전 링크의 배치</strong>: 12월 23일과 28일에 배치 규칙을 바꾸면서, 그 전에 공유한 링크와 진단 JSON의 3D 배치가 달라졌습니다. 조건은 그대로이고, 접수할 때의 장면은 첨부된 캡처로만 확인할 수 있습니다.</li>
         </ul>
       </div>
       <div class="drawer-code">
@@ -774,35 +784,35 @@ const toc = [
   </section>
 
   <section id="case-04">
-    <h2>스크립트 기반 3D 자산 빌드와 공용 장면</h2>
+    <h2>스크립트로 만드는 3D 자산과 공용 장면</h2>
 
     <div class="topic">
       <article class="topic-main">
-                  <h3>헤드리스 빌드와 화면 공용 3D 장면</h3>
+                  <h3>빌드 스크립트와 화면 공용 장면</h3>
         <p>
-          홈의 위험 지도, 제품 상세, 현장 진단 화면이 모두 3D를 사용하므로 전송 용량과 자산 라이선스, 빌드 재현성을 함께 확보해야 했습니다. 이에 따라 3D 자산은 수작업 모델 파일 대신 저장소 내 빌드 스크립트로 생성합니다. 초기에는 홈과 진단 화면이 서로 다른 장면을 사용했으나, 현재는 세 화면 모두 하나의 진단 장면 모듈을 공유합니다.
+          홈의 위험 지도, 제품 상세, 현장 진단이 모두 3D를 씁니다. 처음에는 홈과 진단이 서로 다른 장면을 썼지만, 세 화면이 진단 장면 하나를 함께 쓰도록 합쳤습니다. 모델은 다시 만들 수 있도록 저장소의 스크립트로 생성합니다.
         </p>
         <ul class="bullets">
-          <li><strong>단일화된 장면</strong>: 홈에서는 위험 요소 9곳을 모은 소규모 건설 현장을 고정 시드 하나로 표시합니다. 초기 표시 이미지와 핀 좌표도 별도로 제작하지 않고 실제 3D 장면을 렌더링해 추출하므로 3D 화면으로 전환될 때 위치가 어긋나지 않습니다.</li>
-          <li><strong>부품 제작 방식 구분</strong>: 건물과 설비처럼 고정된 시설은 업종별 코드로 생성하고, 차량과 도구처럼 형태가 복잡한 요소는 Blender 키트로, 작업자는 공개 인체 모형에 천 시뮬레이션으로 제작한 작업복을 입힌 모델로 구성합니다. 키트는 AO(Ambient Occlusion)를 텍스처 대신 정점 색으로 베이크하며, 바닥과 재질 이미지는 스크립트가 고정된 난수로 생성합니다.</li>
-          <li><strong>렌더링 비용 제한</strong>: 초기에는 저화질 정지 장면을 표시하고, 재생과 고화질 모드는 사용자가 버튼으로 켜도록 했습니다. 변경 사항이 있을 때만 다시 렌더링하며, 정적 물체는 재질별로 병합하고 반복 물체와 작업자는 일괄 렌더링합니다. 렌더링 시간이 길어지면 해상도를 단계적으로 낮춥니다.</li>
-          <li><strong>홈 화면 사전 준비</strong>: 홈에서는 초기 화면 표시 이후 브라우저 유휴 시간에 셰이더와 재질 이미지를 나누어 준비합니다. 3D 영역이 화면 근처에 도달하면 즉시 준비를 시작하며, 데이터 절약 모드가 켜진 기기에서는 해당 영역이 실제로 노출될 때만 불러옵니다.</li>
+          <li><strong>공용 장면</strong>: 홈에는 위험 9곳을 모은 작은 건설 현장을 고정 시드로 보여 줍니다. 먼저 보이는 그림도 이 3D 장면을 캡처해 만들어, 3D로 바뀔 때 핀의 위치가 어긋나지 않습니다.</li>
+          <li><strong>부품 제작</strong>: 건물, 설비, 차량, 중장비는 코드로 그립니다. 로봇팔과 타워크레인처럼 움직이는 부품과 도구는 Blender로, 작업자는 공개 인체 모형에 작업복을 입혀 만듭니다.</li>
+          <li><strong>렌더링 비용</strong>: 처음에는 저화질로 멈춘 장면을 보여 주고, 재생과 고화질은 사용자가 켭니다. 멈춘 동안에는 바뀐 것이 있을 때만 다시 그립니다.</li>
+          <li><strong>홈 미리 준비</strong>: 첫 화면을 다 띄운 뒤 브라우저가 한가할 때 3D를 준비합니다. 데이터 절약을 켠 기기에서는 3D 영역이 가까워졌을 때만 받습니다.</li>
         </ul>
       </article>
 
       <article class="topic-notes">
         <div>
           <span class="label">버린 대안</span>
-          <h3>홈 전용 장면과 조명 전환, 외부 제작 도구</h3>
+          <h3>홈 전용 장면과 조명 선택</h3>
           <p>
-            홈 3D는 Three.js 원시 도형에서 출발해 홈 전용 Blender 장면을 거쳤으나, 진단 장면과 통합하면서 전용 glb 파일과 장면 정의 스크립트를 모두 삭제했습니다. 조명 선택 기능도 주간·노을·야간 3종에서 2종으로 축소한 뒤 제거했으며, 현재는 업종과 전원 조건에 따라 실내외 구분과 조명이 결정됩니다. 노코드 3D 도구, 라이선스가 불명확하거나 웹 배포를 제한하는 생성·에셋 도구, 인증 없는 소켓으로 연결하는 커뮤니티 Blender 연동 방식은 채택하지 않았습니다.
+            홈 전용 Blender 장면과 조명 선택 기능을 없앴습니다. 조명은 업종과 전원 조건으로 정합니다. 라이선스가 분명하지 않거나 웹 배포를 제한하는 3D 도구와 자산도 쓰지 않았습니다.
           </p>
         </div>
         <div>
           <span class="label">문제 해결과 검증</span>
-          <h3>양자화 오프셋 보존과 전송 용량 절감</h3>
+          <h3>회전축 보존과 전송 용량</h3>
           <p>
-            gltf-transform 양자화 단계에서 메시의 위치와 크기 값이 덮어씌워지며 회전 기준축이 어긋나는 문제가 발생했습니다. 피벗 전용 빈 노드와 자식 메시로 계층을 분리하고, 복제 시 키트 원본을 Group으로 감싸 오프셋을 보존했습니다. 정적 자산으로 제공되는 glb 파일은 기본 압축이 적용되지 않으므로 별도의 Worker 경로를 통해 gzip으로 압축 전송합니다. 로컬 <code>gzip -6</code> 기준으로 진단 키트는 431KB에서 151KB로 65%, 작업자 모형은 475KB에서 409KB로 14% 감소했으며, 실제 엣지 환경의 압축률과는 차이가 있을 수 있습니다.
+            모델을 압축하면서 위치와 크기 값이 바뀌어 회전축이 어긋났습니다. 그래서 회전축용 빈 노드와 모형을 나누어 값을 지켰습니다. 정적 파일로는 압축되지 않던 glb는 Worker를 거쳐 gzip으로 보내, 진단 키트가 65%, 작업자 모형이 17% 줄었습니다.
           </p>
         </div>
       </article>
@@ -818,7 +828,7 @@ const toc = [
         loading="lazy"
       />
       <figcaption>
-        <strong>홈 3D 위험 지도</strong> — 현장 진단과 동일한 장면 모듈로 구성한 소규모 건설 현장입니다. 위험 유형 9종의 핀을 누르면 카메라가 해당 구역으로 이동하며, 재생·고화질 전환 및 확대·축소·회전 버튼을 제공합니다. 3D 자산을 불러오기 전이나 WebGL을 지원하지 않는 환경에서는 같은 장면을 미리 렌더링한 이미지를 표시합니다.
+        <strong>홈 3D 위험 지도</strong> — 현장 진단과 같은 장면 모듈로 만든 작은 건설 현장입니다. 핀을 누르면 카메라가 그 구역으로 이동합니다. 3D를 받기 전이나 WebGL이 없는 환경에서는 같은 장면의 그림을 보여 주며, 배치 규칙을 바꾸기 전인 12월 24일에 촬영했습니다.
       </figcaption>
     </figure>
 
@@ -826,10 +836,11 @@ const toc = [
       <summary>구현 디테일 보기 — AO 정점 색 베이크 · glb 전송 경로 · 작업자 동작</summary>
       <div class="drawer-body">
         <ul>
-          <li><strong>빌드 스크립트 규모</strong>: Blender 스크립트 7개(2,132줄)가 작업자 모형, 진단 키트, 재질 이미지를 생성합니다. 재빌드하려면 로컬 Blender와 저장소에 포함되지 않은 CC0 자산(인체 모형, 라바콘)이 필요합니다.</li>
-          <li><strong>캐시 정책</strong>: <code>/s/*.glb</code> 경로는 빌드 ID 쿼리와 함께 1년 immutable로 캐시하며, 개발 서버에서는 <code>/scene/*.glb</code>를 직접 조회합니다. 정적 장면 파일 경로에는 1일 및 stale-while-revalidate 정책을 적용했습니다.</li>
-          <li><strong>대체 경로</strong>: 키트 파일을 내려받지 못한 경우 코드 기반 부품만으로 현장을 구성합니다. WebGL을 사용할 수 없는 환경에서는 홈이 미리 렌더링한 이미지를 유지하고, 진단 화면은 안내 문구를 표시하되 견적 계산은 정상적으로 수행합니다.</li>
-          <li><strong>작업자 동작</strong>: 보행 애니메이션은 발자국 기준으로 계산해 디딘 발이 바닥에서 미끄러지지 않도록 처리하며, 동작 전환 시에는 0.45초 동안 보간합니다. 모든 작업자는 하나의 스킨 메시로 묶어 렌더링합니다.</li>
+          <li><strong>빌드 스크립트</strong>: Blender 스크립트 6개(2,064줄)가 작업자 모형, 진단 키트, 재질 그림을 만듭니다. 음영(AO)은 텍스처 대신 정점 색으로 굽습니다. 다시 만들려면 로컬 Blender와 저장소에 없는 CC0 자산이 필요합니다.</li>
+          <li><strong>전송 용량</strong>: 로컬 <code>gzip -6</code>으로 진단 키트는 431KB에서 151KB, 작업자 모형은 556KB에서 460KB가 되었습니다. 실제 엣지의 압축률과는 다를 수 있습니다.</li>
+          <li><strong>캐시</strong>: <code>/s/*.glb</code>는 빌드 ID를 붙여 1년 동안 보관하고, 개발 서버에서는 <code>/scene/*.glb</code>를 직접 읽습니다.</li>
+          <li><strong>대체 경로</strong>: 키트를 받지 못하면 코드로 그린 부품만으로 현장을 만듭니다. WebGL이 없으면 홈은 그림을, 진단 화면은 안내 문구를 보여 주고 견적은 그대로 계산합니다.</li>
+          <li><strong>작업자 동작</strong>: 걷는 동작은 발자국을 기준으로 계산해 디딘 발이 미끄러지지 않게 하고, 동작이 바뀔 때는 두 자세를 이어 줍니다.</li>
         </ul>
       </div>
       <div class="drawer-code">
@@ -842,7 +853,7 @@ const toc = [
   </section>
 
   <section id="case-05">
-    <h2>제품 원본 단일화와 분류 체계의 역방향 공급</h2>
+    <h2>제품 원본 단일화와 분류 체계 공급</h2>
 
     <figure class="arch-figure" aria-labelledby="syncFlowTitle">
       <div class="arch-diagram">
@@ -901,7 +912,7 @@ const toc = [
         </div>
       </div>
       <figcaption>
-        <strong>제품 동기화 흐름</strong> — 데이터 흐름은 사내 제품 앱에서 자사몰로 향하는 단방향으로 고정했습니다. 동기화는 <a href="/projects/work-automation">사내 업무 자동화 플랫폼</a>의 Worker가 수행하며, 동일한 공개 규칙 게이트 파일을 제품 앱 저장 시점과 Worker 반영 시점 양쪽에서 실행합니다.
+        <strong>제품 동기화 흐름</strong> — 제품 정보는 사내 제품 앱에서 자사몰로만 갑니다. 동기화는 <a href="/projects/work-automation">사내 업무 자동화 플랫폼</a>의 Worker가 맡고, 같은 공개 규칙을 제품 앱이 저장할 때와 Worker가 반영할 때 두 번 검사합니다.
       </figcaption>
     </figure>
 
@@ -909,28 +920,28 @@ const toc = [
       <article class="topic-main">
                   <h3>제품 정보와 분류 체계의 원본 분리</h3>
         <p>
-          초기에는 기존 쇼핑몰 이관 시드가 D1 제품의 원본 역할을 했으며 자사몰 내부 관리자 화면에서 데이터를 수정했습니다. 그러나 사내에서는 이미 스프레드시트 기반 제품 제원표를 운영하고 있어 원본이 이원화되었고, 제원표에는 원가 등 내부 민감 정보가 혼재되어 있었습니다. 반대로 분류·위험 유형·설치 방식은 자사몰 필터·3D·진단 규칙·카탈로그 코드가 직접 참조하므로 양쪽 선택지가 불일치하면 동기화가 깨지는 문제가 있었습니다.
+          처음에는 자사몰의 관리 화면에서 제품을 고쳤습니다. 하지만 회사는 이미 스프레드시트 제원표를 쓰고 있어 원본이 두 곳이 되었고, 제원표에는 원가 같은 내부 정보도 있었습니다. 그래서 제품 원본은 사내 제품 앱으로, 화면과 진단이 직접 쓰는 분류의 원본은 자사몰로 정했습니다.
         </p>
         <ul class="bullets">
-          <li><strong>제품 원본 단일화</strong>: 제품 데이터의 단일 진실 공급원(SSOT)을 사내 제품 앱으로 확정하고, 동기화 Worker가 외부 호출 없는 순수 함수로 변경 계획을 산출해 D1과 R2에 반영합니다. 제품 사진뿐만 아니라 상세 설명 내 이미지도 동일한 흐름으로 이전합니다. 원가·대리점가·비고 등 내부 전용 열은 조회 단계에서부터 제외해 외부 유출 경로를 차단했습니다.</li>
-          <li><strong>주소 안정성</strong>: 제품명이 변경되어도 기존 제품 URL과 식별 번호를 유지하며, 추천 제품으로 지정된 항목이 비공개로 전환되면 동일 조건을 충족하는 다른 제품으로 자동 대체합니다.</li>
-          <li><strong>분류 역방향 공급</strong>: 분류·위험 유형·설치 방식의 원본은 자사몰에 두고 <code>/taxonomy.json</code> 엔드포인트로 제공합니다. 제품 앱은 빌드 시점에 이 데이터를 수신해 선택지로 고정하며, 수신에 실패하거나 값이 비어 있으면 빌드를 중단합니다. 공개된 제품이 없는 분류는 자사몰 목록에서 자동으로 숨깁니다.</li>
+          <li><strong>제품 원본</strong>: 동기화 Worker가 바뀐 내용을 계산해 제품 정보와 사진을 반영합니다. 원가, 대리점가, 비고는 읽는 단계에서부터 뺍니다.</li>
+          <li><strong>주소 유지</strong>: 제품명이 바뀌어도 주소와 번호는 그대로입니다. 추천으로 정한 제품이 비공개로 바뀌면 조건이 맞는 다른 제품으로 채웁니다.</li>
+          <li><strong>분류 공급</strong>: 제품 앱은 빌드할 때 자사몰의 분류를 받아 선택지로 씁니다. 받지 못하거나 비어 있으면 빌드를 멈춥니다.</li>
         </ul>
       </article>
 
       <article class="topic-notes">
         <div>
           <span class="label">버린 대안</span>
-          <h3>자사몰 관리자 화면과 제품 앱 개별 분류 체계</h3>
+          <h3>자사몰 관리 화면과 별도 분류 이름</h3>
           <p>
-            자사몰 내부의 관리자 화면과 접근 제어 로그인 기능을 제거했습니다(18개 파일, −431줄). 문의는 메일·채팅과 사내 문의보드로 수신하고 제품 정보는 사내 제품 앱에서만 수정하도록 일원화했으며, 제품 앱이 독자적으로 유지하던 분류 명칭 역시 자사몰 기준으로 통일했습니다.
+            자사몰의 관리 화면과 로그인을 없애고 제품은 사내 제품 앱에서만 고치게 했습니다. 제품 앱이 따로 쓰던 분류 이름도 자사몰 기준으로 맞추었습니다.
           </p>
         </div>
         <div>
           <span class="label">검증과 감수한 점</span>
-          <h3>동기화 규칙 테스트 24건과 반영 지연</h3>
+          <h3>동기화 테스트 26건과 반영 지연</h3>
           <p>
-            사내 업무 자동화 플랫폼 저장소의 동기화 테스트 24건으로 내부 필드 비노출, 가격 비공개 시 금액 및 옵션 추가금 비노출, 대량 숨김 시 중단, 이미지 변경 시에만 업로드, 분류 명칭 매핑, 미정의 분류 감지 시 중단 등을 검증합니다. 이 구조에서는 D1 데이터를 직접 수정하더라도 다음 동기화 시 덮어쓰이며, HTML 엣지 캐시로 인해 제품 변경 사항이 사용자 화면에 반영되기까지 최대 약 10분이 소요될 수 있습니다.
+            동기화 테스트 26건으로 내부 정보와 비공개 가격이 나가지 않는지, 많은 제품이 한꺼번에 비공개로 바뀌면 멈추는지 확인합니다. D1을 직접 고치면 다음 동기화 때 덮어씁니다. 제품을 고친 뒤 화면에 보이기까지는 동기화와 캐시를 합쳐 최대 약 11분이 걸립니다.
           </p>
         </div>
       </article>
@@ -940,10 +951,10 @@ const toc = [
       <summary>구현 디테일 보기 — 동기화 주기 흐름 · 분류 내보내기</summary>
       <div class="drawer-body">
         <ul>
-          <li><strong>동기화 코드 규모</strong>: 사내 업무 자동화 플랫폼 저장소의 제품 모듈 9개 파일(1,006줄)로 구성되며, 제품 목록 엑셀 내보내기, 상세 이미지 처리, 임시 카탈로그 기능을 포함합니다.</li>
-          <li><strong>오류 알림</strong>: 필수 열 누락, 제원 탭 공백, 미정의 분류, 대량 숨김 등의 중단 사유가 발생하면 담당자에게 통지하되, 동일 오류에 대해서는 6시간 동안 중복 알림을 억제합니다.</li>
-          <li><strong>공개 규칙 게이트</strong>: 내부 식별 정보가 공개 화면에 노출되지 않도록 차단하는 검증 규칙을 단일 파일로 통합하고, 제품 앱 저장 시점과 Worker 반영 시점 모두에서 동일 파일을 실행합니다.</li>
-          <li><strong>검색 재제출</strong>: 제품 데이터만 변경되는 경우에는 배포 파이프라인이 실행되지 않으므로 IndexNow 재제출은 수동 명령으로 수행합니다.</li>
+          <li><strong>코드 규모</strong>: 사내 업무 자동화 플랫폼의 제품 모듈은 11개 파일 1,118줄이며, 상세 이미지 처리와 임시 카탈로그를 포함합니다. 관리 화면을 없앨 때는 18개 파일에서 431줄이 줄었습니다.</li>
+          <li><strong>오류 알림</strong>: 필수 열이 없거나 제원이 비거나 모르는 분류가 있으면 반영을 멈추고 담당자에게 알립니다. 같은 오류는 6시간 동안 다시 알리지 않습니다.</li>
+          <li><strong>공개 규칙</strong>: 내부 식별 정보를 막는 규칙을 파일 하나에 모아 제품 앱과 Worker가 함께 씁니다.</li>
+          <li><strong>검색 재제출</strong>: 제품 정보만 바뀌면 배포가 실행되지 않으므로 IndexNow 제출은 수동으로 합니다.</li>
         </ul>
       </div>
       <div class="drawer-code">
@@ -956,47 +967,48 @@ const toc = [
   </section>
 
   <section id="case-06">
-    <h2>고정 크기 A4 카탈로그의 실측 기반 레이아웃 맞춤</h2>
+    <h2>넘침을 재서 맞추는 A4 카탈로그</h2>
 
     <div class="topic">
       <article class="topic-main">
-                  <h3>실측 기반 축소 및 순차 요소 제거</h3>
+                  <h3>축소와 순서대로 빼기</h3>
         <p>
-          제품별 제원 행 수와 요약 텍스트 길이 편차가 커 고정된 A4 가로 단면에 배치할 경우 영역이 넘치거나 글자 크기가 과도하게 축소되는 문제가 발생합니다. 카탈로그 정적 파일을 별도로 저장하지 않고 열람 시점마다 동일한 D1 데이터로 동적 렌더링하는 방식을 채택했습니다.
+          제품마다 제원의 개수와 설명 길이가 달라, 크기가 정해진 A4 한 장에 넣으면 칸이 넘칩니다. 그래서 브라우저가 실제로 넘치는지 재면서 글자를 줄이고, 그래도 넘치면 덜 중요한 내용부터 뺍니다. 파일은 저장하지 않고 열 때마다 제품 정보로 새로 그립니다.
         </p>
         <ul class="bullets">
-          <li><strong>서버 렌더링</strong>: 제원 항목에서 수치와 단위 조합을 최대 4개 추출해 핵심 수치 카드로 구성하고, 요약의 첫 문장을 표제로 배치하며 위험 설명·적용 업종·상세 페이지 QR 코드를 함께 렌더링합니다.</li>
-          <li><strong>브라우저 레이아웃 맞춤</strong>: 웹 글꼴과 이미지 로드가 완료된 뒤 실제 오버플로를 측정해 ① 각 요소를 지정 하한(약 12px)까지 축소하고, ② 사양표가 여전히 넘치면 위험 설명 카드 → 요약 둘째 문장 이하 → 적용 현장 순으로 부가 요소를 하나씩 제외하며 재계산하고, ③ 모든 제외 이후에도 넘치는 경우에만 하한 아래(8px)까지 추가 축소합니다.</li>
-          <li><strong>내보내기</strong>: PNG 이미지는 html-to-image의 3배 해상도로, PDF 문서는 jsPDF를 사용해 브라우저에서 직접 생성합니다. 이 PDF는 화면을 이미지로 변환해 담은 형태이므로, 텍스트 수정이 필요한 담당자를 위해 브라우저 인쇄 기능으로 텍스트를 그대로 유지하는 편집용 PDF를 별도로 제공합니다.</li>
-          <li><strong>공개 전 카탈로그</strong>: 홈페이지에 아직 게시하지 않은 제품도 직원이 카탈로그로 출력할 수 있습니다. 사내 제품 앱이 동일한 공개 규칙을 적용한 데이터를 60분간 유효한 접근 키와 함께 D1에 저장하면, 자사몰은 해당 키가 있을 때만 카탈로그를 렌더링합니다. 이 데이터는 제품 목록과 검색 결과에는 노출되지 않습니다.</li>
+          <li><strong>카탈로그와 사양표</strong>: 같은 제품으로 주요 기능을 앞세운 카탈로그와 제원 위주의 사양표를 만듭니다. 두 장 모두 제품 상세로 가는 QR을 넣습니다.</li>
+          <li><strong>맞춤 순서</strong>: 글자와 기능 사진을 정한 크기까지 줄이고, 위험 설명, 요약의 뒷문장, 적용 현장, 덜 중요한 제원, 기능 사진 순서로 뺍니다. 모두 빼도 넘칠 때만 사양표 글자를 더 줄입니다.</li>
+          <li><strong>내보내기</strong>: PNG와 PDF는 브라우저에서 만듭니다. 이 PDF는 그림이므로, 글자를 고쳐야 하는 담당자는 브라우저 인쇄로 편집용 PDF를 저장합니다.</li>
+          <li><strong>공개 전 카탈로그</strong>: 아직 올리지 않은 제품도 직원이 카탈로그로 뽑을 수 있습니다. 60분 동안만 쓸 수 있는 주소로 열리고, 제품 목록과 검색에는 나오지 않습니다.</li>
         </ul>
       </article>
 
       <article class="topic-notes">
         <div>
           <span class="label">버린 대안</span>
-          <h3>행 수 기준 고정 규칙과 카탈로그 전용 색상</h3>
+          <h3>행 수로 정한 규칙</h3>
           <p>
-            "제원이 10줄을 넘으면 위험 설명 카드를 뺀다"는 고정 분기 규칙은 텍스트 길이가 짧은 제품에서는 정보를 불필요하게 삭제하고, 길이가 긴 제품에서는 여전히 오버플로를 막지 못했습니다. 이에 실제 렌더링 영역의 넘침을 측정해 정해진 우선순위로 요소를 제거하는 방식으로 대체했으며, 카탈로그 전용 색상 값 역시 사이트 공통 원시 팔레트로 통합했습니다.
+            처음에는 제원이 10줄을 넘으면 위험 설명을 뺐습니다. 하지만 글이 짧으면 자리가 남는데도 빠졌고, 글이 길면 10줄이 안 되어도 넘쳤습니다. 그래서 줄 수로 정하지 않고 실제 넘침을 재도록 바꾸었습니다.
           </p>
         </div>
         <div>
           <span class="label">검증</span>
-          <h3>수동 검증과 수치 의미 보존 규칙</h3>
+          <h3>수동 확인과 숫자의 뜻</h3>
           <p>
-            카탈로그 자동 맞춤 로직에는 자동 테스트를 두지 않았으며 주요 제품군을 대상으로 수동 검증을 수행했습니다. 범위(~)나 치수(가로×세로)처럼 단일 수치로 축약할 경우 의미가 왜곡되는 값은 핵심 수치 카드 추출 대상에서 제외하는 규칙을 코드에 반영했습니다.
+            A4 맞춤에는 자동 테스트가 없고 주요 제품을 눈으로 확인했습니다. 사양표는 제원에서 큰 숫자를 뽑아 보여 주는데, 범위나 가로세로 치수처럼 숫자 하나로 줄이면 뜻이 달라지는 값은 뽑지 않습니다.
           </p>
         </div>
       </article>
     </div>
 
     <details class="drawer">
-      <summary>구현 디테일 보기 — 축소 및 순차 요소 제거 구현</summary>
+      <summary>구현 디테일 보기 — 글자 축소와 제거 순서</summary>
       <div class="drawer-body">
         <ul>
-          <li><strong>표시 속성</strong>: <code>data-fit</code>은 글자 크기 하한, <code>data-fit-var</code>는 사양표 크기 변수의 하한, <code>data-drop</code>은 제거 우선순위를 지정합니다. 그룹 내 하위 항목이 모두 제외되면 해당 그룹의 제목도 함께 숨깁니다.</li>
-          <li><strong>단위 정책</strong>: 색상은 사이트 공통 원시 팔레트를 참조하되, A4 고정 규격 출력 화면이므로 글자 크기 단위만 px를 사용합니다. 해당 스타일 파일은 디자인 린트의 허용 목록에 명시적으로 등록했습니다.</li>
-          <li><strong>검색 노출 제어</strong>: 카탈로그 화면에는 noindex 지시어를 적용해 검색엔진 색인 대상에서 제외했습니다.</li>
+          <li><strong>표시 속성</strong>: 글꼴과 이미지를 다 불러온 뒤에 잽니다. <code>data-fit</code>은 글자 크기 하한, <code>data-fit-var</code>는 사양표 글자의 하한(12px), <code>data-fit-photo</code>는 기능 사진의 하한, <code>data-drop</code>은 빼는 순서입니다. 묶음 안의 항목이 모두 빠지면 제목도 숨기고, 마지막에는 사양표를 8px까지 줄입니다.</li>
+          <li><strong>내보내기 도구</strong>: PNG는 html-to-image로 3배 해상도, PDF는 jsPDF로 만듭니다.</li>
+          <li><strong>단위</strong>: 색은 사이트와 같은 팔레트를 쓰고, 크기가 정해진 인쇄물이라 글자 크기만 px로 적습니다. 이 스타일 파일은 린트의 예외 목록에 있습니다.</li>
+          <li><strong>검색 제외</strong>: 카탈로그 화면에는 noindex를 적용합니다.</li>
         </ul>
       </div>
       <div class="drawer-code">
@@ -1006,34 +1018,34 @@ const toc = [
   </section>
 
   <section id="case-07">
-    <h2>디자인 토큰과 린트 기반 배포 검증 체계</h2>
+    <h2>디자인 토큰과 배포 전 린트</h2>
 
     <div class="topic">
       <article class="topic-main">
-                  <h3>2계층 토큰 체계, 기본값 비활성화, 줄 단위 린트</h3>
+                  <h3>토큰, 기본값 끄기, 린트</h3>
         <p>
-          단기간에 디자인 시안을 여러 차례 수정하는 과정에서 페이지마다 임의의 색상·글자 크기·모서리 반경이 누적되었고, 3D 화면·입력 폼·카탈로그의 색상 체계도 서로 분리되었습니다. 토큰에 정의되지 않은 값이 코드에 유입되는 경로를 스타일 설정과 정적 린트 양쪽에서 동시에 차단했습니다.
+          짧은 기간에 디자인을 여러 번 고치면서 페이지마다 색과 글자 크기가 달라졌습니다. 그래서 쓸 수 있는 값을 토큰으로 정하고, 토큰에 없는 값은 스타일 설정과 린트에서 모두 막았습니다.
         </p>
         <ul class="bullets">
-          <li><strong>2계층 토큰</strong>: 원시 팔레트 파일을 hex 색상 값을 선언하는 유일한 위치로 한정하고, 그 상위 계층에 시맨틱(semantic) 토큰을 배치했습니다. <code>data-tone</code> 속성 기반 캐스케이드를 통해 어두운 배경 섹션 내부의 컴포넌트가 별도 prop 전달 없이 색상을 자동 전환합니다.</li>
-          <li><strong>기본값 비활성화</strong>: Tailwind의 기본 색상·글자 크기·모서리 반경·그림자 스케일을 <code>initial</code>로 비활성화해 토큰 외부의 유틸리티 클래스가 스타일로 생성되지 않도록 강제했습니다.</li>
-          <li><strong>린트 규칙 12종</strong>: 원시 hex·rgba 값, 정의된 스케일 외 글자 크기, CSS 리터럴 font-size, 버튼 크기 덮어쓰기, 미정의 모서리·그림자, 기본 색상, 폐기된 토큰의 재유입을 줄 단위로 검출합니다. 이후 카드 배열과 묶음 버튼을 공통 컴포넌트 없이 직접 구현하는 코드를 차단하는 규칙 2종과, 신규 컴포넌트가 사용 안내 문서에 누락되지 않았는지 대조하는 규칙 1종을 추가했습니다. 3D 재질과 좌표 표기용 색상은 검사 대상에서 제외했습니다.</li>
+          <li><strong>2단계 토큰</strong>: 색상 값은 팔레트 파일에만 적고, 화면에서는 쓰임새로 이름 붙인 토큰을 씁니다. 어두운 구역 안의 부품은 자동으로 색이 바뀝니다.</li>
+          <li><strong>기본값 끄기</strong>: Tailwind의 기본 색, 글자 크기, 모서리, 그림자를 꺼서 토큰에 없는 클래스는 스타일이 생기지 않습니다.</li>
+          <li><strong>린트 규칙 12종</strong>: 직접 적은 색과 글자 크기, 없어진 토큰을 찾습니다. 공통 부품이 있는데 새로 만든 코드와 안내서에 빠진 부품도 찾습니다.</li>
         </ul>
       </article>
 
       <article class="topic-notes">
         <div>
           <span class="label">버린 대안</span>
-          <h3>참고 사이트 기반 디자인 문서와 버튼 형태 변경 이력</h3>
+          <h3>참고 사이트를 따라 만든 디자인 문서</h3>
           <p>
-            참고 사이트 기반 디자인 문서와 모노스페이스 eyebrow 스타일에서 시작해 시맨틱 토큰·공통 UI 컴포넌트·린트 도입, 알약형 버튼, 미세 라운드 사각 버튼을 거쳐 최종적으로 단일 토큰 세트 정리·기본값 비활성화·대화면 rem 배율 적용, 3D 부품·폼·카탈로그 색상 통합 순으로 체계를 수렴했습니다. 폐기된 구버전 토큰 명칭은 전용 린트 규칙으로 재유입을 차단했습니다.
+            처음에는 참고 사이트를 바탕으로 디자인 문서를 만들었습니다. 이후 버튼 모양과 토큰을 여러 번 바꾸었고, 마지막에는 토큰을 한 벌로 줄여 3D 화면, 입력 폼, 카탈로그까지 같은 색을 쓰게 했습니다. 없어진 토큰 이름은 린트가 다시 쓰지 못하게 막습니다.
           </p>
         </div>
         <div>
           <span class="label">검증</span>
-          <h3>CI 첫 단계 배치와 수동 배포 선행 조건</h3>
+          <h3>CI와 수동 배포의 첫 단계</h3>
           <p>
-            디자인 린트는 CI의 첫 번째 검사 단계이며, 수동 배포 명령 역시 린트를 통과해야 빌드로 넘어갑니다. 최신 소스 기준으로 대상 97개 파일이 모두 통과했습니다. 예외는 파일·규칙 단위의 허용 목록과 인라인 주석으로만 허용해 모든 예외 지점이 코드에 명시적으로 남도록 관리합니다.
+            디자인 린트를 통과해야 CI와 수동 배포가 다음 단계로 넘어갑니다. 12월 30일 소스에서 113개 파일이 모두 통과했습니다. 예외는 허용 목록이나 줄 단위 주석으로만 둘 수 있습니다.
           </p>
         </div>
       </article>
@@ -1043,8 +1055,8 @@ const toc = [
       <summary>구현 디테일 보기 — 린트 규칙 · 허용 목록 · 배포 명령</summary>
       <div class="drawer-body">
         <ul>
-          <li><strong>스타일 규모</strong>: 스타일 파일 4개 총 1,315줄(원시 팔레트 42줄, 전역 500줄, 컨트롤 651줄, 카탈로그 122줄)이며, 컴포넌트는 총 51개(공통 UI 컴포넌트 18개 포함)입니다.</li>
-          <li><strong>예외 처리</strong>: 파일·규칙 단위의 허용 목록과 줄 단위 주석 <code>lint-design-ignore</code> 외의 우회 수단은 허용하지 않습니다.</li>
+          <li><strong>스타일 규모</strong>: 스타일 파일 5개 1,414줄(팔레트 44줄, 전역 500줄, 컨트롤 706줄, 카탈로그 161줄, 글꼴 3줄)이고, 부품은 64개(공통 UI 20개 포함)입니다.</li>
+          <li><strong>예외 처리</strong>: 파일·규칙 단위의 허용 목록과 줄 단위 주석 <code>lint-design-ignore</code>만 씁니다. 3D 재질과 좌표에 쓰는 색은 검사하지 않습니다.</li>
         </ul>
       </div>
       <div class="drawer-code">
@@ -1054,21 +1066,21 @@ const toc = [
   </section>
 
   <section id="case-08">
-    <h2>운영 전환, 빌드 ID 기반 캐시 키, 주소와 링크 관리</h2>
+    <h2>운영 전환, 캐시, 주소 관리</h2>
 
     <div class="topic">
       <article class="topic-main">
-                  <h3>무중단 전환과 배포 연동 엣지 캐시 갱신</h3>
+                  <h3>도메인 전환과 엣지 캐시</h3>
         <p>
-          운영 중인 기존 쇼핑몰 도메인을 사내 메일 설정에 영향 없이 이전하고 장애 발생 시 수 분 내에 원복할 수 있어야 했으며, 기존 상품 및 게시판 URL로 유입되는 외부 링크도 유지해야 했습니다. 전환 이후에는 SSR 페이지의 D1 조회 부하를 줄이기 위해 엣지 캐시를 적용하되, 신규 배포 직후 구버전 HTML이 제공되지 않도록 캐시 무효화 구조를 설계했습니다.
+          쓰고 있던 쇼핑몰의 도메인을 옮기면서 회사 메일과 예전 상품 주소는 그대로 두어야 했습니다. 전환한 뒤에는 데이터베이스 조회를 줄이려고 HTML을 엣지에 캐시했습니다. 이때 새로 배포하면 예전 화면이 남지 않도록 캐시 키를 설계했습니다.
         </p>
         <ul class="bullets">
-          <li><strong>2단계 전환</strong>: 네임서버 이전과 Worker 커스텀 도메인 연결을 두 단계로 분리하고 단계별 롤백 절차를 런북에 명문화했습니다. 기존 쇼핑몰 계정은 비상 롤백 용도로 유지했으며, 전환 후 HSTS를 활성화함에 따라 롤백 대상 역시 HTTPS 응답을 지원해야 한다는 제약을 기록했습니다.</li>
-          <li><strong>기존 주소 301 리다이렉트</strong>: 구 상품 번호는 D1의 이전 상품 번호 열을 조회해 신규 경로로 연결하고, 게시판·분류·정적 페이지는 매핑 테이블로 처리하며, 주문 및 회원 경로는 견적 문의 화면으로 리다이렉트합니다. 해당 규칙은 미들웨어에서 별도 모듈로 분리했습니다.</li>
-          <li><strong>주소 단일화</strong>: 메뉴와 문의 창구를 개편하면서 각 화면에 분산되어 있던 고정 주소를 정리했습니다. 고정 화면 주소 18개를 단일 파일에 모으고, 다른 위치에 주소를 직접 기재하거나 목록과 실제 화면이 일치하지 않으면 주소 린트가 배포를 차단하도록 구성했습니다.</li>
-          <li><strong>빌드 ID 캐시 키</strong>: 미들웨어가 API와 견적 문의 화면을 제외한 GET 요청을 엣지 캐시에서 조회하되, 원본 URL에 빌드 ID를 결합한 키를 사용합니다. 신규 배포 시 키가 즉시 변경되어 새 HTML이 제공되며, <code>s-maxage</code> 헤더가 포함된 200 응답만 캐시에 저장합니다.</li>
-          <li><strong>공개 사실 단일화</strong>: 회사 공개 정보와 FAQ 데이터를 단일 소스로 통합해 <code>/llms.txt</code>, 회사소개 FAQ, JSON-LD가 공통 참조하도록 구성했습니다. 모든 페이지의 <code>@graph</code>에 Organization과 WebSite 노드를 포함하고, 제품의 Product/Offer 스키마는 가격이 공개된 항목에만 출력합니다.</li>
-          <li><strong>방문 통계</strong>: 외부 분석 도구 대신 D1에 일 단위로 방문·화면 조회·진단 단계·문의 접수 횟수만 집계합니다. IP나 방문자 식별 정보는 저장하지 않으며, 5초 이상 체류하거나 화면을 조작한 방문만 집계 대상에 포함합니다. 봇, 추적 거부 설정 브라우저, 직원 브라우저는 제외하며 서버는 실제 존재하는 화면의 기록만 수용합니다. 방문자를 식별하지 않으므로 재방문 여부나 개인별 이동 경로는 파악할 수 없습니다.</li>
+          <li><strong>2단계 전환</strong>: 네임서버 이전과 Worker 도메인 연결을 나누고 단계마다 되돌리는 방법을 문서에 적었습니다. 기존 쇼핑몰 계정도 되돌릴 때를 위해 남겨 두었습니다.</li>
+          <li><strong>예전 주소 연결</strong>: 상품, 게시판, 분류의 예전 주소를 새 주소로 301 이동시킵니다. 없어진 주문과 회원 주소는 견적 문의로 보냅니다.</li>
+          <li><strong>주소 목록</strong>: 고정 화면 주소 18개를 파일 하나에 모았습니다. 다른 곳에 주소를 직접 적거나 목록과 화면이 맞지 않으면 린트가 배포를 막습니다.</li>
+          <li><strong>빌드 ID 캐시 키</strong>: 주소에 빌드 ID를 붙인 키로 캐시를 찾습니다. 배포하면 키가 바뀌므로 캐시를 비우지 않아도 새 화면이 나갑니다.</li>
+          <li><strong>회사 정보</strong>: 회사 정보와 FAQ를 한곳에 두고 화면, 구조화 데이터, <code>/llms.txt</code>가 함께 씁니다.</li>
+          <li><strong>방문 통계</strong>: 하루 단위 횟수만 D1에 더하고 IP나 방문자 정보는 저장하지 않습니다. 그래서 재방문이나 개인별 이동 경로는 알 수 없습니다.</li>
         </ul>
       </article>
 
@@ -1077,14 +1089,14 @@ const toc = [
           <span class="label">버린 대안</span>
           <h3>요청 URL 단독 캐시 키</h3>
           <p>
-            초기 캐시 구현은 요청 객체 자체를 키로 사용해, 배포 직후에도 <code>s-maxage</code> 만료 전까지 구버전 HTML이 신규 정적 자산 해시와 불일치한 상태로 응답될 수 있었습니다. 같은 날 빌드 ID를 포함한 키 구조로 교체했으며, 캐시 적중 응답에 보안 헤더를 중복 복사하던 로직도 단일 지점에서 한 번만 설정하도록 정비했습니다.
+            처음에는 요청 주소만 캐시 키로 썼습니다. 그러면 배포한 뒤에도 캐시가 끝날 때까지 예전 HTML이 나가고, 새로 바뀐 스크립트 파일과 맞지 않을 수 있었습니다. 그래서 같은 날 빌드 ID를 넣은 키로 바꾸었습니다.
           </p>
         </div>
         <div>
           <span class="label">검증과 감수한 점</span>
-          <h3>링크 테스트와 배포 직후 복구</h3>
+          <h3>링크 테스트와 배포 직후의 화면</h3>
           <p>
-            운영 전환은 런북 체크리스트(테스트 견적 1건 접수·수신 확인 후 삭제, 기존 상품 URL 301 동작 확인, 기본 도메인 noindex 미포함 확인)로 검증했습니다. 이후 링크 테스트가 빌드 결과물을 임시 D1과 함께 기동한 뒤 홈·주소 목록·사이트맵에서 출발해 연결된 링크를 끝까지 순회합니다. 최신 소스 기준으로 화면 261개와 기존 주소 36개가 모두 통과했습니다. 배포 직후 이미 열려 있던 화면이 이전 정적 파일을 불러오지 못하면 1분에 한 번으로 제한해 새로고침을 수행합니다. 배포 없이 갱신되는 제품 데이터에는 최대 10분의 반영 지연이 남아 있습니다.
+            링크 테스트는 빌드한 사이트를 띄우고 홈과 사이트맵에서 시작해 모든 링크를 따라갑니다. 12월 30일 CI 기록에서 화면 261개와 예전 주소 105개가 통과했습니다. 배포할 때 열려 있던 화면이 예전 파일을 찾지 못하면 자동으로 새로 고치며, 1분에 한 번으로 제한합니다.
           </p>
         </div>
       </article>
@@ -1094,9 +1106,12 @@ const toc = [
       <summary>구현 디테일 보기 — 캐시 키 · 보안 헤더 · 구조화 데이터</summary>
       <div class="drawer-body">
         <ul>
-          <li><strong>캐시 계층</strong>: 해시가 부여된 정적 자산은 1년 immutable, 3D 장면 파일은 1일 + stale-while-revalidate, 이미지 자산은 7일 + stale-while-revalidate로 설정했습니다. 개발 서버에서도 캐시로 인해 변경분이 가려질 수 있어 쿼리 파라미터로 우회합니다.</li>
-          <li><strong>미리보기 호스트 제어</strong>: Worker 기본 미리보기 호스트에는 <code>X-Robots-Tag: noindex</code> 헤더를 부여하고, 진단 파일 보기·카탈로그·404 화면 역시 검색 색인에서 제외했습니다.</li>
-          <li><strong>IndexNow 연동</strong>: main 브랜치 배포 완료 후 CI가 검증 키 파일의 실제 배포 여부를 최대 12회 확인한 뒤 사이트맵의 전체 URL을 제출합니다.</li>
+          <li><strong>캐시 대상</strong>: API와 견적 문의 화면을 뺀 GET 요청에서, <code>s-maxage</code>가 있는 200 응답만 저장합니다. 이름에 해시가 있는 정적 파일은 1년, 3D 장면의 그림 파일은 1일, 그 밖의 이미지는 7일 동안 보관합니다.</li>
+          <li><strong>전환 확인</strong>: 테스트 견적 접수, 예전 상품 주소의 301 이동, 기본 도메인의 검색 허용을 체크리스트로 확인했습니다. 전환 후 HSTS를 켰으므로 되돌릴 곳도 HTTPS를 지원해야 합니다.</li>
+          <li><strong>방문 통계 기준</strong>: 5초 이상 머물거나 화면을 조작한 방문만 세고, 봇, 추적 거부 브라우저, 직원 브라우저는 뺍니다. 네이버 검색어도 횟수로 세며, 전화번호나 이메일로 보이는 것은 버립니다.</li>
+          <li><strong>구조화 데이터</strong>: 모든 페이지에 회사와 사이트 정보를 넣고, 제품 가격은 공개한 제품에만 넣습니다.</li>
+          <li><strong>미리보기 주소</strong>: Worker의 기본 미리보기 주소에는 noindex 헤더를 붙이고, 진단 파일 보기와 카탈로그, 404 화면도 검색에서 뺍니다.</li>
+          <li><strong>IndexNow</strong>: main 배포가 끝나면 CI가 검증 키 파일을 최대 12회 확인한 뒤 사이트맵의 주소를 제출합니다.</li>
         </ul>
       </div>
       <div class="drawer-code">
@@ -1132,7 +1147,7 @@ const toc = [
           <div class="arch-node">
                           <div class="node-title">배치 · 추천 테스트</div>
             <ul class="node-list">
-              <li>6,484개 배치 불변식</li>
+              <li>6,724개 배치 불변식</li>
               <li>제품 66종 · 장비 자리 30곳</li>
               <li>조건 조합 288개</li>
             </ul>
@@ -1148,7 +1163,7 @@ const toc = [
             <ul class="node-list">
               <li>Cloudflare 어댑터 SSR</li>
               <li>링크 테스트(화면 261개)</li>
-              <li>방문 통계 테스트</li>
+              <li>방문 통계 · 보안 테스트</li>
             </ul>
           </div>
 
@@ -1168,22 +1183,22 @@ const toc = [
         </div>
       </div>
       <figcaption>
-        <strong>CI 파이프라인</strong> — 린트, 타입 검사, 배치·추천 테스트를 빌드 전에 실행하고, 링크와 방문 통계는 빌드 결과물을 실제 기동한 상태에서 테스트합니다. 어느 단계에서든 실패하면 배포를 중단합니다. D1 스키마 마이그레이션은 CI 배포 절차에 포함하지 않습니다.
+        <strong>CI 파이프라인</strong> — 린트, 타입 검사, 배치·추천 테스트는 빌드 전에, 링크·방문 통계·보안 테스트는 빌드한 사이트를 띄워 실행합니다. 하나라도 실패하면 배포하지 않습니다. D1 구조 변경은 CI가 하지 않습니다.
       </figcaption>
     </figure>
 
     <div class="cols is-three">
       <article>
-                  <h3>직접 실행 검증 항목</h3>
-        <p>최신 소스 사본에서 배치 검사 <strong>6,484개 · 실패 0</strong>, 추천 테스트 <strong>제품 66종 · 조합 288개 통과</strong>, 디자인 린트 <strong>97개 파일 통과</strong>, 타입 검사 오류 0건, 프로덕션 빌드, 링크 테스트, 방문 통계 테스트를 직접 실행해 확인했습니다. 사내 업무 자동화 플랫폼의 테스트 역시 제품 동기화 24건을 포함한 384건이 모두 통과했습니다.</p>
+                  <h3>직접 실행한 검사</h3>
+        <p>12월 30일 소스에서 배치 검사 <strong>6,724개</strong>, 추천 테스트 <strong>조합 288개</strong>, 디자인 린트 <strong>113개 파일</strong>, 주소 린트를 실행해 모두 통과했습니다. 사내 업무 자동화 플랫폼의 테스트도 동기화 26건을 포함해 646건이 통과했습니다.</p>
       </article>
       <article>
-                  <h3>직접 확인하지 못한 항목</h3>
-        <p>CI는 최근 실행 5건이 모두 성공한 상태까지 확인했습니다. 메일 발송, 채팅 알림, 문의보드 등록은 운영 환경에 기록을 남기므로 직접 실행하지 않고 코드와 테스트로만 점검했습니다. 3D 화면의 프레임 속도 또한 다양한 기기에서 실측하지 않았습니다.</p>
+                  <h3>기록으로 확인한 검사</h3>
+        <p>타입 검사, 빌드, 링크, 방문 통계, 보안 테스트는 CI 기록에서 통과를 확인했습니다. 메일, 채팅, 문의보드 등록은 운영에 기록이 남아 직접 실행하지 않았습니다. 여러 기기에서 3D의 프레임 속도를 재지도 않았습니다.</p>
       </article>
       <article>
-                  <h3>자동 테스트 미적용 영역</h3>
-        <p>견적 접수 API, 3D 화면의 렌더링 결과, A4 카탈로그 레이아웃 정렬에는 자동 테스트가 없습니다. 추천 테스트는 조합별 결과의 일관성을 검증할 뿐, 추천 품목과 금액이 실제 현장에 적절한지까지는 판정하지 않습니다.</p>
+                  <h3>자동 테스트가 없는 부분</h3>
+        <p>문의 메일 발송, 3D 화면의 모습, A4 카탈로그 맞춤에는 자동 테스트가 없습니다. 추천 테스트는 결과가 규칙에 맞는지만 확인하며, 추천한 장비와 금액이 실제 현장에 알맞은지는 판정하지 않습니다.</p>
       </article>
     </div>
   </section>
@@ -1193,60 +1208,59 @@ const toc = [
 
     <div class="cols">
       <article>
-                  <h3>결제 흐름 미구현</h3>
+                  <h3>결제 미구현</h3>
         <p>
-          결제 활성화 설정은 UI 배지 문구만 전환하며 실제 주문·결제 기능은 구현되어 있지 않습니다. 현재는 견적 목록 구성과 견적 문의 접수 흐름으로 운영하며, 온라인 결제는 PG 가맹 완료 이후의 후속 과제로 런북에 남겨 두었습니다.
+          결제 설정은 화면의 문구만 바꾸며 주문과 결제 기능은 없습니다. 고객은 제품을 견적 목록에 담아 문의합니다. 온라인 결제는 결제대행 가맹을 마친 뒤에 만들 예정입니다.
         </p>
       </article>
 
       <article>
-                  <h3>견적 외 문의의 관리 화면 부재와 캡처 이미지 비저장</h3>
+                  <h3>보드에 없는 문의와 저장하지 않는 캡처</h3>
         <p>
-          견적 문의는 사내 문의보드에서 진행 상태를 관리하지만, 지원금·협력·AS·노무법률 문의는 아직 보드에 연동되지 않아 메일과 채팅으로만 확인합니다. 3D 캡처 이미지는 서버에 저장하지 않으므로 메일이 유실되면 함께 소실되며, 진단 JSON으로 장면을 재생성할 수는 있으나 배치 규칙이 변경된 이후에는 접수 당시와 동일한 배치를 보장하지 않습니다.
+          지원금, AS, 노무·법률 문의는 문의보드에 올라가지 않아 메일과 채팅으로만 확인합니다. 3D 캡처는 서버에 저장하지 않으므로 메일을 잃어버리면 함께 없어집니다.
         </p>
       </article>
 
       <article>
-                  <h3>제한적인 자동 테스트 범위</h3>
+                  <h3>접수 API의 테스트 범위</h3>
         <p>
-          배치·추천·링크·방문 통계 테스트는 갖추어졌으나 고객 문의를 처리하는 접수 API에는 자동 테스트가 없습니다. 입력 검증, 메일·채팅 발송, 첨부 실패 시 재전송 로직이 회귀 테스트의 보호를 받지 못한다는 점이 가장 큰 검증 공백입니다.
+          보안 테스트가 봇 검사와 채팅 알림 위조를 확인합니다. 하지만 메일 발송과 첨부 실패 시 재전송은 자동으로 확인하지 못합니다.
         </p>
       </article>
 
       <article>
-                  <h3>과거 시드의 3D 배치 미보존</h3>
+                  <h3>예전 시드의 3D 배치</h3>
         <p>
-          12월 23일 배치 규칙 교체로 이전에 공유된 링크와 진단 JSON의 3D 배치가 달라졌습니다. 배치 규칙 버전을 기록에 남기지 않으므로 이전 배치를 재현할 방법이 없으며, 배치 변화를 감지할 시드별 스냅숏 회귀 테스트도 없습니다. 다만 조건과 금액, 품목은 기록에 남아 있어 영향을 받지 않습니다.
+          배치 규칙을 바꾸면 예전에 공유한 링크와 진단 파일의 3D 배치도 달라집니다. 규칙의 버전을 기록하지 않아 예전 배치를 되살릴 수 없고, 달라진 배치를 찾아 주는 테스트도 없습니다. 조건, 품목, 금액은 기록에 남아 영향을 받지 않습니다.
         </p>
       </article>
 
       <article>
-                  <h3>예시 견적의 추정 한계</h3>
+                  <h3>예시 견적의 정확도</h3>
         <p>
-          가격 비공개 제품은 장비군별 가격 범위를 적용해 산출하므로, 진단 결과는 확정 견적이 아닌 VAT 별도 "예시 견적"으로만 안내합니다.
+          가격을 공개하지 않은 제품은 장비군의 가격 범위로 계산합니다. 그래서 진단 결과는 확정 견적으로 쓰지 않고 부가세를 뺀 예시 견적으로 안내합니다.
         </p>
       </article>
 
       <article>
                   <h3>제품 변경 반영 지연</h3>
         <p>
-          1분 주기의 동기화 지연에 최대 10분의 HTML 엣지 캐시 만료 시간이 더해집니다. 또한 제품 정보만 변경되는 경우에는 배포가 실행되지 않으므로 검색엔진 재제출을 수동으로 수행해야 합니다.
+          동기화에 1분, HTML 캐시에 최대 10분이 걸립니다. 제품 정보만 바뀌면 배포가 실행되지 않아 검색엔진에도 수동으로 알려야 합니다.
         </p>
       </article>
 
       <article>
-                  <h3>수동 D1 마이그레이션과 저장소 간 스키마 결합</h3>
+                  <h3>수동 마이그레이션과 함께 쓰는 표</h3>
         <p>
-          배포 파이프라인이 D1 스키마를 자동 변경하지 않으므로 마이그레이션은 푸시 전에 원격 환경에 수동 적용해야 합니다. 사내 업무 자동화 플랫폼 역시 동일한 D1 테이블을 참조하므로 스키마 변경 시 두 저장소를 함께 수정해야 합니다.
+          데이터베이스 구조는 배포할 때 자동으로 바뀌지 않으므로 푸시하기 전에 직접 적용해야 합니다. 사내 업무 자동화 플랫폼도 같은 표를 쓰기 때문에 구조를 바꾸면 두 저장소를 함께 고쳐야 합니다.
         </p>
       </article>
 
       <article>
-                  <h3>3D 자산 재빌드 환경 의존성</h3>
+                  <h3>3D 자산을 다시 만드는 환경</h3>
         <p>
-          작업자 모형과 진단 키트를 재빌드하려면 로컬 Blender와 저장소에 포함되지 않은 CC0 인체 모형·라바콘 자산이 필요합니다. 빌드 출력 디렉터리를 공유하는 구조이므로 여러 명이 3D 빌드를 동시에 실행하지 않도록 작업 규칙을 정했습니다.
+          작업자 모형과 진단 키트를 다시 만들려면 로컬 Blender와 저장소에 없는 CC0 자산이 필요합니다. 출력 폴더를 함께 쓰므로 여러 명이 동시에 빌드하지 않도록 정했습니다.
         </p>
-        <div class="limit-fix"><strong>현재 대응</strong>: 키트 파일을 내려받지 못하면 코드 기반 부품으로 현장을 구성하고, WebGL을 사용할 수 없으면 홈은 미리 렌더링한 이미지를, 진단 화면은 안내 문구를 표시합니다. 견적 계산은 3D 렌더링과 무관하게 동작합니다.</div>
       </article>
     </div>
   </section>

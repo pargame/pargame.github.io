@@ -37,7 +37,7 @@ export const projects: ProjectItem[] = [
     state: 'done',
     kind: '언리얼 엔진 5.9 게임',
     summary:
-      '무중력 6-DoF 환경에서 <strong>포식자 6마리 처치 &amp; 미네랄 200개 타임어택</strong>을 구현한 UE 5.9 C++ 게임 클라이언트입니다. TickGroup 실행 순서 고정, UInterface 기반 0-Tick 능력 객체, 공격 티켓 · 포위 링 AI, 1,150 소행성 2-Tier 물리 스트리밍, M4 16GB 통합 메모리 실측 최적화를 기획서와 기술 개발기로 정리했습니다.',
+      '균류 세포로 성장해 자신을 쫓던 포식자를 사냥하는 Unreal Engine 5.9 C++ 무중력 미니게임입니다. <strong>포식자 6마리 처치와 미네랄 200개 수집</strong>에 걸린 시간을 겨루며, 기획서와 기술 개발기로 정리했습니다.',
     tags: ['#UE5_9', '#AttackTicketAI', '#ZeroTickAbilityOOP', '#TwoTierChaosPhysics', '#M4_16GB'],
     github: 'https://github.com/pargame/FungalSpaceConquest',
     image: {
@@ -56,7 +56,7 @@ export const projects: ProjectItem[] = [
     state: 'done',
     kind: 'macOS 앱',
     summary:
-      '소크라테스식 재귀 질문을 무한 캔버스 위 지식 트리로 확장하는 macOS 네이티브 SwiftUI 앱입니다. 토큰 예산 절감, 포스 디렉티드 레이아웃 안정화, 렌더링 갱신 범위 분리와 스키마 마이그레이션을 다룹니다.',
+      '주제를 입력하면 AI가 짧은 답변과 이어지는 질문을 제안하는 macOS 마인드맵 앱입니다. 질문을 고를 때마다 무한 캔버스의 지식 트리가 넓어집니다.',
     tags: ['#SwiftUI', '#macOS', '#Canvas', '#ForceDirectedGraph'],
     github: 'https://github.com/pargame/whynode',
     image: {
@@ -74,7 +74,7 @@ export const projects: ProjectItem[] = [
     state: 'done',
     kind: 'C++23 그래픽스 실험실',
     summary:
-      '0~9단계 렌더링 의미론을 Metal · Vulkan · Direct3D 12 위의 얇은 크로스플랫폼 RHI로 추상화하고, 단일 2-Pass 렌더러와 실시간 대조 UI로 검증한 인터랙티브 실험실입니다.',
+      '렌더링을 0~9단계로 나눈 설계를 얇은 RHI(그래픽스 API 공통 계층)로 구현한 실험실입니다. 같은 렌더러를 Metal, Vulkan, Direct3D 12에서 실행하고 단계마다 값을 바꾸어 볼 수 있습니다.',
     tags: ['#Cpp23', '#ThinRHI', '#Metal', '#Vulkan', '#Direct3D12'],
     github: 'https://github.com/pargame/semantic-rhi-cube',
     image: {
@@ -93,7 +93,7 @@ export const projects: ProjectItem[] = [
     state: 'done',
     kind: 'C++23 그래픽스 예제',
     summary:
-      'API 비종속 의미론 코어(1~4단계 + 208B ABI) 하나 위에 Metal · Vulkan · Direct3D 12 순수 네이티브 백엔드 3종을 1:1로 대조 구현한 기준선 프로젝트입니다.',
+      '회전하는 정육면체 하나를 Metal, Vulkan, Direct3D 12로 각각 그려 세 API를 비교한 프로젝트입니다. API와 관계없는 계산은 공통 코어에, 나머지는 API별 백엔드에 두었습니다.',
     tags: ['#Cpp23', '#Metal', '#Vulkan', '#Direct3D12', '#ABI'],
     github: 'https://github.com/pargame/rotating-cube-3d',
     image: {
@@ -112,7 +112,7 @@ export const projects: ProjectItem[] = [
     state: 'done',
     kind: '웹 서비스, 운영 중',
     summary:
-      '스위치2 게임 「포코피아」 클라우드섬 실시간 공유 웹 플랫폼. Flask 자체 호스팅(v1)에서 Cloudflare Workers + KV 서버리스(v2)로 무중단 이전해 운영 중입니다.',
+      '스위치2 게임 「포코피아」의 클라우드섬 접속 코드를 회원가입 없이 공유하는 비공식 웹 서비스입니다. 맥북에서 운영하던 Flask 서버를 API를 유지한 채 Cloudflare Workers와 KV로 이전했습니다.',
     tags: ['#CloudflareWorkers', '#KV', '#Flask', '#i18n', '#pokoclouds'],
     github: 'https://github.com/pargame/pocopia',
     live: 'https://pokoclouds.com',
@@ -131,7 +131,7 @@ export const projects: ProjectItem[] = [
     state: 'done',
     kind: '사내 시스템, 운영 중',
     summary:
-      '직원 10명 미만 제조·판매 회사의 근태 · 결재 · 회계 · 영업 · 자료 관리를 하나로 묶은 사내 업무 자동화 플랫폼입니다. 단일 Cloudflare Worker가 MCP 서버 · 채팅 업무봇 · 통합 웹에 같은 도구 계층(102개)을 제공하고, 권한 시트의 역할과 권한 행 단위로 기능을 개방하며, 자사몰 문의 자동 등록과 업무봇 검수 체계를 갖추었습니다.',
+      '직원 10명 미만 제조·판매 회사의 근태, 결재, 회계, 영업, 자료 관리를 하나로 모은 사내 시스템입니다. Cloudflare Worker 하나가 AI 앱, 채팅 업무봇, 통합 웹에 같은 도구를 제공합니다.',
     tags: ['#MCP', '#LLMAgent', '#CloudflareWorkers', '#GoogleWorkspace', '#AccessControl'],
     github: null,
     image: {
@@ -149,7 +149,7 @@ export const projects: ProjectItem[] = [
     state: 'done',
     kind: '사내 시스템, 운영 중',
     summary:
-      '공유 드라이브의 문서 · 사진 · 영상 1만 5천여 개를 본문까지 색인해 채팅 업무봇과 통합 웹에서 찾을 수 있게 한 사내 검색 시스템입니다. 변경분만 읽는 증분 색인, 형식별 본문 추출, 언어 모델의 검색어 확장, 순위 규칙과 비교 측정, 요청자 권한 확인을 다룹니다.',
+      '회사 공유 드라이브의 문서, 사진, 영상 1만 5천여 개를 이름뿐 아니라 내용으로도 찾는 사내 검색 시스템입니다. 업무봇, AI 앱, 통합 웹이 같은 색인을 쓰며, 요청자가 볼 수 있는 자료만 보여 줍니다.',
     tags: ['#CloudflareD1', '#SQLiteFTS5', '#LLMAgent', '#GoogleDrive', '#SearchRanking'],
     github: null,
     image: {
@@ -162,12 +162,12 @@ export const projects: ProjectItem[] = [
     tone: 'orange',
     docs: [{ path: 'portfolio', type: '기술 개발기' }],
     start: '2026-12-09',
-    end: '2026-12-24',
+    end: '2026-12-30',
     title: '산업 안전 장비 자사몰',
     state: 'done',
     kind: '웹 서비스, 운영 중',
     summary:
-      '호스팅형 쇼핑몰을 Cloudflare Workers 위의 Astro SSR 자사몰로 옮기고, 업종 · 면적 · 위험을 고르면 시드 기반 3D 현장과 예시 견적이 나오는 현장 진단 시뮬레이터를 만들었습니다. 장비는 제품 특징을 기준으로 추천하고, 견적 금액은 서버가 다시 계산해 사내 문의보드에 등록하며, 3D 배치는 6,484개 조합의 불변식으로 검사합니다.',
+      '산업 안전 장비를 파는 B2B 회사의 웹사이트를 호스팅형 쇼핑몰에서 Astro 자사몰로 옮긴 프로젝트입니다. 고객이 업종, 면적, 위험을 고르면 3D 현장과 추천 장비, 예시 견적이 나옵니다.',
     tags: ['#Astro', '#CloudflareWorkers', '#ThreeJS', '#Blender', '#DesignTokens'],
     github: null,
     image: {
@@ -180,12 +180,12 @@ export const projects: ProjectItem[] = [
     tone: 'blue',
     docs: [{ path: 'portfolio', type: '기술 개발기' }],
     start: '2026-12-17',
-    end: '2026-12-23',
+    end: '2026-12-30',
     title: 'LTE 현장 CCTV 통합관제',
     state: 'active',
     kind: '영상 관제 플랫폼, 시범 단계',
     summary:
-      '동료가 만든 저장소 4개를 하나로 통합하고 다시 설계한 LTE 현장 카메라 관제 솔루션입니다. 출고 → QR 소유 등록 → WebRTC 관제 → 알림을 한 흐름으로 잇고, 권한 판정 단일 표 · 접근 세대 기반 즉시 회수 · 기종 Trait 데이터화 · 고정 IP · 현장 VPN · GB28181 · RTMP를 함께 받는 연결 구조를 다룹니다.',
+      'LTE로 연결된 현장 카메라의 출고, 소유 등록, 실시간 관제, 알림을 맡는 관제 솔루션입니다. 동료가 만든 저장소 4개를 하나로 합치고, 카메라 접속 유형 여섯 가지를 함께 받는 구조로 다시 설계했습니다.',
     tags: ['#TypeScript', '#WebRTC', '#MediaMTX', '#ONVIF', '#GB28181', '#MCP'],
     github: null,
     image: {
@@ -198,12 +198,12 @@ export const projects: ProjectItem[] = [
     tone: 'green',
     docs: [{ path: 'portfolio', type: '기술 개발기' }],
     start: '2026-12-14',
-    end: '2026-12-23',
+    end: '2026-12-30',
     title: '통합 파일 에디터',
     state: 'done',
     kind: 'Windows 앱',
     summary:
-      '동영상, 사진, 문서, 표, 3D 모델을 한 창의 탭으로 열어 보고 문서 · 표 · 사진은 그 자리에서 편집해 저장하는 Windows 데스크톱 편집기입니다. 형식별 처리 엔진은 폴더 단위 플러그인으로 분리했습니다. 저장과 이탈 확인은 단일 흐름으로 통합했고, 사용자 화면과 AI 도구(MCP)가 동일한 편집 단계를 호출합니다.',
+      '동영상, 사진, 문서, 표, 3D 모델을 한 창의 탭으로 여는 Windows 편집기입니다. 문서, 표, 사진은 그 자리에서 고쳐 저장할 수 있고, 사람과 AI가 같은 편집 기능을 씁니다.',
     tags: ['#CSharp', '#WPF', '#MCP', '#WebView2', '#PluginArchitecture'],
     github: null,
     image: {
@@ -221,7 +221,7 @@ export const projects: ProjectItem[] = [
     state: 'done',
     kind: '개발 도구, 사용 중',
     summary:
-      '저장소 문서를 단일 JSON 트리로 관리해 사람에게는 드릴다운 HTML을, AI에게는 필요한 블록만 추출한 텍스트를 제공하는 도구입니다. 데이터와 화면 템플릿의 분리, 빌드 단계의 근거 검증, 코드에 없는 사실을 보존하는 record를 다룹니다.',
+      '저장소 문서를 JSON 트리 하나로 관리하는 도구입니다. 사람은 블록을 눌러 들어가는 HTML로 보고, AI는 필요한 블록만 텍스트로 읽습니다.',
     tags: ['#DeveloperTools', '#NodeJS', '#AIAgent', '#Documentation'],
     github: null,
     live: '/demos/docview/docview.html',
@@ -240,7 +240,7 @@ export const projects: ProjectItem[] = [
     state: 'active',
     kind: 'C++20 게임 엔진',
     summary:
-      '자체 크로스플랫폼 RHI 위에 구축하는 데디케이티드 서버 지향 3D 액션 게임 엔진입니다. 고정 틱 순수 시뮬레이션, 저장·복원 해시 검증, 2단계 공정 판정, JSON 규칙 SSOT를 확립하고 있습니다.',
+      '여러 명이 겨루는 아케이드 액션을 데디케이티드 서버로 운영하기 위한 C++20 3D 게임 엔진입니다. 고정 틱 시뮬레이션과 게임 규칙 데이터의 분리를 먼저 만들고 있습니다.',
     tags: ['#Cpp20', '#ThinRHI', '#DeterministicSim', '#DedicatedServer', '#SSOT'],
     github: 'https://github.com/pargame/NungEngine',
     image: {
@@ -259,7 +259,7 @@ export const projects: ProjectItem[] = [
     state: 'active',
     kind: '언리얼 엔진 5.9 게임, 프로토타입',
     summary:
-      'Chaos 물리 솔버와 ACharacter를 적극 활용하는 3D 물리 파괴 웨이브 디펜스입니다. 누적 강도 파괴, 7상태 코어 생애주기·경험치 구체 흡수, 하이브리드 ASMR 오디오와 DataAsset 전면 이관을 구현했습니다.',
+      '왁스 껍질을 두른 몬스터를 맨손으로 부수며 던전을 탈출하는 3D 물리 파괴 디펜스입니다. 언리얼의 Chaos 물리로 때린 부위가 실제로 깨져 떨어지며, 현재는 전투 프로토타입 단계입니다.',
     tags: ['#UE5_9', '#ChaosDestruction', '#ACharacter', '#MetaSound', '#DataAsset'],
     github: 'https://github.com/pargame/WaxPpuLab',
     image: {
@@ -278,7 +278,7 @@ export const projects: ProjectItem[] = [
     state: 'active',
     kind: 'Python 영상 렌더링',
     summary:
-      '반가산기 신호 전파, 칩 계층 줌아웃, 트랜지스터 단면 연속 줌을 시간 함수 기반 순수 Python 래스터화와 FFmpeg 파이프로 생성하는 코드 영상 실험실입니다.',
+      '영상 편집 도구 없이 Python 스크립트만으로 해설 영상을 만드는 실험 저장소입니다. 반가산기의 동작과 원자에서 칩까지 이어지는 줌을 1080p 영상으로 만들었습니다.',
     tags: ['#Python', '#FFmpeg', '#ProceduralVideo', '#HardwareViz'],
     github: null,
     image: {
@@ -298,7 +298,7 @@ export const projects: ProjectItem[] = [
     state: 'design',
     kind: '프로그래밍 언어',
     summary:
-      '언어가 막을 수 있는 오류를 컴파일 시점에 차단하고 초고속 실행을 지향하는 자체 프로그래밍 언어 및 추상 머신 설계 프로젝트입니다. 4개 장 명세(값·스코프·참조 카운트 메모리·구조적 동시성)를 정리했습니다.',
+      '언어가 막을 수 있는 문제는 모두 막고 초고속 실행을 지향하는 프로그래밍 언어를 설계하는 프로젝트입니다. 문법과 컴파일러를 만들기 전에 언어의 규칙을 먼저 정하고 있습니다.',
     tags: ['#LanguageDesign', '#AbstractMachine', '#TypeSystem', '#StaticSafety'],
     github: null,
   },
@@ -313,7 +313,7 @@ export const projects: ProjectItem[] = [
     state: 'design',
     kind: '시뮬레이션',
     summary:
-      '비즈니스 업무 자동화 AI 에이전트를 가상 사업장에서 사전 검증하는 이산 사건 시뮬레이션(DES) 테스트베드 설계입니다. 19인 역할 모델, 최소 권한 도구 격리, 웨이크업 · 환경 충격 인터럽트 매트릭스를 정의했습니다.',
+      '사업장의 업무를 맡길 AI 에이전트를 실제로 투입하기 전에 가상 매장에서 시험하는 시뮬레이션 플랫폼의 설계입니다. 아직 구현하지 않은 설계 단계입니다.',
     tags: ['#AIAgents', '#DES', '#MultiAgent', '#LeastPrivilege'],
     github: null,
   },

@@ -3,47 +3,47 @@ import PostFigure from './PostFigure.astro';
 
 const items = [
   {
-    name: '균열음 최종 출력 클램프 4종',
-    before: '오디오 최종 클램프(세기·컷오프·감쇠·피치)',
-    beforeWhy: '오디오 엔진 보호용 내부 안정화 상수로 분류',
-    beforeKind: '제외',
+    name: '균열음 출력 범위 4종',
+    before: '세기, 컷오프, 감쇠, 피치의 최종 출력 범위',
+    beforeWhy: '안전 상수로 분류',
+    beforeKind: '코드에 남김',
     field: 'FWaxCrackSynthTuning.Output*Clamp',
     values: ['세기 0.02–1.5', '컷오프 2400–16000Hz', '감쇠 0.025–0.28초', '피치 ±6반음'],
-    afterWhy: '가장 큰 소리가 얼마나 날카로울지 정하는 음색 결정',
+    afterWhy: '최종 출력의 허용 범위를 에디터에서 조정',
   },
   {
-    name: '충돌음 간격 지터',
-    before: '충돌음 지수 쿨다운 분포 상수 0.05/0.5/3.0',
-    beforeWhy: '체감 튜닝과 성격이 다른 내부 상수로 분류',
-    beforeKind: '제외',
+    name: '충돌음 간격 배율',
+    before: '충돌음 간격의 분포 상수 0.05/0.5/3.0',
+    beforeWhy: '안전 상수로 분류',
+    beforeKind: '코드에 남김',
     field: 'CollisionIntervalJitterScale',
-    values: ['(0.5, 3.0)'],
-    afterWhy: '충돌음 간격 분포를 에디터에서 조정',
+    values: ['0.5–3.0배'],
+    afterWhy: '최소 간격에 곱하는 배율의 범위를 에디터에서 조정',
   },
   {
     name: '버터 벽 막힘 판정',
-    before: '막힘 판정 2.0cm · 0.45',
-    beforeWhy: '내부 안정화 상수로 분류',
-    beforeKind: '제외',
+    before: '막힘 판정 비율 0.45',
+    beforeWhy: '안전 상수로 분류',
+    beforeKind: '코드에 남김',
     field: 'BlockedForwardRatioThreshold',
     values: ['0.45'],
-    afterWhy: '벽에 막혔다고 판단하는 전진 비율을 에디터에서 조정',
+    afterWhy: '실제 전진 거리가 의도한 거리의 이 비율에 못 미치면 구르기 중단',
   },
   {
-    name: '캐릭터 무브먼트 기본값',
-    before: 'CharacterMovement 컴포넌트 기본값',
-    beforeWhy: 'C++ 리터럴이 아니라 검수 목록에 오르지 않음',
-    beforeKind: '검수 밖',
+    name: '캐릭터 이동 기본값 6종',
+    before: '언리얼 이동 컴포넌트의 기본값 사용',
+    beforeWhy: 'C++ 코드에 숫자로 적혀 있지 않음',
+    beforeKind: '검수에서 빠짐',
     field: 'UWaxPlayerDataAsset · Movement',
-    values: ['MaxWalkSpeed 600', 'JumpZVelocity 420', '외 4필드'],
-    afterWhy: '무브먼트·전투 컴포넌트에 같은 원본을 전달',
+    values: ['MaxWalkSpeed 600', 'JumpZVelocity 420', '외 4개'],
+    afterWhy: '이동 컴포넌트와 전투 컴포넌트가 같은 값을 사용',
   },
 ];
 ---
 
 <PostFigure
-  label="11월 27일 교차 검수에서 남겨 둔 값 4가지가 11월 30일 beb2eca에서 DataAsset으로 옮겨진 전후 비교"
-  title="안전 상수에서 튜닝값으로의 경계 이동"
+  label="11월 27일 교차 검수에서 옮기지 않은 값 네 종류를 11월 30일 beb2eca에서 DataAsset으로 옮긴 전후 비교"
+  title="11월 27일에 옮기지 않은 값의 이관"
 >
   <div class="compare-row is-head">
     <span>옮긴 값</span>

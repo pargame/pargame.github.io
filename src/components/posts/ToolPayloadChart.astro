@@ -5,24 +5,24 @@ import PostFigure from './PostFigure.astro';
 const READY = 25236;
 const people = [
   { who: '일반 직원', tools: 63, all: 59209, names: 804 },
-  { who: '모든 권한을 가진 관리자', tools: 91, all: 89083, names: 1290 },
+  { who: '관리자', tools: 91, all: 89083, names: 1290 },
 ];
 const top = Math.max(...people.map((p) => p.all));
 const rows = people.flatMap(({ who, tools, all, names }) => [
-  { who, how: `전부 싣기 · 도구 ${tools}개`, total: all, parts: [{ size: all, tone: 'is-gray' }] },
-  { who, how: '24개만 싣기 · 나머지는 이름만', total: READY + names, parts: [{ size: READY }, { size: names, tone: 'is-second' }] },
+  { who, how: `전환 전 · 도구 ${tools}개의 설명`, total: all, parts: [{ size: all, tone: 'is-gray' }] },
+  { who, how: '전환 후 · 24개의 설명과 나머지 이름', total: READY + names, parts: [{ size: READY }, { size: names, tone: 'is-second' }] },
 ]);
 const count = (n: number) => n.toLocaleString('ko-KR');
 ---
 
 <PostFigure
-  title="질문마다 모델이 읽는 도구 설명의 양"
-  desc="도구 이름, 설명, 입력 스키마를 JSON으로 만든 글자 수입니다."
-  note="운영 코드로 두 권한의 도구 상자를 만들어 잰 값입니다. 토큰 수가 아니라 글자 수이며, 필요해서 불러온 도구의 설명은 그때 더해집니다."
+  title="질문마다 모델이 처음 읽는 도구 설명의 양"
+  desc="도구의 이름, 설명, 입력 스키마를 JSON으로 만들어 센 글자 수입니다."
+  note="운영 코드로 두 권한의 도구 구성을 만들어 측정했습니다. 답변 중에 불러온 도구의 설명은 포함하지 않았습니다."
 >
   <div class="fig-legend">
     <span><i class="fig-key is-gray"></i>모든 도구의 설명</span>
-    <span><i class="fig-key"></i>늘 싣는 24개의 설명</span>
+    <span><i class="fig-key"></i>항상 싣는 24개의 설명</span>
     <span><i class="fig-key is-second"></i>나머지 도구의 이름</span>
   </div>
   <div class="fig-rows" role="list">

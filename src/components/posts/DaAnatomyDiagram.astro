@@ -3,9 +3,9 @@ import PostFigure from './PostFigure.astro';
 
 const cppRows = [
   ['UCLASS · UPROPERTY 선언', 'ClampMin · ClampMax 메타'],
-  ['로코모션 · 파괴 · 전투 로직', '수치 없이 동작 로직만 담당'],
-  ['BeginPlay에서 DA 값 복사', 'VisibleInstanceOnly 읽기 전용 사본'],
-  ['BlueprintAssignable 델리게이트', '연출 신호만 내보냄'],
+  ['로코모션 · 파괴 · 전투 로직', '튜닝 수치는 DataAsset에서 읽음'],
+  ['BeginPlay에서 플레이어 값 복사', 'VisibleInstanceOnly 읽기 전용 사본'],
+  ['BlueprintAssignable 델리게이트', '연출 신호 전달'],
 ];
 const assets = [
   ['DA_WaxPlayer', 'UWaxPlayerDataAsset'],
@@ -16,24 +16,23 @@ const assets = [
 ---
 
 <PostFigure
-  label="C++, DataAsset, Blueprint, Geometry Collection 네 계층의 책임 경계 구조도"
-  title="계층별 데이터 책임 경계"
-  desc="11/23 합의 이후 각 값은 네 계층 중 한 곳에만 원본을 둡니다."
+  label="C++, DataAsset, Blueprint, Geometry Collection이 맡는 역할"
+  title="C++ · DataAsset · Blueprint의 역할"
+  desc="11월 30일 이관을 마친 뒤의 구조입니다."
 >
   <div
     class="map"
     role="group"
-    aria-label="C++은 스키마와 메커니즘, DataAsset 4개는 튜닝 데이터, Blueprint는 조립과 연출, Geometry Collection은 물리 에셋 값을 소유"
+    aria-label="C++은 시스템 로직과 스키마, DataAsset 4개는 튜닝 수치, Blueprint는 조립과 연출, Geometry Collection은 파괴용 메시의 고유 설정을 담당"
   >
     <div class="signal"><span>BlueprintAssignable 신호 (C++ → Blueprint)</span></div>
 
     <div class="fig-node tall">
       <span class="fig-small">C++</span>
-      <h4>메커니즘 · 스키마</h4>
+      <h4>시스템 로직 · 스키마</h4>
       <ul class="rows">
         {cppRows.map(([a, b]) => <li><strong>{a}</strong><span class="fig-small">{b}</span></li>)}
       </ul>
-      <p class="fig-small">시스템은 코드에, 숫자는 밖에</p>
     </div>
 
     <div class="tall links">
@@ -42,12 +41,12 @@ const assets = [
     </div>
 
     <div class="fig-node tall is-main">
-      <span class="fig-small">DataAsset · UPROPERTY 295</span>
-      <h4>튜닝 데이터 · 밸런스</h4>
+      <span class="fig-small">DataAsset</span>
+      <h4>튜닝 수치 · 에셋 참조</h4>
       <ul class="rows">
         {assets.map(([name, cls]) => <li><strong>{name}</strong><span class="fig-small">{cls}</span></li>)}
       </ul>
-      <p class="fig-small">에셋 4개 · 클래스 3종 · Monster 헤더 182개</p>
+      <p class="fig-small">에셋 4개 · 클래스 3종 · 필드 295개</p>
     </div>
 
     <div class="fig-link">에셋 지정<span class="fig-arrow" aria-hidden="true">←</span></div>
@@ -55,22 +54,22 @@ const assets = [
       <span class="fig-small">Blueprint</span>
       <h4>조립 · 연출</h4>
       <ul class="plain">
-        <li>DA 에셋 지정 · 연결</li>
-        <li>에셋 참조 소유 (DA와 분담)</li>
-        <li>델리게이트 바인딩으로 연출</li>
+        <li>사용할 DataAsset 지정</li>
+        <li>에셋 참조 (DataAsset과 분담)</li>
+        <li>C++ 신호를 받아 연출 실행</li>
       </ul>
-      <p class="fig-small">DA_WaxPlayer → 플레이어 BP 2개</p>
+      <p class="fig-small">DA_WaxPlayer는 플레이어 Blueprint 2개에 연결</p>
     </div>
 
-    <div class="fig-link">DA에 두지 않음<span class="fig-arrow" aria-hidden="true">×</span></div>
+    <div class="fig-link">파편 수명 덮어쓰기<span class="fig-arrow" aria-hidden="true">→</span></div>
     <div class="fig-node">
       <span class="fig-small">Geometry Collection</span>
-      <h4>물리 에셋 자체</h4>
+      <h4>파괴용 메시의 고유 설정</h4>
       <ul class="plain">
-        <li>MaximumSleepTime</li>
-        <li>RemovalDuration</li>
+        <li>DamageThreshold (파괴 임계값)</li>
+        <li>bScaleOnRemoval (축소하며 제거)</li>
       </ul>
-      <p class="fig-small">const_cast 런타임 수정 대신 에셋에 직접 저장</p>
+      <p class="fig-small">파편 수명은 11/27부터 DataAsset이 원본</p>
     </div>
   </div>
 </PostFigure>

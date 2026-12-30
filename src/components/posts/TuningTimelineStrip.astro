@@ -3,31 +3,31 @@ import PostFigure from './PostFigure.astro';
 
 const stages = [
   {
-    date: '11/23',
+    date: '11/24',
     label: '출발점',
-    title: 'C++/BP 경계 위반 정리',
-    body: 'C++은 시스템·스키마, DA는 데이터, BP는 조립·연출로 역할을 합의',
-    commits: [],
+    title: '몬스터 DataAsset 2개',
+    body: '첫 커밋에 볼과 버터의 DataAsset 포함',
+    commits: ['ba42e39'],
   },
   {
     date: '11/26',
-    label: '1차 일원화',
-    title: '플레이어 DA 신설',
-    body: '카메라·Pitch·걷어차기, 몬스터 추적·오디오, 타격 마커 수치 이관',
-    commits: ['7c07f0a', 'ba726ae', 'e55edc7'],
+    label: '1차 정리',
+    title: '공격·플레이어 DataAsset 추가',
+    body: '카메라, 파편 걷어차기, 몬스터 추적, 파괴음, 타격 마커 수치 이관',
+    commits: ['78e2fb1', '7c07f0a', 'ba726ae', 'e55edc7'],
   },
   {
     date: '11/27',
-    label: '2차 교차 검수',
-    title: '교차 검수로 잔여 수치 발굴',
-    body: '롤링 착지·버터 텀블·코어 13종 추가, 파편 수명·속도 상한 통일',
-    commits: ['4967c3b', '0c7225d', '0141d34'],
+    label: '2차 정리',
+    title: '교차 검수로 빠뜨린 수치 이관',
+    body: '볼 착지, 버터 구르기, 코어 수치 추가. 파편의 수명과 속도 상한도 이관',
+    commits: ['0c7225d', '0141d34', '4967c3b'],
   },
   {
     date: '11/30',
-    label: '3차 최종 정리',
-    title: '안전 상수까지 DA 이관',
-    body: '경험치 구체 연출의 리터럴 정리 후, 남겨 둔 클램프·지터·무브먼트 기본값 이관',
+    label: '3차 정리',
+    title: '안전 상수 일부 이관',
+    body: '경험치 구체 수치에 이어 오디오 출력 범위, 벽 막힘 판정, 캐릭터 이동 기본값 이관',
     commits: ['97a8a31', 'beb2eca'],
   },
 ];
@@ -45,21 +45,21 @@ const tuneGroups = [
     gap: '2분 간격',
     what: '왁스 차오르기 시작 비율',
     values: ['50%', '20%', '0%'],
-    files: '몬스터 DA',
+    files: 'DA_WaxBall_Basic · DA_WaxButter',
   },
   {
     commits: ['7084a4a', '04e4722'],
     gap: '1분 간격',
     what: '걷기 파편 차기 세기',
     values: ['1.35', '0.5', '0.2'],
-    files: 'DA_WaxPlayer 한 파일',
+    files: 'DA_WaxPlayer',
   },
 ];
 ---
 
 <PostFigure
-  label="11월 23일부터 30일까지 DataAsset 이관 4단계 타임라인과 11월 30일 무빌드 DA 튜닝 커밋 5건"
-  title="일주일 4단계: 하드코딩 정리에서 무빌드 튜닝까지"
+  label="11월 24일부터 30일까지 DataAsset 이관 단계와 11월 30일 DataAsset만 바꾼 튜닝 커밋 5건"
+  title="DataAsset 이관 과정"
 >
   <ol class="fig-items stages" style="--count: 4">
     {stages.map((s) => (
@@ -73,7 +73,7 @@ const tuneGroups = [
   </ol>
 
   <div class="fig-part">
-    <h4>11/30, 빌드 없이 DA 파일만 바뀐 <code>tune(assets)</code> 커밋 5건</h4>
+    <h4>11/30, DataAsset 파일만 바꾼 <code>tune(assets)</code> 커밋 5건</h4>
     <div class="fig-items">
       {tuneGroups.map((g) => (
         <div>

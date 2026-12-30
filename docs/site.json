@@ -32,7 +32,7 @@
                   0
                 ],
                 "body": [
-                  "src/data/projects.ts의 projects 배열이 모든 프로젝트 정보의 원본입니다. 프로젝트 목록, 홈의 대표 프로젝트, ProjectHub, ProjectDoc이 이 배열을 함께 참조합니다.",
+                  "src/data/projects.ts의 projects 배열이 모든 프로젝트 정보의 원본입니다. 프로젝트 목록, 홈의 대표 프로젝트, ProjectHub, ProjectDoc이 이 배열을 함께 참조합니다. 목록과 홈에 나오는 소개(summary)는 프로젝트 홈의 소개 글과 따로 적으므로, 내용이나 수치가 바뀌면 둘을 함께 고칩니다.",
                   "대표 이미지가 없는 프로젝트는 coverText 값을 표지에 크게 표시합니다. 대표 이미지는 기본으로 바탕 위에 여백을 두고 띄우며, 게임이나 3D 화면처럼 꽉 채워야 할 때만 image.fit을 'fill'로 지정합니다."
                 ]
               },
@@ -343,6 +343,10 @@
                   [
                     "코드 상자",
                     "src/components/CodeBlock.astro"
+                  ],
+                  [
+                    "포스트의 핵심 숫자 칸",
+                    "src/components/charts/KpiCards.astro"
                   ],
                   [
                     "값을 비교하는 가로 막대",

@@ -1,0 +1,68 @@
+---
+import PostFigure from './PostFigure.astro';
+
+const rooms = [
+  {
+    who: '직원',
+    messages: [
+      { mine: true, text: '다음 주 화요일 연차 신청해 줘' },
+      { text: '12월 15일(화) 연차 1일로 신청할까요?' },
+      { mine: true, text: '응' },
+      { text: '신청했습니다. 승인자에게 결재 알림을 보냈습니다.' },
+    ],
+  },
+  {
+    who: '관리자',
+    messages: [
+      { text: '좋은 아침입니다. 오늘은 휴가 1명, 외근 1명이고 결재 대기가 1건 있습니다.' },
+      { mine: true, text: '결재 대기 보여 줘' },
+      { text: '홍길동님의 12월 15일 연차 신청입니다. 승인할까요?' },
+      { mine: true, text: '승인해' },
+    ],
+  },
+];
+---
+
+<PostFigure as="section" title="연차 신청이 승인되기까지" note="메신저 대화를 옮겨 그린 예시입니다.">
+  <div class="rooms">
+    {rooms.map((room) => (
+      <div>
+        <h4>{room.who}의 대화</h4>
+        <ul class="chat">
+          {room.messages.map((m) => (
+            <li class:list={{ mine: m.mine }} aria-label={`${m.mine ? room.who : '업무봇'}: ${m.text}`}>{m.text}</li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </div>
+</PostFigure>
+
+<style>
+  .rooms {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+    gap: 2.25rem clamp(2rem, 6vw, 5rem);
+  }
+  .chat {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    font-size: var(--fs-base);
+    line-height: 1.5;
+  }
+  .chat li {
+    justify-self: start;
+    max-width: 85%;
+    padding: 0.7rem 1.05rem;
+    border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-sm);
+    background: var(--bg);
+    color: var(--text-1);
+  }
+  .chat .mine {
+    justify-self: end;
+    border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
+    background: var(--fill-1);
+    color: var(--on-fill);
+  }
+</style>

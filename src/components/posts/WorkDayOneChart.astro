@@ -16,16 +16,9 @@ const maxCount = 40;
 
 <PostFigure
   label="도입 첫 24시간 업무봇 기능 사용 분포"
-  title="업무봇이 실제로 처리한 기능별 호출 횟수"
-  desc="운영 배포 직후 24시간 동안 접수된 질문 89건 중 작업 로그에 기록된 도구 호출 내역입니다."
-  note={`자료 찾기·열람이 40회로 절반을 넘겼습니다. "채팅 답장이 바로 보이지 않는다"는 현장 불편도 문의 접수 기능으로 자동 수집되어 다음 날 아침 담당자에게 전달됐습니다.`}
+  title="업무봇 기능별 사용 횟수"
+  desc="첫 24시간 동안 업무봇이 질문을 처리하며 기능을 사용한 횟수로, 모두 77회입니다."
 >
-  <div class="fig-legend">
-    <span>봇 직접 사용 <strong>6 / 7명</strong></span>
-    <span>첫날 질문 <strong>89건</strong></span>
-    <span>웹 출근 기록 <strong>6명</strong></span>
-  </div>
-
   <div class="fig-rows" style="--cols: 10.5rem minmax(0, 1fr) 3rem" role="list">
     {items.map((item) => (
       <div class="fig-row" role="listitem">

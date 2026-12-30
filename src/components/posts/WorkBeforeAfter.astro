@@ -21,7 +21,7 @@ const rows = [
   [
     '회사 자료 보관',
     '사내 저장장치 곳곳에 중복·옛 파일 혼재',
-    '공유 드라이브 4곳으로 체계화, 새 자료는 매일 아침 8시 작업함에서 자동 분류',
+    '공유 드라이브 4곳으로 체계화, 새 자료는 공용 작업함에 올리면 매일 아침 8시 자동 분류',
   ],
   [
     '자료 찾기 · 질문',
@@ -43,7 +43,7 @@ const nasBreakdown = [
   <CompareTable label="업무별 도입 전후 비교" head={['업무 영역', '도입 전', '도입 후']} rows={rows} />
 
   <div class="fig-part">
-    <h4>사내 저장장치 12,485개 전수 조사 결과 (이관 후 중복 0건)</h4>
+    <h4>사내 저장장치 파일 12,485개의 분류 결과</h4>
     <div class="fig-bar stack" aria-hidden="true">
       {nasBreakdown.map((item) => (
         <span class={item.tone} style={`width: ${item.pct}%`} title={`${item.label}: ${item.count.toLocaleString()}개`} />
@@ -58,9 +58,6 @@ const nasBreakdown = [
         </li>
       ))}
     </ul>
-    <p class="fig-note">
-      이관에서 제외한 파일 5,690개는 삭제하지 않고 기존 저장장치에 그대로 보존했습니다. 파일 이름이 달라도 내용 전체를 비교해 중복 2,414개를 걸러냈습니다.
-    </p>
   </div>
 </PostFigure>
 

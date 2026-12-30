@@ -1,8 +1,9 @@
 ---
 layout: ../../layouts/PostLayout.astro
-title: "Gemini 3.8 Flash → 4, 내 로그 6,300턴에서 달라진 작업 리듬"
-description: "로컬 에이전트 로그 6,300여 턴으로 본 Gemini 3.8 Flash와 Gemini 4(Argon · Hydrogen · Neon)의 차이 — 병렬 도구 호출 1% → 40%, 그리고 꼬리 지연"
+title: "Gemini 3.8 Flash와 Gemini 4의 작업 방식 비교: 로컬 로그 6,300턴 분석"
+description: "로컬 에이전트 로그 6,300여 턴으로 본 Gemini 3.8 Flash와 Gemini 4(Argon · Hydrogen · Neon)의 차이 — 병렬 도구 호출 약 1% → 20–40%, 그리고 꼬리 지연"
 date: "2026. 11. 20"
+readTime: "약 6분"
 tags: ["Gemini4", "AgenticWorkflow", "LogAnalysis", "UE5_9"]
 cover: { tone: pink, text: "3.8→4" }
 ---
@@ -14,34 +15,36 @@ import ToolMixChart from '../../components/posts/ToolMixChart.astro';
 
 최근 UE 5.9 곰팡이 프로젝트([곰팡이 우주 정복 대작전](/projects/fungal-space-conquest))를 마무리하고 블로그를 개편하면서 **Gemini 3.8 Flash**에서 <strong>Gemini 4 계열(Argon · Hydrogen · Neon)</strong>로 작업 환경이 넘어왔습니다.
 
-스텝 중앙값은 3.8 Flash가 가장 짧았는데, 왜 Gemini 4 쪽이 덜 기다린다고 느껴졌을까요? 로컬에 쌓인 에이전트 로그(`transcript.jsonl`) 102개, 총 **6,367턴**에서 세 가지를 비교했습니다: **한 번에 묶어 부른 도구 수**, **파일 작업 한 스텝의 소요 시간**, **모델별로 맡은 작업 종류**.
+한 스텝에 걸리는 시간의 중앙값은 3.8 Flash가 가장 짧았지만, 실제로 쓸 때는 Gemini 4 쪽을 덜 기다리는 것으로 느꼈습니다. 이 차이의 원인을 찾기 위해 로컬에 쌓인 에이전트 로그(`transcript.jsonl`) 102개, 총 **6,367턴**에서 세 가지를 비교했습니다: **한 번에 묶어 부른 도구 수**, **파일 작업 한 스텝의 소요 시간**, **모델별로 맡은 작업 종류**.
+
+이 글에서 **턴**은 모델이 한 번 응답하는 단위이고, **스텝 시간**은 응답 생성을 시작한 때부터 다음 스텝이 시작될 때까지의 시간입니다. `High`와 `Medium`은 모델의 추론(Thinking) 단계이며, **하네스**는 모델에 지침과 도구를 연결하는 실행 환경을 뜻합니다.
 
 <KpiCards
   items={[
     { label: '분석 로그', value: '6,367턴', sub: '로컬 102개 세션 (미상 762턴 제외)' },
-    { label: '최대 병렬 호출', value: '40.3%', sub: 'Gemini 4 Neon · 하네스 변화 포함' },
-    { label: '가장 좁은 왕복 구간', value: '6s – 11s', sub: '4 Hydrogen 파일 작업 (단일 세션 92%)' },
+    { label: '가장 높은 병렬 호출 비율', value: '40.3%', sub: 'Gemini 4 Neon · 하네스 변화 포함' },
+    { label: '가장 좁은 왕복 구간', value: '6s – 11s', sub: '4 Hydrogen 파일 작업 · 한 세션에 편중' },
     { label: '호출 턴당 평균 도구 수', value: '2.08개', sub: '4 Neon (vs 3.8 Flash 1.00~1.01개)' },
   ]}
 />
 
 ---
 
-## 1. 한 번에 몇 개씩 처리하나? (병렬 호출 1% → 40%)
+## 1. 병렬 호출 비율의 변화 (약 1% → 20–40%)
 
-도구 실행 시간이나 네트워크 편차에 덜 흔들리고 **턴 구조 자체에서 그대로 드러나는 지표**입니다. 도구를 호출한 턴 중 2개 이상을 한 번에 묶어 호출한 비율을 비교했습니다. 막대는 0%에서 시작합니다.
+도구를 호출한 턴 중 2개 이상을 한 번에 호출한 비율을 비교했습니다. 이 비율은 도구 실행 시간이나 네트워크 상태의 영향을 덜 받습니다.
 
 <BatchBarChart
-  title="도구 호출 턴 중 병렬 배치율 (≥2개 동시 호출)"
-  subtitle="막대 길이 = 병렬 배치율(%) · 오른쪽 작은 숫자 = 호출 턴당 평균 도구 수"
-  footnote="※ 3.8 Flash(9~11월 초)와 Gemini 4(11월 중순) 사이에는 에이전트 시스템 프롬프트의 병렬 배치 지침 강화가 겹쳐 있습니다. 따라서 이 변화는 모델 능력과 하네스 변화가 함께 작용한 결과로 읽어야 합니다."
+  title="도구 호출 턴 중 병렬 호출 비율 (2개 이상 동시 호출)"
+  subtitle="막대 길이 = 병렬 호출 비율(%) · 오른쪽 작은 숫자 = 호출 턴당 평균 도구 수"
+  footnote="※ 3.8 Flash(9~11월 초)와 Gemini 4(11월 중순) 사이에는 에이전트 시스템 프롬프트의 병렬 호출 지침 강화가 겹쳐 있습니다. 따라서 이 변화는 모델 능력과 하네스 변화가 함께 작용한 결과로 읽어야 합니다."
   rows={[
-    { model: 'Gemini 3.8 Flash (High)', family: 'flash', toolTurns: 2532, batchPct: 1.1, avgTools: '1.01x' },
-    { model: 'Gemini 3.8 Flash (Medium)', family: 'flash', toolTurns: 825, batchPct: 0.4, avgTools: '1.00x' },
-    { model: 'Gemini 4 Argon (High)', family: 'gemini4', toolTurns: 212, batchPct: 20.8, avgTools: '1.26x', skewNote: '단일 세션 70%', dividerBefore: true },
-    { model: 'Gemini 4 Argon (Medium)', family: 'gemini4', toolTurns: 127, batchPct: 21.3, avgTools: '1.28x' },
-    { model: 'Gemini 4 Hydrogen (Medium)', family: 'gemini4', toolTurns: 205, batchPct: 24.9, avgTools: '1.27x', skewNote: '단일 세션 92%' },
-    { model: 'Gemini 4 Neon (Medium)', family: 'gemini4', toolTurns: 382, batchPct: 40.3, avgTools: '2.08x', skewNote: '단일 세션 82%' },
+    { model: 'Gemini 3.8 Flash (High)', family: 'flash', toolTurns: 2532, batchPct: 1.1, avgTools: '1.01개' },
+    { model: 'Gemini 3.8 Flash (Medium)', family: 'flash', toolTurns: 825, batchPct: 0.4, avgTools: '1.00개' },
+    { model: 'Gemini 4 Argon (High)', family: 'gemini4', toolTurns: 212, batchPct: 20.8, avgTools: '1.26개', skewNote: '단일 세션 70%', dividerBefore: true },
+    { model: 'Gemini 4 Argon (Medium)', family: 'gemini4', toolTurns: 127, batchPct: 21.3, avgTools: '1.28개' },
+    { model: 'Gemini 4 Hydrogen (Medium)', family: 'gemini4', toolTurns: 205, batchPct: 24.9, avgTools: '1.27개', skewNote: '단일 세션 92%' },
+    { model: 'Gemini 4 Neon (Medium)', family: 'gemini4', toolTurns: 382, batchPct: 40.3, avgTools: '2.08개', skewNote: '단일 세션 82%' },
   ]}
 />
 
@@ -50,7 +53,7 @@ import ToolMixChart from '../../components/posts/ToolMixChart.astro';
 
 ---
 
-## 2. 파일 작업 한 스텝은 얼마나 걸리나? (중앙값과 P90)
+## 2. 파일 작업 스텝의 소요 시간 (중앙값과 P90)
 
 로그의 `PLANNER_RESPONSE.created_at`은 생성 시작 시각입니다. 따라서 다음 스텝까지의 간격은 순수 추론 시간이 아니라 **생성(thinking 포함) + 도구 실행이 합쳐진 1스텝 왕복 시간**입니다.
 
@@ -59,28 +62,28 @@ import ToolMixChart from '../../components/posts/ToolMixChart.astro';
 <LatencyRangeChart
   title="파일 읽기·편집 전용 스텝 왕복 시간 (중앙값 ● ~ P90 ◆)"
   subtitle="0s~40s 동일 선형 축 · 왼쪽 점 = 중앙값, 오른쪽 마름모 = P90 (느린 쪽 10% 경계)"
-  footnote="※ 타임스탬프 해상도가 1초 단위이므로 중앙값 5초와 6초의 1초 차이는 사실상 오차 범위입니다. 주목할 지점은 중앙값 자체보다 P90 꼬리 길이(11초 vs 24~35초)의 차이입니다."
+  footnote="※ 타임스탬프 해상도가 1초 단위이므로 중앙값 5초와 6초의 1초 차이는 사실상 오차 범위입니다. 중앙값보다 차이가 큰 지표는 P90입니다. 4 Hydrogen은 11초, 3.8 Flash (High)와 4 Neon은 15초와 17초, 3.8 Flash (Medium)와 4 Argon은 24–35초였습니다. '세션 편중'은 모델의 전체 턴 가운데 70% 이상이 한 세션에서 나온 경우입니다."
   maxSec={40}
   rows={[
     { model: 'Gemini 3.8 Flash (High)', family: 'flash', n: 775, sessions: 30, median: 5, p90: 15 },
     { model: 'Gemini 3.8 Flash (Medium)', family: 'flash', n: 468, sessions: 20, median: 5, p90: 24 },
-    { model: 'Gemini 4 Argon (High)', family: 'gemini4', n: 80, sessions: 5, median: 11.5, p90: 31, skewNote: '단일 세션 70%', dividerBefore: true },
+    { model: 'Gemini 4 Argon (High)', family: 'gemini4', n: 80, sessions: 5, median: 11.5, p90: 31, skewNote: '세션 편중', dividerBefore: true },
     { model: 'Gemini 4 Argon (Medium)', family: 'gemini4', n: 75, sessions: 8, median: 10, p90: 35 },
-    { model: 'Gemini 4 Hydrogen (Medium)', family: 'gemini4', n: 86, sessions: 11, median: 6, p90: 11, skewNote: '단일 세션 92%' },
-    { model: 'Gemini 4 Neon (Medium)', family: 'gemini4', n: 139, sessions: 3, median: 8, p90: 17, skewNote: '단일 세션 82%' },
+    { model: 'Gemini 4 Hydrogen (Medium)', family: 'gemini4', n: 86, sessions: 11, median: 6, p90: 11, skewNote: '세션 편중' },
+    { model: 'Gemini 4 Neon (Medium)', family: 'gemini4', n: 139, sessions: 3, median: 8, p90: 17, skewNote: '세션 편중' },
   ]}
 />
 
 * <strong><code>4 Hydrogen (Medium)</code></strong>은 중앙값 **6초**, P90 **11초**로 꼬리 구간이 가장 짧고 균일했습니다.
 * <strong><code>3.8 Flash (Medium)</code></strong>은 중앙값은 5초로 빠르지만 P90이 **24초**까지 벌어졌습니다.
-* <strong><code>4 Neon (Medium)</code></strong>은 중앙값 8초, P90 17초로 `3.8 Flash (High)`(중앙값 5초, P90 15초)보다 턴당 2~3초 길지만, 병렬 배치(평균 2.08개)로 상쇄될 여지가 있습니다.
+* <strong><code>4 Neon (Medium)</code></strong>은 중앙값 8초, P90 17초로 `3.8 Flash (High)`(중앙값 5초, P90 15초)보다 스텝당 2–3초 길지만, 병렬 호출(평균 2.08개)로 상쇄될 여지가 있습니다.
 * <strong><code>4 Argon</code></strong>은 `Medium`(중앙값 10초, P90 35초)과 `High`(중앙값 11.5초, P90 31초) 모두 왕복 구간이 가장 길었습니다.
 
 ---
 
-## 3. 각 모델은 어떤 작업을 맡았나?
+## 3. 모델별 작업 구성
 
-왕복 시간 차이를 읽을 때 빠뜨릴 수 없는 배경이 **각 모델이 실제로 맡았던 작업의 성격**입니다. 원본 로그의 전체 도구 호출을 4개 범주(셸 명령 / 읽기·탐색 / 편집·작성 / MCP·기타)로 나눠 100% 누적 막대로 비교했습니다.
+왕복 시간의 차이를 해석하려면 **각 모델이 실제로 맡았던 작업의 성격**을 함께 보아야 합니다. 원본 로그의 전체 도구 호출을 4개 범주(셸 명령 / 읽기·탐색 / 편집·작성 / MCP·기타)로 나눠 100% 누적 막대로 비교했습니다.
 
 <ToolMixChart
   title="모델별 전체 도구 호출 구성 비중 (100% 기준)"
@@ -98,26 +101,26 @@ import ToolMixChart from '../../components/posts/ToolMixChart.astro';
 
 ---
 
-## 4. 이 숫자를 읽을 때 주의할 점
+## 4. 수치 해석의 유의점
 
 <div class="callout" data-type="warning">
-  <p><strong>통제된 벤치마크가 아닌 개인 작업 로그 관찰기입니다.</strong></p>
+  <p><strong>통제된 벤치마크가 아니라 개인 작업 로그를 관찰한 결과입니다.</strong></p>
   <ul>
-    <li><strong>세션 표본 편중:</strong> <code>Hydrogen</code> 92%(<code>c12b7e7f</code>), <code>Neon</code> 82%(<code>8c88f390</code>), <code>Argon High</code> 70%(<code>8b64bf51</code>)가 단일 대형 세션에서 나왔습니다. 독립 표본 단위(세션)가 매우 작아 일반화된 모델 순위로 단정할 수 없습니다.</li>
-    <li><strong>하네스 · 프롬프트 변화:</strong> 병렬 배치율 상승(1% → 40%)은 모델 발전과 11월 중순 강화된 배치 호출 프롬프트 지침이 함께 반영된 결과입니다.</li>
+    <li><strong>세션 표본 편중:</strong> 전체 턴을 기준으로 <code>Hydrogen</code>의 92%, <code>Neon</code>의 82%, <code>Argon High</code>의 70%가 각각 하나의 대형 세션에서 나왔습니다. 독립 표본 단위(세션)가 매우 작아 일반화된 모델 순위로 단정할 수 없습니다.</li>
+    <li><strong>하네스 · 프롬프트 변화:</strong> 병렬 호출 비율 상승(약 1% → 20–40%)은 모델 발전과 11월 중순 강화된 병렬 호출 지침이 함께 반영된 결과입니다.</li>
     <li><strong>측정 포함 범위:</strong> 1스텝 왕복 시간에는 토큰 생성 외에 도구 실행·오케스트레이션 시간이 포함되며, 모델 라벨이 없는 미상 762턴은 제외했습니다.</li>
   </ul>
 </div>
 
 ---
 
-## 5. 결론: 숫자가 말해 주는 에이전트 작업 리듬의 구조
+## 5. 결론: 체감 속도를 가른 요인
 
-도입부의 질문으로 돌아가 봅시다. *스텝 중앙값은 3.8 Flash가 가장 짧았는데, 왜 Gemini 4 쪽이 덜 기다린다고 느껴졌을까요?* 세 차트와 도구 종류별 단일·병렬 분해 데이터를 함께 보면 세 가지 구조적 이유가 드러납니다.
+스텝 중앙값과 체감 속도가 어긋난 이유로 볼 수 있는 요인을 세 차트와 도구 종류별 단일·병렬 호출 자료에서 찾았습니다. 병렬 호출의 효과, 꼬리 지연, 모델별로 맡긴 작업의 차이를 차례로 정리합니다.
 
-### 5.1. 병렬 호출의 이득은 '읽기'와 '편집'에서 다르게 작동한다
+### 5.1. 읽기와 편집에서 다른 병렬 호출의 효과
 
-같은 모델 안에서 **읽기 전용 스텝**과 **편집 전용 스텝**을 분리해 단일 호출(1개)과 병렬 호출(2개 이상)의 소요 시간을 다시 비교해 보았습니다.
+같은 모델 안에서 **읽기 전용 스텝**과 **편집 전용 스텝**을 분리해 단일 호출(1개)과 병렬 호출(2개 이상)의 소요 시간을 다시 비교했습니다. `High`와 `Medium`을 합산한 별도의 집계이므로 표본 수는 2장과 일부 다릅니다.
 
 | 모델 | 읽기 단일 중앙값 | 읽기 병렬 (중앙값 · 도구당) | 편집 단일 중앙값 | 편집 병렬 (중앙값 · 도구당) |
 | :--- | :---: | :---: | :---: | :---: |
@@ -126,22 +129,22 @@ import ToolMixChart from '../../components/posts/ToolMixChart.astro';
 | **Gemini 4 Hydrogen** | 4초 (`n=21`) | 4초 · **2.0초/개** (`n=11`) | 7초 (`n=46`) | 5초 · 2.4초/개 (`n=8`) |
 | **Gemini 4 Neon** | 7초 (`n=51`) | 6초 · **2.7초/개** (`n=25`) | 11초 (`n=5`) | 12초 · **2.6초/개** (`n=62`, 평균 5.1개) |
 
-* **읽기 작업(입력 위주)은 병렬 상각 효과가 매우 크다**: 파일 경로와 줄 번호만 넘기면 되므로 출력 토큰이 거의 늘지 않습니다. 실제로 4개 모델 모두 2~3개 파일을 한 턴에 묶어 읽어도 스텝 중앙값이 단일 호출과 같거나 1초 이내 차이였습니다(Flash 4초→4초, Hydrogen 4초→4초, Argon 9초→9초, Neon 7초→6초). 매 턴 발생하는 <strong>고정 왕복 비용(누적 컨텍스트 재전송 + 추론 시작 지연)</strong>이 도구 개수만큼 그대로 분산됩니다.
-* **편집 작업(출력 위주)은 생성 토큰 비용이 함께 늘지만 아선형(sub-linear)이다**: 수정할 코드 본문을 생성해야 하므로 편집 스텝은 읽기(4~9초)보다 원래 길게 걸립니다. 다만 여러 편집을 한 턴에 묶어도 턴 시간이 호출 수만큼 선형으로 늘어나지 않아 도구 1개당 시간은 줄어듭니다(예: `4 Neon` 병렬 편집 62턴은 평균 5.1개 편집을 12초 중앙값, 도구당 2.6초로 처리).
+* **읽기 작업(입력 위주)의 큰 절감 효과**: 파일 경로와 줄 번호만 넘기면 되므로 출력 토큰이 거의 늘지 않습니다. 실제로 4개 모델 모두 2~3개 파일을 한 턴에 묶어 읽어도 스텝 중앙값이 단일 호출과 같거나 1초 이내 차이였습니다(Flash 4초→4초, Hydrogen 4초→4초, Argon 9초→9초, Neon 7초→6초). 매 턴 발생하는 <strong>고정 왕복 비용(누적 컨텍스트 재전송 + 추론 시작 지연)</strong>이 도구 개수만큼 그대로 분산됩니다.
+* **편집 작업(출력 위주)의 부분적인 절감 효과**: 수정할 코드 본문을 생성해야 하므로 편집 스텝은 읽기(4~9초)보다 원래 길게 걸립니다. 다만 여러 편집을 한 턴에 묶어도 스텝 시간이 호출 수만큼 선형으로 늘어나지 않아 도구 1개당 시간은 줄어듭니다(예: `4 Neon` 병렬 편집 62턴은 평균 5.1개 편집을 12초 중앙값, 도구당 2.6초로 처리).
 
-### 5.2. 작업 흐름을 끊는 것은 중앙값이 아니라 꼬리 지연(P90)이다
+### 5.2. 작업 흐름을 끊는 꼬리 지연(P90)
 
-파일 작업 스텝의 중앙값은 모든 모델이 5~11.5초 사이에 모여 있습니다. 반면 10번 중 1번 찾아오는 **P90 꼬리 지연**은 모델마다 11초에서 35초까지 3배 넘게 벌어졌습니다.
+파일 작업 스텝의 중앙값은 모든 모델이 5~11.5초 사이에 모여 있습니다. 반면 느린 쪽 10%의 경계인 **P90**은 모델마다 11초에서 35초까지 3배 넘게 벌어졌습니다.
 
-사람이 에이전트와 협업할 때 5초와 6초의 차이는 거의 의식하지 못하지만, 작업 도중 25~35초씩 멈추는 턴이 반복되면 집중 흐름이 끊어집니다. <strong><code>4 Hydrogen (Medium)</code></strong>이 이번 로그에서 가장 일관된 구간(중앙값 6초 · P90 11초)을 보인 점이 체감 리듬에 크게 작용했을 가능성이 높습니다(단, `n=86`, 단일 세션 비중 92% 전제).
+사람이 에이전트와 협업할 때 5초와 6초의 차이는 거의 의식하지 못하지만, 작업 도중 25–35초씩 멈추는 스텝이 반복되면 집중 흐름이 끊어집니다. <strong><code>4 Hydrogen (Medium)</code></strong>이 이번 로그에서 가장 일관된 구간(중앙값 6초 · P90 11초)을 보인 점이 체감 리듬에 크게 작용했을 가능성이 높습니다(다만 표본이 86스텝으로 작고, 이 모델의 전체 턴 가운데 92%가 한 세션에서 나왔습니다).
 
-### 5.3. 모델, 하네스, 작업 성격이 맞물린 관찰 정리
+### 5.3. 모델별 관찰 정리
 
-4장에서 밝혔듯 이번 로그는 통제된 벤치마크가 아니라 실제 프로젝트에 각 모델을 투입한 기록입니다. 모델 우열을 단정하기보다, **맡긴 작업과 관찰된 리듬**으로 정리하면 다음과 같습니다.
+4장에서 밝힌 것처럼 이 자료로 모델의 우열을 단정할 수는 없습니다. **맡긴 작업과 관찰된 특징**만 정리하면 다음과 같습니다.
 
-* <strong><code>4 Hydrogen (Medium)</code></strong> — 곰팡이 프로젝트 C++ 구현과 문서 작성에 집중 투입. 중앙값 6초 · P90 11초의 좁은 왕복 구간과 24.9% 병렬 배치가 관찰됨.
-* <strong><code>4 Neon (Medium)</code></strong> — 블로그 3단 구조 리팩터링과 Notion MCP 일괄 작업에 투입. 다중 편집 비중(41.2%)이 높은 작업 특성상 40.3% 병렬 배치(병렬 편집 시 평균 5.1개/턴)가 두드러짐.
-* <strong><code>3.8 Flash</code></strong> — 초기 터미널 점검·빌드(셸 61.2%)와 단발성 조사 위주. 중앙값 5초로 빠르지만 거의 1턴 1도구 순차 호출.
-* <strong><code>4 Argon</code></strong> — UE 5.9 호환성·툴체인 심층 조사에 투입. 중앙값 10–11.5초, P90 31–35초로 스텝당 호흡이 가장 길었음.
+* <strong><code>4 Hydrogen (Medium)</code></strong> — 곰팡이 프로젝트의 C++ 구현과 문서 작성에 주로 사용했습니다. 중앙값 6초, P90 11초로 왕복 구간이 좁았고 병렬 호출 비율은 24.9%였습니다.
+* <strong><code>4 Neon (Medium)</code></strong> — 블로그의 3단 구조 리팩터링과 Notion MCP 일괄 작업에 사용했습니다. 편집 비중이 41.2%로 높았고, 병렬 호출 비율도 40.3%로 가장 높았습니다. 편집을 병렬로 호출할 때는 한 턴에 평균 5.1개를 묶었습니다.
+* <strong><code>3.8 Flash</code></strong> — 초기 터미널 점검과 빌드(High 기준 셸 61.2%), 단발성 조사에 주로 사용했습니다. 중앙값은 5초로 짧지만 한 턴에 도구를 거의 하나씩만 호출했습니다.
+* <strong><code>4 Argon</code></strong> — UE 5.9 호환성과 툴체인을 깊이 조사하는 데 사용했습니다. 중앙값 10–11.5초, P90 31–35초로 스텝당 시간이 가장 길었습니다.
 
-결국 에이전트 코딩에서 체감 속도를 결정하는 것은 단일 모델의 토큰 생성 속도만이 아닙니다. <strong>독립된 읽기·편집을 한 턴에 묶어 고정 왕복 비용을 줄이는 워크플로우(모델 능력 + 하네스 지침)</strong>와 **꼬리 지연을 관리하는 세션 운영**이 함께 맞물릴 때 작업 리듬이 눈에 띄게 달라집니다.
+이번 기록에서는 모델의 토큰 생성 속도 외에도 두 가지 요인이 체감 속도에 영향을 준 것으로 보입니다. 하나는 <strong>독립된 읽기와 편집을 한 턴에 묶어 왕복 횟수를 줄이는 작업 방식</strong>이고, 다른 하나는 **유난히 오래 걸리는 스텝의 빈도**입니다.

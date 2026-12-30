@@ -3,10 +3,19 @@ import ProjectDoc from '../../../components/projects/ProjectDoc.astro';
 import WaxBall from '../../../components/projects/WaxBall.astro';
 
 const facts = [
-  { value: 'Unreal Engine 5.9', note: '엔진' },
-  { value: 'Chaos Physics & Destruction', note: '물리와 파괴' },
-  { value: 'ACharacter', note: '플레이어 기반 클래스' },
-  { value: '20 웨이브와 거대 보스', note: '목표' },
+  { value: '부위별 물리 파괴', note: '체력 수치 대신 맞은 부위의 껍질이 실제로 깎여 떨어지며, 남은 껍질이 일정 비율 아래로 줄면 몸 전체가 무너집니다.' },
+  { value: '부활하는 코어', note: '껍질이 무너져도 코어를 부수지 않으면 몬스터가 되살아나므로, 계속 때릴지 물러날지를 판단해야 합니다.' },
+  { value: '이동 방식이 다른 몬스터 2종', note: '왁스볼은 굴러서 다가오고, 왁스버터는 몸을 눕혀 텀블링하며 돌진합니다.' },
+  { value: '20라운드와 거대 왁뿌볼', note: '라운드마다 정해진 수의 몬스터를 처치하고 마지막 보스를 격파해 탈출합니다. 라운드 진행과 보스, 탈출은 아직 구현하지 않았습니다.' },
+];
+
+const toc = [
+  { id: 'loop', label: '기획 의도와 핵심 루프' },
+  { id: 'combat', label: '조작과 공격' },
+  { id: 'monsters', label: '몬스터 2종' },
+  { id: 'core', label: '껍질과 코어 규칙' },
+  { id: 'rounds', label: '라운드와 보스' },
+  { id: 'status', label: '구현 현황과 미정 항목' },
 ];
 ---
 
@@ -14,116 +23,275 @@ const facts = [
   slug="waxppu-dungeon"
   path="gdd"
   title="왁뿌던전 탈출 — 게임 기획서"
-  description="언리얼 엔진 5.9 내장 Chaos 물리 솔버와 ACharacter를 적극 활용한 20라운드 왁뿌볼 물리 파괴 웨이브 디펜스 게임 기획서"
-  heading="왁뿌던전 탈출"
+  description="언리얼 엔진 5.9 물리 파괴 웨이브 디펜스 「왁뿌던전 탈출」의 핵심 루프, 공격 구성, 몬스터 2종, 껍질과 코어 규칙, 라운드 계획과 구현 현황"
+  heading="왁뿌던전 탈출 — 게임 기획서"
+  toc={toc}
   facts={facts}
 >
   <Fragment slot="lead">
-    웨이브마다 정해진 수로 등장하는 <strong>왁뿌볼 몬스터</strong>를 가한 힘에 따라 실시간으로 다르게 부서지는
-    <strong>Chaos 물리 파괴</strong>로 처치하고, 최종 <strong>20라운드 거대 왁뿌볼</strong>을 격파해 던전에서 탈출하는 UE 5.9 액션 디펜스 프로젝트입니다.
+    왁뿌볼은 '왁스 뿌시기 볼'의 줄임말로, 겉에 입힌 왁스를 손으로 깨뜨리는 촉감 장난감입니다. 이 문서는 왁스 껍질을 두른 몬스터를 맨손으로 부수며 던전을 탈출하는 <strong>물리 파괴 웨이브 디펜스</strong>를 설명합니다.
+    전투와 몬스터, 코어 규칙은 프로토타입 <strong>WaxPpuLab</strong>에 구현된 내용을 기준으로 정리했고, 점프 공격과 무기, 라운드와 보스처럼 아직 만들지 않은 내용은 계획으로 표시했습니다.
   </Fragment>
 
-  <WaxBall slot="media" />
+  <section id="loop">
+    <h2>기획 의도와 핵심 루프</h2>
 
-  <section>
-    <h2>핵심 프로젝트 목표</h2>
+    <p class="section-lead">
+      왁스를 손으로 부술 때의 감촉과 소리를 전투로 옮기는 데서 출발했습니다. 그래서 체력이 0이 되면 사라지는 적 대신, 맞은 자리가 실제로 깎이고 떨어진 조각이 바닥에 남는 적을 중심에 두었습니다. 기술 목표는 언리얼 엔진에 내장된 Chaos 물리·파괴 솔버와 기본 캐릭터 클래스(<code>ACharacter</code>)를 충분히 활용하는 것입니다.
+    </p>
+
+    <figure class="arch-figure" aria-labelledby="waxLoopTitle">
+      <div class="arch-diagram">
+        <div id="waxLoopTitle" class="arch-row-label">몬스터 한 마리를 처치하는 흐름</div>
+        <div class="arch-pipeline">
+          <div class="arch-node">
+            <div class="node-title">접근</div>
+            <ul class="node-list">
+              <li>몬스터가 플레이어를 추적</li>
+              <li>공격으로 밀어내며 거리 조절</li>
+            </ul>
+          </div>
+
+          <div class="arch-conn" aria-hidden="true">
+            <span class="conn-fn">타격</span>
+            <span class="conn-arrow">→</span>
+          </div>
+
+          <div class="arch-node">
+            <div class="node-title">껍질 파괴</div>
+            <ul class="node-list">
+              <li>같은 부위를 때릴수록 손상 누적</li>
+              <li>남은 껍질이 기준 아래로 줄면 붕괴</li>
+            </ul>
+          </div>
+
+          <div class="arch-conn" aria-hidden="true">
+            <span class="conn-fn">코어 방출</span>
+            <span class="conn-arrow">→</span>
+          </div>
+
+          <div class="arch-node">
+            <div class="node-title">코어 공략</div>
+            <ul class="node-list">
+              <li>시간이 지나면 부활 게이지 상승</li>
+              <li>게이지를 되감고 내구를 깎아 파괴</li>
+              <li>가득 차면 부활해 처음부터 반복</li>
+            </ul>
+          </div>
+
+          <div class="arch-conn" aria-hidden="true">
+            <span class="conn-fn">조각남</span>
+            <span class="conn-arrow">→</span>
+          </div>
+
+          <div class="arch-node">
+            <div class="node-title">경험치 흡수</div>
+            <ul class="node-list">
+              <li>파편이 경험치 구체로 변환</li>
+              <li>가까이 가면 한꺼번에 흡수</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <figcaption>
+        <strong>핵심 루프</strong> — 껍질을 부수는 것으로 끝나지 않고, 부활 게이지가 가득 차기 전에 코어를 부숴야 처치가 확정됩니다. 여기까지는 프로토타입에서 플레이할 수 있으며, 흡수한 경험치를 성장에 쓰는 규칙은 계획 단계입니다.
+      </figcaption>
+    </figure>
+  </section>
+
+  <section id="combat">
+    <h2>조작과 공격</h2>
+
+    <p class="section-lead">
+      플레이어는 1인칭 시점으로 맨손 공격을 합니다. 껍질을 깎는 공격과 거리를 벌리는 공격의 역할을 나누어, 라운드가 구현되면 여러 마리를 상대로 공격 순서를 고르도록 설계했습니다.
+    </p>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th scope="col">공격</th><th scope="col">입력</th><th scope="col">역할</th><th scope="col">상태</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">기본 공격</th><td>좌클릭 · 누르고 있으면 연속</td><td>첫 잽 이후 오른손과 왼손을 번갈아 치며 한 부위에 손상을 누적</td><td>구현</td></tr>
+          <tr><th scope="row">밀어내기 발차기</th><td>우클릭</td><td>파괴력은 약하지만 몬스터와 바닥의 파편을 함께 밀어내 거리를 확보</td><td>구현</td></tr>
+          <tr><th scope="row">점프 공격: 공중 강타</th><td>공중에서 짧게 누름</td><td>한 지점을 강하게 타격</td><td>계획</td></tr>
+          <tr><th scope="row">점프 공격: 내려찍기</th><td>공중에서 길게 누름</td><td>착지 지점 주변의 넓은 범위를 파괴</td><td>계획</td></tr>
+          <tr><th scope="row">무기</th><td>장착</td><td>기본 공격과 점프 공격만 교체하고 발차기는 그대로 유지</td><td>계획</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <figure class="shot">
+      <img
+        src="/images/projects/waxppu-dungeon/02-targeting-highlight.png"
+        alt="왁스 표면에 타격 범위가 빛나는 표시로 나타난 실행 화면"
+        width="1280"
+        height="528"
+        class="zoomable-img"
+        loading="lazy"
+      />
+      <figcaption>
+        <strong>타격 범위 표시</strong> — 타격한 순간 공격이 닿은 범위를 왁스 표면에 빛나는 색으로 짧게 표시해, 어느 부위를 때렸는지 알 수 있게 합니다.
+      </figcaption>
+    </figure>
+
+    <details class="drawer">
+      <summary>상세 보기 — 입력 규칙과 공격 중 제한</summary>
+      <div class="drawer-body">
+        <ul>
+          <li><strong>입력 예약</strong>: 공격 중에 누른 입력을 하나만 저장해 다음 공격으로 이어 줍니다. 새 입력이 들어오면 이전 입력을 대체하고, 일정 시간이 지나면 버립니다.</li>
+          <li><strong>공격 단계</strong>: 대기 상태를 제외하고 준비, 타격, 회수의 세 단계로 나누며, 단계마다 몸의 회전 속도와 이동 속도를 제한합니다.</li>
+          <li><strong>발차기</strong>: 공중에서는 사용할 수 없습니다. 파괴 강도 배율은 0.5이고, 초기 설계값 기준 수평 900 cm/s, 수직 250 cm/s로 밀어냅니다.</li>
+          <li><strong>점프 공격(계획)</strong>: 내려찍기를 하기에 높이가 부족하면 공중 강타로 대체할 예정입니다.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <section id="monsters">
+    <h2>몬스터 2종</h2>
+
+    <figure class="shot">
+      <img
+        src="/images/projects/waxppu-dungeon/01-monsters-lineup.png"
+        alt="나란히 놓인 구형 왁스볼과 직육면체 왁스버터. 노란 밀랍 껍질에 눈알이 두 개씩 붙어 있다"
+        width="1280"
+        height="528"
+        class="zoomable-img"
+        loading="lazy"
+      />
+      <figcaption>
+        <strong>왁스볼과 왁스버터</strong> — 같은 파괴 규칙을 쓰지만 모양과 이동 방식, 코어의 단단함이 다릅니다.
+      </figcaption>
+    </figure>
 
     <div class="cols">
       <article>
-        <h3>언리얼 내장 Chaos 솔버 적극 활용</h3>
-        <p>
-          언리얼 엔진 5에 기본 내장된 Chaos 물리·파괴 솔버를 프로젝트의 중심으로 삼습니다.
-          단순한 체력 0 → 삭제 방식이 아니라, 캐릭터가 가하는 충격량과 타격 위치에 따라 왁뿌볼이 실시간으로 다르게 반응하고 파편화되는 파괴 경험을 구현합니다.
-        </p>
+        <h3>왁스볼</h3>
+        <p>플레이어를 향해 구르며 계속 접근합니다. 구르는 동안 맞는 면이 바뀌므로, 한 부위를 집중해서 때리려면 움직임을 따라가야 합니다. 부활 게이지가 0일 때 기본 공격 두 번이면 코어가 부서집니다.</p>
       </article>
-
       <article>
-        <h3>ACharacter 클래스 적극 활용</h3>
-        <p>
-          언리얼 기본 캐릭터 클래스(<code>ACharacter</code>)의 이동, 점프, 충돌, 액션 구조를 정석적으로 확장해 사용합니다.
-          이전 <code>APawn</code> 중심 프로젝트와 대비되는 캐릭터 기반 액션 설계와 물리 상호작용을 깊이 있게 검증합니다.
-        </p>
+        <h3>왁스버터</h3>
+        <p>제자리에서 방향을 맞춘 뒤 몸을 눕히고 텀블링하며 돌진합니다. 눕는 순간의 플레이어 위치를 목표로 삼으므로, 눕는 동작을 보고 옆으로 피할 수 있습니다. 부활 게이지가 0일 때 기본 공격 세 번이면 코어가 부서집니다.</p>
       </article>
     </div>
+
+    <p>
+      두 몬스터는 모두 눈알을 따로 부술 수 있습니다. 눈은 처음 깨지는 순간 통째로 떨어지며, 눈을 받치던 껍질이 없어져도 함께 떨어집니다. 남은 눈의 수에 따라 추적이 부정확해지는 보상은 계획 단계입니다.
+    </p>
   </section>
 
-  <section>
-    <h2>게임 진행 흐름</h2>
+  <section id="core">
+    <h2>껍질과 코어 규칙</h2>
+
+    <p class="section-lead">
+      껍질은 때린 만큼 확실하게 깎이고, 보상인 경험치는 코어까지 부숴야 얻습니다. 코어를 내버려 두면 처음부터 다시 싸워야 하므로, 여러 마리가 나오는 라운드에서는 마무리할지 물러날지를 정하게 됩니다.
+    </p>
+
+    <figure class="shot">
+      <img
+        src="/images/projects/waxppu-dungeon/03-waxball-shatter-core.png"
+        alt="왁스 껍질이 조각나 떨어지고 안쪽의 분홍색 코어가 드러난 실행 화면"
+        width="1280"
+        height="528"
+        class="zoomable-img"
+        loading="lazy"
+      />
+      <figcaption>
+        <strong>껍질 파괴와 코어 노출</strong> — 맞은 부위의 조각만 떨어지고 나머지 껍질은 몸에 붙은 채 움직입니다.
+      </figcaption>
+    </figure>
 
     <ol class="steps">
       <li>
-        <span class="step-key">1단계</span>
-          <h3>웨이브 시작</h3>
-          <p>라운드마다 정해진 수의 왁뿌볼 몬스터가 던전 내에 스폰됩니다.</p>
-        
+        <span class="step-key">붕괴</span>
+        <h3>껍질이 30% 아래로 남으면 몸 전체가 무너짐</h3>
+        <p>안쪽의 코어가 튀어나와 바닥에서 튀다가 멈춥니다. 몸을 부순 연속 공격이 코어까지 때리지 않도록 코어는 처음 0.5초 동안 피해를 받지 않습니다.</p>
       </li>
       <li>
-        <span class="step-key">2단계</span>
-          <h3>전투 및 물리 파괴</h3>
-          <p>플레이어 캐릭터가 왁뿌볼 몬스터에 힘을 가해 부수며 처치합니다.</p>
-        
+        <span class="step-key">부활</span>
+        <h3>멈춘 코어의 게이지가 시간에 따라 상승</h3>
+        <p>게이지가 오르는 만큼 코어를 중심으로 몸이 다시 부풀어 오르고, 가득 차면 몬스터가 되살아납니다.</p>
       </li>
       <li>
-        <span class="step-key">3단계</span>
-          <h3>웨이브 돌파</h3>
-          <p>해당 웨이브의 몬스터를 모두 처치하면 다음 라운드로 넘어갑니다.</p>
-        
+        <span class="step-key">되감기</span>
+        <h3>게이지가 남아 있으면 내구보다 게이지가 먼저 감소</h3>
+        <p>코어를 때리면 부활 게이지부터 줄고, 게이지가 0일 때만 내구가 깎입니다. 맞은 직후에는 게이지가 잠시 오르지 않으므로 연속으로 때리면 내구에 닿을 수 있습니다. 깎인 내구는 회복되지 않습니다.</p>
       </li>
       <li>
-        <span class="step-key">4단계</span>
-          <h3>20라운드 거대 왁뿌볼</h3>
-          <p>마지막 라운드에 등장하는 거대 왁뿌볼 보스를 격파합니다.</p>
-        
-      </li>
-      <li>
-        <span class="step-key">5단계</span>
-          <h3>왁뿌던전 탈출</h3>
-          <p>목표 웨이브를 모두 클리어하고 왁뿌던전에서 탈출합니다.</p>
-        
+        <span class="step-key">흡수</span>
+        <h3>부서진 코어는 경험치 구체로 변환</h3>
+        <p>조각난 코어는 더 이상 부활하지 않습니다. 1초 뒤 조각마다 경험치 구체로 바뀌고, 플레이어가 가까이 가면 모두 한꺼번에 흡수됩니다.</p>
       </li>
     </ol>
+
+    <WaxBall />
+
+    <details class="drawer">
+      <summary>상세 보기 — 규칙별 수치</summary>
+      <div class="drawer-body">
+        <p>2026년 11월 30일 저장소 기준이며, 모든 수치는 몬스터별 데이터 에셋에서 바꿀 수 있습니다.</p>
+        <ul>
+          <li><strong>전체 붕괴 기준</strong>: 남은 껍질 비율 0.30</li>
+          <li><strong>부활 시간</strong>: 6초. 코어가 멈춘 직후부터 몸이 차오르기 시작합니다.</li>
+          <li><strong>코어 단단함</strong>: 게이지가 0일 때 기본 공격 기준 왁스볼 2타, 왁스버터 3타</li>
+          <li><strong>코어 무적</strong>: 생성 직후 0.5초</li>
+          <li><strong>경험치 구체 변환</strong>: 조각난 뒤 1초</li>
+        </ul>
+      </div>
+    </details>
   </section>
 
-  <section>
-    <h2>주요 구성 요소 (큰 틀)</h2>
+  <section id="rounds">
+    <h2>라운드와 보스</h2>
+
+    <p class="section-lead">
+      이 절의 내용은 모두 계획이며 프로토타입에는 아직 없습니다. 지금은 시험용 입력으로 몬스터를 한 마리씩 불러내 전투를 확인합니다.
+    </p>
+
+    <ul class="bullets">
+      <li><strong>라운드</strong>: 모두 20라운드이며, 라운드마다 등장하는 몬스터의 종류와 수를 데이터 표로 정합니다. 정해진 몬스터를 모두 처치하면 다음 라운드로 넘어갑니다.</li>
+      <li><strong>몬스터의 공격</strong>: 플레이어에게 피해를 주는 근접 공격과 피격 판정을 추가합니다. 현재는 왁스버터의 돌진을 포함해 어떤 몬스터도 피해를 주지 않습니다.</li>
+      <li><strong>성장</strong>: 흡수한 경험치를 라운드 사이의 성장에 사용합니다.</li>
+      <li><strong>보스와 탈출</strong>: 20라운드에 거대 왁뿌볼이 등장하며, 격파하면 던전에서 탈출합니다.</li>
+    </ul>
+  </section>
+
+  <section id="status">
+    <h2>구현 현황과 미정 항목</h2>
 
     <div class="cols is-three">
-      <article>
-                  <h3>플레이어 캐릭터 (ACharacter)</h3>
-        <p>이동·점프·공격 등 기본 캐릭터 액션을 기반으로 왁뿌볼에 물리적 충격량을 전달하는 주체.</p>
-      </article>
-
-      <article>
-                  <h3>왁뿌볼 몬스터 (Chaos)</h3>
-        <p>가해지는 힘의 세기와 위치에 따라 실시간으로 반응하고 파편으로 부서지는 적 오브젝트.</p>
-      </article>
-
-      <article>
-                  <h3>20라운드 웨이브 &amp; 보스</h3>
-        <p>정해진 수의 몬스터를 라운드별로 스폰하며, 최종 20라운드에 거대 왁뿌볼 보스전을 배치.</p>
-      </article>
-    </div>
-  </section>
-
-  <section>
-    <h2>추후 구체화 항목과 기술 개발기</h2>
-
-    <div class="cols">
       <div>
-        <h3>결정 예정 항목</h3>
+        <h3>구현</h3>
         <ul class="bullets">
-          <li>플레이어 주 공격 방식 (근접 타격 / 점프 내려찍기 / 원거리 등)</li>
-          <li>게임 오버 조건 (플레이어 생존형 vs 방어 목표 파괴)</li>
-          <li>라운드 간 업그레이드·성장 요소 도입 여부</li>
-          <li>ASMR 사운드 및 비주얼 연출 디테일</li>
+          <li>기본 공격과 발차기</li>
+          <li>왁스볼과 왁스버터의 이동</li>
+          <li>껍질과 눈알의 부위별 파괴</li>
+          <li>코어의 부활, 파괴, 경험치 흡수</li>
+          <li>껍질 파괴음과, 충돌 에너지에 따라 달라지는 파편 충돌음</li>
         </ul>
       </div>
       <div>
-        <h3>구현 과정</h3>
-        <p>
-          C++ 프로토타입 WaxPpuLab의 Chaos 국소 파괴, 공격 시스템, 코어 생애주기(부활·경험치 흡수), 물리 기반 ASMR 오디오 구현 과정은 별도의 <a href="/projects/waxppu-dungeon/portfolio">포트폴리오 / 기술 개발기</a> 문서에 정리했습니다.
-        </p>
+        <h3>계획</h3>
+        <ul class="bullets">
+          <li>점프 공격과 무기 교체</li>
+          <li>몬스터의 공격 패턴</li>
+          <li>경험치 성장과 눈 파괴 보상</li>
+          <li>20라운드 진행과 보스, 탈출</li>
+        </ul>
+      </div>
+      <div>
+        <h3>미정</h3>
+        <ul class="bullets">
+          <li>패배 조건: 플레이어의 생존으로 정할지, 지켜야 할 목표물을 둘지 정하지 않았습니다.</li>
+          <li>경험치로 고를 성장 요소의 종류</li>
+          <li>거대 왁뿌볼의 공격 방식</li>
+        </ul>
       </div>
     </div>
+
+    <p>
+      각 기능을 구현한 방법과 해결한 문제는 <a href="/projects/waxppu-dungeon/portfolio">기술 개발기</a>에 정리했습니다.
+    </p>
   </section>
 </ProjectDoc>

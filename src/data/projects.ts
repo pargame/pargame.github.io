@@ -271,7 +271,6 @@ export const projects: ProjectItem[] = [
   {
     slug: 'video-lab',
     tone: 'pink',
-    coverText: '1080p',
     docs: [{ path: 'portfolio', type: '기술 개발기' }],
     start: '2026-11-30',
     end: '2026-11-30',
@@ -281,7 +280,12 @@ export const projects: ProjectItem[] = [
     summary:
       '반가산기 신호 전파, 칩 계층 줌아웃, 트랜지스터 단면 연속 줌을 시간 함수 기반 순수 Python 래스터화와 FFmpeg 파이프로 생성하는 코드 영상 실험실입니다.',
     tags: ['#Python', '#FFmpeg', '#ProceduralVideo', '#HardwareViz'],
-    github: 'https://github.com/pargame/video-lab',
+    github: null,
+    image: {
+      src: '/images/projects/video-lab/transistor-zoom-die.webp',
+      alt: '코드로 그린 칩 전체 구조와 CPU 코어, GPU, 캐시 이름표',
+      fit: 'fill',
+    },
   },
   {
     slug: 'nung-lang',

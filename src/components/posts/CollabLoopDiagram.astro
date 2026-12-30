@@ -4,7 +4,7 @@ import PostFigure from './PostFigure.astro';
 
 <PostFigure
   label="Claude와 Gemini의 공용 스킬 협업 루프 다이어그램"
-  desc="두 에이전트는 심볼릭 링크로 같은 스킬을 공유하며, 발의자 → 응답자 → 주인의 3단계로 의견을 순환합니다."
+  desc="두 에이전트는 심볼릭 링크로 같은 스킬을 공유하며, 발의자 → 응답자 → 사용자의 3단계로 의견을 순환합니다."
 >
   <Fragment slot="title">공용 스킬(<code>collab</code>) 1라운드 실행 루프</Fragment>
 
@@ -24,9 +24,9 @@ import PostFigure from './PostFigure.astro';
     </div>
     <div class="fig-link" aria-hidden="true"><span class="fig-arrow">→</span></div>
     <div class="fig-node">
-      <span class="fig-small">3. 주인</span>
+      <span class="fig-small">3. 사용자</span>
       <strong>진행 제어 &amp; 종료 결정</strong>
-      <p>발의자가 정리한 <code>[상대] 원문 + [나] 답변</code>을 보고 <code>.</code>으로 다음 라운드를 넘기거나 <code>note</code>로 방향을 잡습니다.</p>
+      <p>발의자가 정리한 <code>[상대] 원문 + [나] 답변</code>을 보고 <code>.</code>을 입력해 다음 라운드로 넘어가거나 <code>note</code>로 방향을 잡습니다.</p>
       <p class="fig-small">종료 시 아카이브 이동</p>
     </div>
   </div>

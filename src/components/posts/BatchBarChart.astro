@@ -22,7 +22,7 @@ const { title, subtitle, footnote, rows } = Astro.props;
 const MAX_PCT = 45;
 const tone = (r: BatchRow) => (r.family === 'flash' ? 'is-gray' : r.skewNote && 'is-pale');
 const source = {
-  head: ['모델', '도구 호출 턴', '병렬 배치율 (≥2개)', '호출 시 평균 도구 수', '표본 참고'],
+  head: ['모델', '도구 호출 턴', '병렬 호출 비율 (2개 이상)', '호출 시 평균 도구 수', '표본 참고'],
   rows: rows.map((r) => [
     r.model,
     `${r.toolTurns.toLocaleString()}턴`,

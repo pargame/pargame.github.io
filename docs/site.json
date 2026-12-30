@@ -518,8 +518,7 @@
             "sub": "예전 링크를 새 자리로 보낸다",
             "source": [
               "astro.config.mjs",
-              "src/pages/404.astro",
-              "public/MyBlog/index.html"
+              "src/pages/404.astro"
             ],
             "at": [
               0,
@@ -527,7 +526,7 @@
             ],
             "body": [
               "/learn/projects 아래의 옛 주소는 astro.config.mjs가 프로젝트 페이지 폴더를 훑어 /projects 경로로 이동 규칙을 자동 생성합니다. 자동 규칙으로 덮이지 않는 옛 주소(/learn/projects/metal-cube, /learn/labs/project 등)는 같은 파일에 직접 적습니다.",
-              "옛 블로그 경로인 /MyBlog는 public/MyBlog/index.html에서 /MyBlog-legacy/로 보냅니다. 없는 페이지를 처리하는 src/pages/404.astro도 /MyBlog와 /learn/projects 하위 경로를 새 자리로 이동시킵니다."
+              "없는 페이지를 처리하는 src/pages/404.astro도 /learn/projects 하위 경로를 새 자리로 이동시킵니다."
             ]
           }
         ],

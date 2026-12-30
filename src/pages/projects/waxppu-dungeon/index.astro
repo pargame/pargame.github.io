@@ -6,13 +6,13 @@ const docs = [
     path: 'gdd',
     title: '게임 기획서 (GDD)',
     summary:
-      'Chaos 물리 솔버와 <code>ACharacter</code> 적극 활용이라는 2대 목표, 20라운드 웨이브 및 거대 왁뿌볼 보스 탈출 루프, 주요 구성 요소의 큰 틀을 정리했습니다.',
+      '핵심 루프와 공격 구성, 몬스터 2종, 껍질과 코어 규칙을 프로토타입 기준으로 정리하고, 20라운드 진행과 보스는 계획으로 구분했습니다.',
   },
   {
     path: 'portfolio',
     title: '포트폴리오 · WaxPpuLab 기술 개발기',
     summary:
-      'UE 5.9 C++ 프로토타입의 Flat 1-Level + DataAsset 설계, <code>RemoveOnBreak</code> 파편 수명 제어, 버터 양방향 텀블링, Weber-Fechner 하이브리드 ASMR 오디오, Subsurface 왁스 셰이딩 및 M4 16GB 최적화 기록을 담았습니다.',
+      '언리얼 엔진 5.9 C++ 프로토타입의 부위별 파괴, 코어 부활과 경험치 흡수, 공격 시스템, 충돌 에너지 기반 오디오를 설계한 이유와 문제를 해결한 과정을 정리했습니다.',
   },
 ];
 ---
@@ -25,5 +25,5 @@ const docs = [
   docs={docs}
 >
   언리얼 엔진 내장 <strong>Chaos 물리 솔버</strong>와 <strong>ACharacter</strong>를 적극 활용하는 3D 물리 파괴 웨이브 디펜스입니다.
-  플레이어가 가한 힘에 따라 실시간으로 부서지는 왁뿌볼·왁스버터 몬스터를 처치하며 <strong>20라운드와 거대 왁뿌볼 보스</strong>를 돌파해 던전에서 탈출합니다.
+  플레이어가 가한 힘에 따라 실시간으로 부서지는 왁스볼·왁스버터 몬스터를 처치하며 던전을 탈출하는 게임입니다. 현재는 전투 프로토타입 단계이며, <strong>20라운드 진행과 거대 왁뿌볼 보스</strong>는 계획입니다.
 </ProjectHub>

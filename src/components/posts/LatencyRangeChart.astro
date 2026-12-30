@@ -25,7 +25,7 @@ const ticks = [0, 10, 20, 30, 40];
 const pct = (sec: number) => (sec / maxSec) * 100;
 const source = {
   head: ['모델', '표본 스텝 (n)', '세션 수', '중앙값', 'P90', '표본 참고'],
-  rows: rows.map((r) => [r.model, r.n, `${r.sessions}개`, `${r.median}s`, `${r.p90}s`, r.skewNote ?? '분산 세션']),
+  rows: rows.map((r) => [r.model, r.n, `${r.sessions}개`, `${r.median}s`, `${r.p90}s`, r.skewNote ?? '한 세션 70% 미만']),
 };
 ---
 
